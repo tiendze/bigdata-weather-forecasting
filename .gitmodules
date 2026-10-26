@@ -1,0 +1,6 @@
+[submodule "third_party/iTransformer"]
+	path = third_party/iTransformer
+	url = https://github.com/thuml/iTransformer
+[submodule "third_party/Time-Series-Library"]
+	path = third_party/Time-Series-Library
+	url = https://github.com/thuml/Time-Series-Library
