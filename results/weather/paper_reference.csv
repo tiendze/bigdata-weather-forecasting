@@ -1,0 +1,9 @@
+model,horizon,mse,mae,source
+iTransformer,96,0.174,0.214,"arXiv 2310.06625v4, Table 10, p.23"
+iTransformer,192,0.221,0.254,"arXiv 2310.06625v4, Table 10, p.23"
+iTransformer,336,0.278,0.296,"arXiv 2310.06625v4, Table 10, p.23"
+iTransformer,720,0.358,0.347,"arXiv 2310.06625v4, Table 10, p.23"
+DLinear,96,0.196,0.255,"arXiv 2310.06625v4, Table 10, p.23"
+DLinear,192,0.237,0.296,"arXiv 2310.06625v4, Table 10, p.23"
+DLinear,336,0.283,0.335,"arXiv 2310.06625v4, Table 10, p.23"
+DLinear,720,0.345,0.381,"arXiv 2310.06625v4, Table 10, p.23"
