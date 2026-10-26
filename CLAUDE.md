@@ -30,7 +30,7 @@ Dựa theo [andrej-karpathy-skills](https://github.com/multica-ai/andrej-karpath
 3. **Sửa đúng chỗ.** Chỉ chạm vào phần task cần. Không format lại hay refactor code bên cạnh. Theo đúng style đang có. Chỉ xóa phần thừa do chính mình tạo ra; thấy code chết không liên quan thì báo, không tự xóa.
 4. **Làm theo mục tiêu kiểm chứng được.** Biến task thành tiêu chí kiểm tra được (test, lệnh chạy, file đầu ra). Task nhiều bước: nêu kế hoạch, mỗi bước kèm cách kiểm tra. Chưa chạy kiểm tra thì không được nói "xong".
 
-Người dùng muốn **kiểm soát từng bước**: làm xong một task thì dừng, báo cáo (mục 6), chờ xác nhận rồi mới sang task tiếp. Không commit/push khi chưa được yêu cầu.
+Người dùng muốn **kiểm soát theo phase**: thực thi bằng skill subagent-driven, các task trong một phase chạy liên tục; làm xong một **phase** thì dừng, báo cáo (mục 6), chờ xác nhận rồi mới sang phase tiếp. Trong phase chỉ dừng khi cần người dùng chạy lệnh (`.claude/rules/heavy-commands.md`), cần người dùng chốt quyết định, hoặc gặp lỗi không tự sửa được. Mỗi task đã qua review được commit **local trên nhánh feature**; không push/merge khi chưa được yêu cầu.
 
 ## 3. Luật cứng của dự án
 
@@ -75,12 +75,12 @@ Làm đúng thứ tự, phần lõi (1–6) xong trước phần mở rộng:
 8. (X2) MapReduce; E8. (X3) vùng dày trạm
 9. Báo cáo ≥ 45 trang
 
-## 6. Báo cáo sau mỗi task (bắt buộc)
+## 6. Báo cáo sau mỗi phase (bắt buộc)
 
-Sau **mỗi** task hoàn thành, kết thúc câu trả lời bằng báo cáo theo đúng mẫu dưới. Viết ngắn, dễ hiểu với người không đọc code.
+Sau **mỗi** phase hoàn thành, kết thúc câu trả lời bằng báo cáo theo đúng mẫu dưới. Viết ngắn, dễ hiểu với người không đọc code. Phase có nhiều module thì lặp phần "Module làm gì / Input / Output / Ví dụ" cho từng module chính; thêm dòng **Commit:** liệt kê các commit local của phase.
 
 ```markdown
-## Báo cáo: <tên module>
+## Báo cáo: <tên phase>
 
 **Giai đoạn:** <số và tên giai đoạn ở mục 5> · **Yêu cầu đáp ứng:** <mã FR-*/E*/G*>
 **File:** <đường dẫn các file tạo/sửa>
@@ -99,13 +99,14 @@ Sau **mỗi** task hoàn thành, kết thúc câu trả lời bằng báo cáo t
 
 **Đã kiểm tra:** <lệnh đã chạy + kết quả thật. Chưa kiểm tra được gì thì ghi rõ lý do>
 **Chưa làm / hạn chế:** <nếu có>
-**Tiến độ:** <giai đoạn hiện tại: x/y task xong> · **Bước tiếp theo:** <task kế tiếp đề xuất>
+**Commit:** <hash ngắn + message của các commit local trong phase>
+**Tiến độ:** <x/9 phase xong> · **Bước tiếp theo:** <phase kế tiếp đề xuất>
 ```
 
-Ví dụ một báo cáo đúng mẫu (số liệu chỉ để minh họa):
+Ví dụ phần báo cáo cho một module trong phase (số liệu chỉ để minh họa):
 
 ```markdown
-## Báo cáo: Ingest NOAA GHCNh
+## Báo cáo: Phase 2 · HDFS + Spark một máy (trích phần module Ingest NOAA GHCNh)
 
 **Giai đoạn:** 2 · HDFS + Spark một máy · **Yêu cầu đáp ứng:** FR-ING-1, FR-ING-3, FR-ING-4
 **File:** `ingest/ghcnh_ingest.py`, `ingest/README.md`
@@ -129,5 +130,6 @@ Ví dụ một báo cáo đúng mẫu (số liệu chỉ để minh họa):
 
 **Đã kiểm tra:** `hdfs dfs -ls /raw/ghcnh/parquet/year=2023/` thấy 33 file; chạy lại lần 2 tải 0 file.
 **Chưa làm / hạn chế:** Chưa chia manifest theo node (để giai đoạn 5).
-**Tiến độ:** Giai đoạn 2: 2/3 task xong · **Bước tiếp theo:** Job Spark đọc thử dữ liệu vừa ingest.
+**Commit:** `a1b2c3d feat(ingest): resumable GHCNh ingest into HDFS with manifests` (và các commit khác của phase)
+**Tiến độ:** 2/9 phase xong · **Bước tiếp theo:** Phase 3 — pipeline làm sạch + tập Việt Nam.
 ```

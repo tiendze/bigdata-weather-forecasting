@@ -1,0 +1,90 @@
+# Phase 8 (X2, X3): MapReduce vs Spark (E8) và vùng dày trạm
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+>
+> **Mức chi tiết: task.** Trước khi bắt đầu, bổ sung bước chi tiết dựa trên cụm thật (Phase 5), thang dữ liệu thật và kết quả E4 của Proposed (Phase 4).
+
+**Goal:** (X2) Chạy một job thống kê bằng MapReduce (Hadoop Streaming trên YARN) và bằng Spark trên cùng đầu vào, chứng minh đầu ra giống nhau và so thời gian (E8). (X3) Dựng tập dữ liệu cho một vùng dày trạm đo theo giờ, chạy Proposed khi số token tăng, đo độ chính xác và chi phí.
+
+**Architecture:** X2: thêm role `resourcemanager`/`nodemanager` vào entrypoint và compose (profile `yarn`); Spark vẫn chạy standalone cho các phase khác (AD-11), YARN chỉ dùng cho E8. Mapper/reducer Python đọc PSV qua Hadoop Streaming. X3: dùng lại `build_dataset(scope="region", countries=[…], step_hours=1)` (PD-12) và `run_vn` (đổi `--data`), không viết pipeline mới.
+
+**Tech Stack:** Hadoop YARN + MapReduce (Hadoop Streaming), Python; PySpark; PyTorch.
+
+**Spec:** `docs/superpowers/specs/2026-10-25-weather-forecasting-bigdata-design.md` §2 (X2, X3), §7 (E8). Kế hoạch tổng: [`2026-10-26-weather-forecasting-bigdata-master-plan.md`](2026-10-26-weather-forecasting-bigdata-master-plan.md).
+
+## Global Constraints
+
+Áp dụng toàn bộ mục 2 của kế hoạch tổng. Riêng phase này:
+
+- E8: MapReduce và Spark dùng **cùng** file đầu vào (từ manifest), cùng định nghĩa thống kê; kết quả phải bằng nhau trước khi so thời gian. 1 lần đầu + ≥ 3 lần đo.
+- X3: chỉ dùng `step_hours=1` cho vùng mà dữ liệu gốc đã đo theo giờ (kiểm tra bằng `interval_profile` của Phase 3). Không nội suy để tạo mốc giờ cho trạm 3 giờ; trạm không đạt độ phủ theo giờ thì bị lọc như quy tắc ≥ 80%.
+- X3: `build_dataset(scope="region", …)` truyền `start`/`end` đúng giai đoạn đã ingest của vùng (không để mặc định 2010–2025 nếu chỉ ingest một phần), nếu không độ phủ sẽ bị tính sai và trạm bị lọc oan.
+- X3 là **phân tích khả năng mở rộng** của ý tưởng token = trạm × biến; mọi kết luận dựa trên số đo.
+
+---
+
+### Task 1: YARN cho cụm
+
+**Yêu cầu:** X2
+
+**Files:** `infra/conf/yarn-site.xml.tmpl`, `infra/conf/mapred-site.xml.tmpl`, `infra/docker/entrypoint.sh` (thêm role `resourcemanager`, `nodemanager`), `infra/compose/node1.yaml`, `infra/compose/worker.yaml` (profile `yarn`), `tests/infra/test_render_conf.py` (bổ sung).
+
+**Tiêu chí kiểm tra:**
+- [ ] Test render: `yarn.resourcemanager.hostname` = `NAMENODE_HOST`; bộ nhớ NodeManager lấy từ biến theo node; không IP cứng. **[Claude chạy]**
+- [ ] UI 8088 thấy 3 NodeManager; job mẫu `hadoop-mapreduce-examples pi` chạy xong. **[Người dùng chạy]**
+- [ ] Mở thêm cổng YARN trong `open-firewall.ps1` (8088, 8030–8033, 8040, 8042) và cập nhật `tests/infra/test_ports.py`.
+
+### Task 2: Job MapReduce và job Spark tương ứng
+
+**Yêu cầu:** FR-SRV-4, E8
+
+**Files:** `src/bdwf/mapreduce/mapper.py`, `src/bdwf/mapreduce/reducer.py`, `src/bdwf/mapreduce/run_streaming.sh`, `src/bdwf/spark/jobs/station_year_stats.py`, `tests/mapreduce/test_mr_local.py`.
+
+**Interfaces:** thống kê theo (station, year): `n_records`, `n_temperature_valid` (QC đạt theo `config/ghcnh_rules.yaml`), `missing_ratio_temperature`, `sum_temperature` → `mean_temperature`. Định dạng đầu ra cả hai: TSV `station\tyear\tn_records\tn_valid\tmissing_ratio\tmean_temperature`, sắp theo (station, year).
+- `mapper.py`: đọc dòng PSV từ stdin, bỏ dòng header, xuất `station|year\t1\tvalid\ttemp`.
+- `reducer.py`: cộng dồn theo key đã sắp.
+- `spark_station_year_stats(spark, paths, rules) -> DataFrame`.
+
+**Tiêu chí kiểm tra:**
+- [ ] Test chạy mapper | sort | reducer bằng subprocess trên fixture PSV, so khớp với `spark_station_year_stats` trên cùng fixture (sai số 1e-9). **[Claude chạy]** cho phần pipe; phần Spark **[Claude chạy nếu được phép]**.
+
+### Task 3: E8 — MapReduce vs Spark
+
+**Yêu cầu:** E8
+
+**Files:** `src/bdwf/experiments/e8_mr_vs_spark.py`, `tests/experiments/test_e8.py`, `results/E8/*.json`, `results/E8/summary.csv`, `results/figures/e8.png`.
+
+**Interfaces:** `compare_outputs(mr_tsv_dir: str, spark_tsv_dir: str) -> dict` (số dòng, số dòng khác, sai lệch lớn nhất); `e8_run(level: str, engine: str) -> dict` (seconds; với MR lấy thêm thời gian map/reduce từ job counters).
+
+**Tiêu chí kiểm tra:**
+- [ ] Test `compare_outputs` (giống nhau, khác một dòng, khác số dòng). **[Claude chạy]**
+- [ ] Chạy ở 2–3 mức thang E2 (chốt khi bổ sung bước); `compare_outputs` báo 0 dòng khác trước khi ghi thời gian; `run_repeated` 1 + 3 lần. **[Người dùng chạy]**
+
+### Task 4: Chọn vùng dày trạm và dựng tập dữ liệu theo giờ
+
+**Yêu cầu:** X3
+
+**Files:** `src/bdwf/experiments/x3_region.py`, `tests/experiments/test_x3_region.py`, `results/X3/region_candidates.csv`, `results/X3/build_*.json`.
+
+**Interfaces:** `rank_regions(station_list_csv: Path, listing: list[RemoteFile], years: list[int]) -> pd.DataFrame` (theo quốc gia hoặc bang Mỹ: số trạm có file đủ các năm, mật độ trạm/km² nếu tính được); dữ liệu dựng bằng `build_dataset(scope="region", countries=[…], step_hours=1)`.
+
+Quyết định của plan cho X3 (ghi trong báo cáo): horizon theo **ngày giống tập VN** = {1, 2, 5, 7} ngày = {24, 48, 120, 168} bước 1 giờ; look-back 96 bước (4 ngày); giai đoạn và split giữ nguyên theo năm như VN nếu đủ dữ liệu, nếu không thì ghi rõ giai đoạn dùng.
+
+**Tiêu chí kiểm tra:**
+- [ ] Test `rank_regions` trên station list + listing giả. **[Claude chạy]**
+- [ ] Người dùng chốt vùng (ví dụ Anh / Pháp / một bang Mỹ) từ `region_candidates.csv`. Ingest (Parquet) + clean + build chạy trên cụm; `interval_profile` xác nhận dữ liệu gốc theo giờ. **[Người dùng chạy]**
+
+### Task 5: Proposed khi số token tăng
+
+**Yêu cầu:** X3
+
+**Files:** `src/bdwf/experiments/x3_scaling.py`, `tests/experiments/test_x3_scaling.py`, `results/X3/*.json`, `results/X3/summary.csv`, `results/figures/x3_*.png`.
+
+**Interfaces:** dùng `run_vn --data data/<region>_1h --model P --stations N --horizon 24` (và A, B làm mốc so sánh ở cùng N); `token_ladder(n_available: int) -> list[int]` (số trạm, ví dụ {6, 12, 25, 50, 100, …, tất cả}, tức token = N × 8 kênh); tổng hợp mse_norm, sec/epoch, bộ nhớ GPU đỉnh, throughput dự báo theo số token; lần chạy hết bộ nhớ GPU được ghi `oom: true`, không bỏ đi.
+
+**Tiêu chí kiểm tra:**
+- [ ] Test `token_ladder` (tăng dần, mức cuối = tất cả, không trùng) và hàm tổng hợp. **[Claude chạy]**
+- [ ] Chạy thang trên Kaggle/3070. **[Người dùng chạy]**
+- [ ] `summary.csv` + hình MSE và chi phí theo số token; ghi điểm hết bộ nhớ GPU (nếu có).
+
+**Phase 8 xong khi:** E8 có thời gian MR vs Spark ở nhiều mức với đầu ra đã đối chiếu bằng nhau; X3 có bảng độ chính xác + chi phí của Proposed theo số token trên vùng dày trạm.
