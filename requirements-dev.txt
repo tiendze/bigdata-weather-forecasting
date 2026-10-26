@@ -1,0 +1,8 @@
+pytest
+pandas
+pyarrow
+numpy
+pyyaml
+requests
+psutil
+matplotlib
