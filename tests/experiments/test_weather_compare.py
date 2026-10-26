@@ -1,4 +1,9 @@
 """Test so sánh tái hiện Weather với paper (G1, FR-ML-1, FR-EXP-1). Dữ liệu giả, dựng bằng write_result."""
+import os
+import subprocess
+import sys
+from pathlib import Path
+
 import pandas as pd
 import pytest
 
@@ -162,3 +167,20 @@ def test_main_exits_when_no_results(tmp_path):
     with pytest.raises(SystemExit):
         main(["--results", str(tmp_path / "empty"), "--paper", str(tmp_path / "paper.csv"),
               "--out", str(tmp_path / "out")])
+
+
+def test_cli_output_survives_cp1252_pipe_and_runs_row_check(tmp_path):
+    """Chạy CLI như `| Tee-Object` trên Windows: stdout/stderr là pipe cp1252. Phải thoát 0, in tiếng Việt,
+    và cảnh báo thiếu dòng (kiểm tra 12 dòng) vẫn chạy."""
+    results = tmp_path / "results"
+    _write_run(results, "TSLib", "DLinear", 96, 0.2, 0.25)  # chỉ 1 dòng -> phải có cảnh báo
+    _write_paper(tmp_path / "paper.csv")
+    env = {k: v for k, v in os.environ.items() if k not in ("PYTHONUTF8", "PYTHONIOENCODING")}
+    env["PYTHONIOENCODING"] = "cp1252"
+    env["PYTHONPATH"] = str(Path(__file__).resolve().parents[2] / "src")
+    r = subprocess.run([sys.executable, "-m", "bdwf.experiments.weather_compare", "--results", str(results),
+                        "--paper", str(tmp_path / "paper.csv"), "--out", str(tmp_path / "out")],
+                       capture_output=True, env=env)
+    assert r.returncode == 0, r.stderr.decode("utf-8", "replace")
+    assert "Đã ghi 1 dòng" in r.stdout.decode("utf-8")
+    assert "CẢNH BÁO" in r.stderr.decode("utf-8")

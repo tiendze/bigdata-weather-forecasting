@@ -75,7 +75,7 @@ hay **giả thuyết** (chưa kiểm chứng; nhóm chưa chạy thí nghiệm n
   paper (Δ MSE -0,0019; Δ MAE -0,0044). Đây là cấu hình sát paper nhất về MSE, nhưng chỉ có 4 ô nên không rút ra quy luật.
 - MSE tăng theo horizon ở cả 3 cấu hình, giống xu hướng của paper. Thứ tự iTransformer / DLinear giống paper ở h=96, 192, 720
   nhưng **đảo ở h=336**: DLinear có MSE 0,2811, thấp hơn iTransformer (0,2819 bản chính thức, 0,2827 TSLib), trong khi paper
-  có iTransformer 0,278 thấp hơn DLinear 0,283. Chênh lệch này (0,0008 so với bản chính thức) nhỏ hơn sai số tái hiện
+  có iTransformer 0,278 thấp hơn DLinear 0,283. Chênh lệch này (≈0,0009 so với bản chính thức; 0,2819 - 0,2811 = 0,00085 tính từ `comparison.csv`) nhỏ hơn sai số tái hiện
   của từng ô, nên không nên đọc là bằng chứng DLinear tốt hơn.
   Số DLinear trong bảng là số mà **paper iTransformer** báo cáo cho DLinear (Table 10), không phải số trong paper DLinear gốc.
 
@@ -100,7 +100,7 @@ hay **giả thuyết** (chưa kiểm chứng; nhóm chưa chạy thí nghiệm n
 | # | Sự kiện | Nguồn |
 |---|---|---|
 | F1 | Môi trường chạy: Tesla T4, Python 3.13.15, torch 2.11.0+cu128, CUDA 12.8, numpy 2.1.3, pandas 2.3.3 (12 file JSON ghi cùng một `env`) | trường `env` trong `results/weather_repro/*.json`, `logs/weather/env.json` |
-| F2 | Seed cố định trong `run.py` và khác nhau: repo chính thức 2023, TSLib 2021; không có cờ `--seed` có tác dụng | `third_party/iTransformer/run.py:9-12`, `third_party/Time-Series-Library/run.py:10-13`, `third_party/README.md` mục 5 |
+| F2 | Seed cố định trong `run.py` và khác nhau: repo chính thức 2023, TSLib 2021; ở đường chạy mặc định (không bật augmentation) cờ `--seed` của TSLib không có tác dụng; `utils/augmentation.py:334` và `:352` có dùng `args.seed` khi chạy augmentation (với Dataset_Custom: `data_provider/data_loader.py:308-309`, chỉ khi `augmentation_ratio > 0`, mặc định 0 ở `run.py:117`) | `third_party/iTransformer/run.py:9-12`, `third_party/Time-Series-Library/run.py:10-13`, `third_party/README.md` mục 5 |
 | F3 | Mọi lệnh dùng `--itr 1`: mỗi (cấu hình, horizon) chỉ chạy **một lần**, không có độ lệch chuẩn | `third_party/README.md` mục 8.3 |
 | F4 | iTransformer chính thức chạy qua launcher NumPy 2 do nhóm viết (thêm bí danh `np.Inf = np.inf`, chạy nguyên `run.py` bằng `runpy`), vì Kaggle dùng NumPy 2 đã bỏ `np.Inf` mà `third_party/iTransformer/utils/tools.py:34` còn dùng. Bí danh này chỉ là tên khác của cùng một giá trị nên không đổi phép tính | `notebooks/kaggle_weather_repro.ipynb`, `tests/experiments/test_compat_launcher.py` |
 | F5 | DLinear trên Weather là lệnh do nhóm tự ghép dựa trên `ECL_script/DLinear.sh` của TSLib, thuml không có script DLinear cho Weather; `e_layers`, `d_model`, `d_ff` không ảnh hưởng DLinear | `third_party/README.md` mục 2.3 và 6 |
@@ -113,7 +113,7 @@ hay **giả thuyết** (chưa kiểm chứng; nhóm chưa chạy thí nghiệm n
 | # | Giả thuyết | Dựa trên |
 |---|---|---|
 | H1 | Chênh lệch cỡ 1e-3 so với paper (và giữa hai repo) có thể là **nhiễu do một lần chạy một seed**. Nhóm không đo phương sai giữa các seed nên không biết nhiễu này lớn cỡ nào | F2, F3, F8 |
-| H2 | Paper dùng giao thức hợp nhất (input 96) và số paper có thể là **trung bình nhiều lần chạy** hoặc từ một phiên bản code khác commit nhóm ghim | F3; nhóm không có bằng chứng về cách paper tính số |
+| H2 | Sự kiện có nguồn: bảng số paper dùng giao thức hợp nhất với input 96 (arXiv 2310.06625v4, Table 10). Giả thuyết (chưa kiểm chứng): số paper có thể là **trung bình nhiều lần chạy** hoặc từ một phiên bản code khác commit nhóm ghim | F3; nhóm không có bằng chứng về cách paper tính số |
 | H3 | GPU khác (T4, so với GPU của tác giả) và phiên bản PyTorch khác (nhóm dùng torch 2.11; nhóm không biết phiên bản paper dùng) làm đổi thứ tự phép tính dấu phẩy động / thuật toán cuDNN, nên khác kết quả | F1, F8 |
 | H4 | Các khác biệt F6 (`factor`, `label_len`, `d_layers`) và F7 (`drop_last`, bản chính thức bỏ batch cuối khi train) gây ra phần chênh lệch nhỏ giữa iTransformer chính thức và TSLib. Chúng có thể không có tác dụng gì: có thể `label_len`, `d_layers` không được dùng trong đường forecast của iTransformer, nhưng nhóm chưa kiểm tra đường đi trong code | F6, F7 |
 | H5 | Việc iTransformer **cao hơn paper ở cả 4 horizon** ở cả hai repo cho thấy có thể có nguyên nhân hệ thống chung (ví dụ H2 hoặc H3) thay vì nhiễu thuần túy; nhóm chưa phân biệt được | bảng chính, 8/8 ô dương |
@@ -125,7 +125,7 @@ hay **giả thuyết** (chưa kiểm chứng; nhóm chưa chạy thí nghiệm n
 3. **GPU T4 trên Kaggle**, torch 2.11, Python 3.13: khác môi trường của paper (H3). Số `giây/epoch` trong bảng cuối chỉ có nghĩa trên T4 và không so được với GPU khác (RTX 3070 ở Phase sau).
 4. **DLinear do nhóm tự ghép lệnh** (F5), không phải script chính thức của thuml; siêu tham số lấy mặc định `run.py` của TSLib. Nhóm chưa kiểm tra siêu tham số DLinear trong paper gốc.
 5. **Launcher tương thích NumPy 2** cho iTransformer chính thức (F4): chỉ thêm bí danh `np.Inf`, `run.py` không sửa; nhóm không thấy tác động số học nhưng chưa chạy so sánh có/không có launcher (Kaggle không chạy được bản không có).
-6. **`git_dirty = true` trong cả 12 file JSON** chỉ vì lúc ghi có file chưa theo dõi (`weather_logs/`, `weather_logs.zip`); `git status` hiện cho thấy các file bị theo dõi không thay đổi, nhưng trường này không tự chứng minh điều đó cho từng file. Commit của repo thuml đã ghim nằm ở trường `config.repo_commit`.
+6. **`git_dirty = true` trong cả 12 file JSON.** Điều kiểm chứng được: lúc ghi mỗi file, `git status --porcelain` (hàm `git_commit()` trong `bdwf.common.env`) không rỗng, và `git status --porcelain` không phân biệt file chưa theo dõi với file đã sửa. Khi kiểm tra lại sau đó, chỉ thấy các mục chưa theo dõi (`weather_logs/`, `weather_logs.zip`, và chính các file đầu ra trong `results/`) và không có file đã theo dõi nào bị sửa. Nguyên nhân "nhiều khả năng" là các mục chưa theo dõi này (giả thuyết, vì trạng thái lúc ghi không còn để kiểm tra; 12 file được ghi lần lượt nên các file sau có thể đã thấy cả file JSON ghi trước đó). Commit của repo thuml đã ghim nằm ở trường `config.repo_commit`.
 7. **`peak_gpu_mem_mb` là `memory.used` của cả GPU** (từ `nvidia-smi`, gồm mọi tiến trình khác và phần nền), không phải bộ nhớ riêng của tiến trình huấn luyện.
 8. **`giây/epoch`** là trung bình các dòng `Epoch: N cost time` (chưa gồm validation/test), số epoch khác nhau giữa các ô do early stopping (patience 3), nên không dùng so sánh hiệu năng hệ thống.
 9. Chưa có phân tích thống kê nào (kiểm định, khoảng tin cậy); mọi "ngưỡng" ở trên là phán đoán của nhóm.

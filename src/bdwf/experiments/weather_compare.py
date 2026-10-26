@@ -198,6 +198,9 @@ def main(argv: list[str] | None = None) -> pd.DataFrame:
     ap.add_argument("--paper", default="results/weather/paper_reference.csv")
     ap.add_argument("--out", default="results/weather", help="thư mục ghi comparison.csv và comparison.md")
     args = ap.parse_args(argv)
+    for stream in (sys.stdout, sys.stderr):  # stdout bị pipe trên Windows mặc định cp1252, không in được tiếng Việt
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
 
     repro = load_repro(Path(args.results))
     if repro.empty:
@@ -207,9 +210,9 @@ def main(argv: list[str] | None = None) -> pd.DataFrame:
     out.mkdir(parents=True, exist_ok=True)
     table.to_csv(out / "comparison.csv", index=False)
     write_markdown(out / "comparison.md", render_tables(table))
-    print(f"Đã ghi {len(table)} dòng vào {out / 'comparison.csv'} và {out / 'comparison.md'}")
     if len(table) != 12:
         print(f"CẢNH BÁO: kỳ vọng 12 dòng (3 cấu hình x 4 horizon), thực tế {len(table)}", file=sys.stderr)
+    print(f"Đã ghi {len(table)} dòng vào {out / 'comparison.csv'} và {out / 'comparison.md'}")
     return table
 
 
