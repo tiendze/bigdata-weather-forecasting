@@ -125,6 +125,9 @@ def main(argv: list[str] | None = None) -> list[Path]:
     ap.add_argument("--commits", default="", help="vd iTransformer=<sha>,TSLib=<sha>; bỏ trống thì đọc từ third_party/")
     ap.add_argument("--third-party", default="third_party")
     args = ap.parse_args(argv)
+    for stream in (sys.stdout, sys.stderr):  # stdout bị pipe trên Windows mặc định cp1252, không in được tiếng Việt
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
 
     commits = dict(kv.split("=", 1) for kv in args.commits.split(",") if kv)
     logs = Path(args.logs)
@@ -140,9 +143,9 @@ def main(argv: list[str] | None = None) -> list[Path]:
         print(p)
     if not paths:
         sys.exit(f"LỖI: không tìm thấy {{{', '.join(THIRD_PARTY_DIRS)}}}/result_long_term_forecast.txt trong {logs}")
-    print(f"Đã ghi {len(paths)} file JSON vào {Path(args.out) / 'weather_repro'}")
     if len(paths) != EXPECTED_FILES:
         print(f"CẢNH BÁO: kỳ vọng {EXPECTED_FILES} file (3 cấu hình x 4 horizon), thực tế {len(paths)}", file=sys.stderr)
+    print(f"Đã ghi {len(paths)} file JSON vào {Path(args.out) / 'weather_repro'}")
     return paths
 
 

@@ -1,5 +1,7 @@
 import json
+from datetime import datetime, timezone
 
+from bdwf.common import results
 from bdwf.common.env import git_commit
 from bdwf.common.results import write_result
 
@@ -23,6 +25,26 @@ def test_two_writes_do_not_overwrite(tmp_path):
     a = write_result("demo", {}, {}, out_dir=tmp_path, env={}, run_index=0)
     b = write_result("demo", {}, {}, out_dir=tmp_path, env={}, run_index=1)
     assert a != b and a.exists() and b.exists()
+
+
+def test_same_second_same_name_gets_numeric_suffix_and_keeps_first(tmp_path, monkeypatch):
+    """Hai lần ghi cùng experiment, run_index=None, cùng giây và cùng commit: tên trùng -> file thứ hai có hậu tố _1."""
+    frozen = datetime(2026, 10, 26, 12, 0, 0, tzinfo=timezone.utc)
+
+    class FrozenDatetime:
+        @staticmethod
+        def now(tz=None):
+            return frozen
+
+    monkeypatch.setattr(results, "datetime", FrozenDatetime)
+    monkeypatch.setattr(results, "git_commit", lambda: ("a" * 40, False))
+    a = results.write_result("demo", {}, {"mse": 1.0}, out_dir=tmp_path, env={})
+    b = results.write_result("demo", {}, {"mse": 2.0}, out_dir=tmp_path, env={})
+    c = results.write_result("demo", {}, {"mse": 3.0}, out_dir=tmp_path, env={})
+    assert a.name == "20261026T120000Z_aaaaaaa.json"
+    assert b.name == "20261026T120000Z_aaaaaaa_1.json" and c.name == "20261026T120000Z_aaaaaaa_2.json"
+    assert json.loads(a.read_text(encoding="utf-8"))["metrics"]["mse"] == 1.0  # file đầu không bị ghi đè
+    assert json.loads(b.read_text(encoding="utf-8"))["metrics"]["mse"] == 2.0
 
 
 def test_git_commit_returns_hash():

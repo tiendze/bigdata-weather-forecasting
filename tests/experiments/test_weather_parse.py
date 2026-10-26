@@ -1,6 +1,9 @@
 """Test parser kết quả thuml (FR-ML-1, FR-ML-2, FR-EXP-1). Fixture giả, định dạng theo third_party/README.md mục 3-4."""
 import json
+import os
 import shutil
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -133,3 +136,19 @@ def test_main_exits_nonzero_when_no_repo_found(tmp_path):
         main(["--logs", str(tmp_path / "logs"), "--out", str(tmp_path / "res"), "--commits", "iTransformer=a,TSLib=b"])
     assert e.value.code not in (0, None) and "result_long_term_forecast.txt" in str(e.value.code)
     assert not (tmp_path / "res").exists()
+
+
+def test_cli_output_survives_cp1252_pipe_and_runs_row_check(tmp_path):
+    """Chạy CLI như `| Tee-Object` trên Windows: stdout/stderr là pipe cp1252. Phải thoát 0, in tiếng Việt,
+    và cảnh báo thiếu file (kiểm tra 12 file) vẫn chạy."""
+    logs = tmp_path / "logs"
+    _make_repo_logs(logs, "iTransformer", FIXTURE, [("iTransformer", 96), ("iTransformer", 192)])  # 2 != 12 -> cảnh báo
+    env = {k: v for k, v in os.environ.items() if k not in ("PYTHONUTF8", "PYTHONIOENCODING")}
+    env["PYTHONIOENCODING"] = "cp1252"
+    env["PYTHONPATH"] = str(Path(__file__).resolve().parents[2] / "src")
+    r = subprocess.run([sys.executable, "-m", "bdwf.experiments.weather_parse", "--logs", str(logs),
+                        "--out", str(tmp_path / "res"), "--commits", "iTransformer=aaa,TSLib=bbb"],
+                       capture_output=True, env=env)
+    assert r.returncode == 0, r.stderr.decode("utf-8", "replace")
+    assert "Đã ghi 2 file JSON" in r.stdout.decode("utf-8")
+    assert "CẢNH BÁO" in r.stderr.decode("utf-8")
