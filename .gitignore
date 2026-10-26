@@ -218,3 +218,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Course materials (kept locally, not in the repo)
+/Yêu cầu đồ án Công nghệ dữ liệu lớn IE405.pdf

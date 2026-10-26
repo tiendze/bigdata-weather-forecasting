@@ -190,5 +190,5 @@ Ghi chú: PT1 nặng (~390 KB); khi cần tra một chủ đề, đọc thẳng 
 |---|---|
 | PRD | `docs/PRD.md` |
 | Thiết kế chi tiết | `docs/superpowers/specs/2026-10-25-weather-forecasting-bigdata-design.md` |
-| Brief đề tài | `project_brief.md` |
-| Yêu cầu đồ án IE405 | `Yêu cầu đồ án Công nghệ dữ liệu lớn IE405.pdf` |
+| Kiến trúc hệ thống | `docs/architecture.md` |
+| Yêu cầu đồ án IE405 | `Yêu cầu đồ án Công nghệ dữ liệu lớn IE405.pdf` (chỉ lưu local, không đưa lên repo) |

@@ -5,7 +5,7 @@
 | Môn học | Công nghệ Dữ liệu lớn (IE405), đồ án cuối kỳ theo nhóm |
 | Phiên bản | 1.0 (2026-10-26) |
 | Trạng thái | Đã duyệt |
-| Nguồn | `docs/superpowers/specs/2026-10-25-weather-forecasting-bigdata-design.md` (thiết kế chi tiết), `project_brief.md`, file yêu cầu đồ án IE405 |
+| Nguồn | `docs/superpowers/specs/2026-10-25-weather-forecasting-bigdata-design.md` (thiết kế chi tiết), file yêu cầu đồ án IE405 |
 | Mốc | Báo cáo giữa kỳ: tuần 7 (không ưu tiên demo). Báo cáo cuối kỳ: tuần 10 |
 
 > PRD này mô tả **cần làm gì và thế nào là đạt**. Lý do của từng lựa chọn kỹ thuật và chi tiết triển khai nằm trong tài liệu thiết kế.
