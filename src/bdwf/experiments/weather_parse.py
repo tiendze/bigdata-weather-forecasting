@@ -7,7 +7,7 @@ mỗi (cấu hình x horizon) thành một file kết quả JSON qua `write_resu
     logs/weather/env.json
     logs/weather/<repo>/result_long_term_forecast.txt   (repo = iTransformer | TSLib)
     logs/weather/<repo>/<model>_<pred_len>.log
-    logs/weather/<repo>/gpu_mem.csv                     (tùy chọn)
+    logs/weather/<repo>/gpu_mem_<model>_<pred_len>.csv  (tùy chọn, mỗi lần chạy một file)
 
 Chạy: python -m bdwf.experiments.weather_parse --logs logs/weather --out results
 Định dạng dựa trên third_party/README.md mục 3, 4, 5.
@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import sys
 from pathlib import Path
 
 from bdwf.common.env import git_commit
@@ -26,6 +27,9 @@ from bdwf.common.results import write_result
 SEEDS = {"iTransformer": 2023, "TSLib": 2021}
 # Thư mục submodule ứng với từng repo, dùng để lấy commit khi không truyền --commits.
 THIRD_PARTY_DIRS = {"iTransformer": "iTransformer", "TSLib": "Time-Series-Library"}
+
+# 3 cấu hình (iTransformer, TSLib iTransformer, TSLib DLinear) x 4 horizon.
+EXPECTED_FILES = 12
 
 # TSLib: nhãn khớp giá trị. `model_id` có thể chứa '_', nên neo vào đoạn _ft<features>_sl_ll_pl_ (README mục 3.1).
 _TSLIB_SETTING = re.compile(
@@ -80,8 +84,8 @@ def parse_epoch_times(log_text: str) -> list[float]:
 def _peak_gpu_mem_mb(csv_path: Path) -> int | None:
     """Max cột memory.used (MiB) của `nvidia-smi --query-gpu=timestamp,memory.used --format=csv -l 1`.
 
-    Hạn chế: log không có mốc thời gian từng lần chạy, nên lấy max trên cả file của repo đó (bao gồm cả
-    4 horizon, và mọi tiến trình dùng GPU lúc ấy), không tách theo từng pred_len.
+    Mỗi (model, pred_len) có file riêng nên đỉnh tính theo từng lần chạy. Hạn chế: nvidia-smi đo cả GPU,
+    gồm mọi tiến trình khác dùng GPU lúc ấy. Không có file hoặc không có mẫu nào thì trả về None.
     """
     if not csv_path.exists():
         return None
@@ -94,15 +98,15 @@ def collect_weather_run(result_txt: Path, log_dir: Path, env_json: Path, repo: s
                         out_dir: Path = Path("results")) -> list[Path]:
     """Ghi một file kết quả JSON cho mỗi dòng trong result_txt (experiment `weather_repro`).
 
-    log_dir chứa `<model>_<pred_len>.log` và `gpu_mem.csv` của repo. Thiếu log thì các số đo thời gian là None;
-    thiếu gpu_mem.csv thì peak_gpu_mem_mb là None (không bịa số). Chạy lại trên result_txt đã có nhiều khối cùng
+    log_dir chứa `<model>_<pred_len>.log` và `gpu_mem_<model>_<pred_len>.csv` của repo. Thiếu log thì các số đo
+    thời gian là None; thiếu file gpu_mem của lần chạy đó thì peak_gpu_mem_mb là None (không bịa số). Chạy lại trên result_txt đã có nhiều khối cùng
     cấu hình sẽ ghi nhiều file; không loại trùng.
     """
     env = json.loads(Path(env_json).read_text(encoding="utf-8"))
-    peak = _peak_gpu_mem_mb(Path(log_dir) / "gpu_mem.csv")
     paths = []
     for row in parse_thuml_result(Path(result_txt).read_text(encoding="utf-8")):
         log = Path(log_dir) / f"{row['model']}_{row['pred_len']}.log"
+        peak = _peak_gpu_mem_mb(Path(log_dir) / f"gpu_mem_{row['model']}_{row['pred_len']}.csv")
         times = parse_epoch_times(log.read_text(encoding="utf-8", errors="replace")) if log.exists() else []
         config = {"repo": repo, "repo_commit": repo_commit, "model": row["model"], "seq_len": row["seq_len"],
                   "pred_len": row["pred_len"], "setting": row["setting"], "seed": SEEDS[repo]}
@@ -134,6 +138,11 @@ def main(argv: list[str] | None = None) -> list[Path]:
                                      repo, commit, out_dir=Path(args.out))
     for p in paths:
         print(p)
+    if not paths:
+        sys.exit(f"LỖI: không tìm thấy {{{', '.join(THIRD_PARTY_DIRS)}}}/result_long_term_forecast.txt trong {logs}")
+    print(f"Đã ghi {len(paths)} file JSON vào {Path(args.out) / 'weather_repro'}")
+    if len(paths) != EXPECTED_FILES:
+        print(f"CẢNH BÁO: kỳ vọng {EXPECTED_FILES} file (3 cấu hình x 4 horizon), thực tế {len(paths)}", file=sys.stderr)
     return paths
 
 

@@ -12,7 +12,7 @@ FIX = Path(__file__).parent.parent / "fixtures" / "thuml"
 FIXTURE = FIX / "result_long_term_forecast.txt"          # bản chính thức: 2 horizon
 TSLIB_FIXTURE = FIX / "result_long_term_forecast_tslib.txt"  # TSLib: iTransformer + DLinear, có dtw
 LOG_FIXTURE = FIX / "train_log_excerpt.txt"
-GPU_FIXTURE = FIX / "gpu_mem.csv"
+GPU_FIXTURES = [FIX / "gpu_mem_a.csv", FIX / "gpu_mem_b.csv"]  # đỉnh 2048 và 4096 MiB
 EXPECTED_EPOCH_SECONDS = [30.5, 28.25, 29.125]
 
 
@@ -21,9 +21,9 @@ def _make_repo_logs(root: Path, repo: str, result: Path, runs: list[tuple[str, i
     d = root / repo
     d.mkdir(parents=True)
     shutil.copy(result, d / "result_long_term_forecast.txt")
-    shutil.copy(GPU_FIXTURE, d / "gpu_mem.csv")
-    for model, pl in runs:
+    for i, (model, pl) in enumerate(runs):
         shutil.copy(LOG_FIXTURE, d / f"{model}_{pl}.log")
+        shutil.copy(GPU_FIXTURES[i % 2], d / f"gpu_mem_{model}_{pl}.csv")  # run 1: 2048, run 2: 4096, ...
     (root / "env.json").write_text(json.dumps({"gpu": "Tesla T4", "torch": "2.x"}), encoding="utf-8")
     return d
 
@@ -79,7 +79,16 @@ def test_collect_weather_run_writes_one_file_per_horizon(tmp_path):
     assert r["config"]["pred_len"] == 96 and r["config"]["seq_len"] == 96
     m = r["metrics"]
     assert m["n_epochs"] == 3 and m["sec_per_epoch_mean"] == pytest.approx(sum(EXPECTED_EPOCH_SECONDS) / 3)
-    assert m["peak_gpu_mem_mb"] == 2048
+
+
+def test_collect_peak_gpu_mem_is_per_run(tmp_path):
+    d = _make_repo_logs(tmp_path / "logs", "iTransformer", FIXTURE,
+                        [("iTransformer", 96), ("iTransformer", 192)])
+    paths = collect_weather_run(d / "result_long_term_forecast.txt", d, tmp_path / "logs" / "env.json",
+                                "iTransformer", "abc1234", out_dir=tmp_path / "res")
+    recs = [json.loads(p.read_text(encoding="utf-8")) for p in paths]
+    peaks = {r["config"]["pred_len"]: r["metrics"]["peak_gpu_mem_mb"] for r in recs}
+    assert peaks == {96: 2048, 192: 4096}
 
 
 def test_collect_tslib_has_both_models_and_seed_2021(tmp_path):
@@ -93,22 +102,34 @@ def test_collect_tslib_has_both_models_and_seed_2021(tmp_path):
 
 def test_collect_without_gpu_csv_or_log_gives_none(tmp_path):
     d = _make_repo_logs(tmp_path / "logs", "iTransformer", FIXTURE, [("iTransformer", 96)])  # thiếu log 192
-    (d / "gpu_mem.csv").unlink()
+    (d / "gpu_mem_iTransformer_96.csv").unlink()
+    shutil.copy(GPU_FIXTURES[1], d / "gpu_mem_iTransformer_192.csv")  # có gpu csv nhưng thiếu log epoch
     paths = collect_weather_run(d / "result_long_term_forecast.txt", d, tmp_path / "logs" / "env.json",
                                 "iTransformer", "abc1234", out_dir=tmp_path / "res")
     recs = [json.loads(p.read_text(encoding="utf-8")) for p in paths]
     by_pl = {r["config"]["pred_len"]: r["metrics"] for r in recs}
     assert by_pl[96]["peak_gpu_mem_mb"] is None and by_pl[96]["n_epochs"] == 3
     assert by_pl[192]["sec_per_epoch_mean"] is None and by_pl[192]["n_epochs"] is None
+    assert by_pl[192]["peak_gpu_mem_mb"] == 4096  # csv riêng của run 192 vẫn được đọc
 
 
-def test_main_collects_all_repos(tmp_path):
+def test_main_collects_all_repos(tmp_path, capsys):
     logs = tmp_path / "logs"
     _make_repo_logs(logs, "iTransformer", FIXTURE, [("iTransformer", 96), ("iTransformer", 192)])
     _make_repo_logs(logs, "TSLib", TSLIB_FIXTURE, [("iTransformer", 96), ("DLinear", 96)])
     main(["--logs", str(logs), "--out", str(tmp_path / "res"), "--commits", "iTransformer=aaa,TSLib=bbb"])
     files = list((tmp_path / "res" / "weather_repro").glob("*.json"))
     assert len(files) == 4
+    cap = capsys.readouterr()
+    assert "Đã ghi 4 file JSON" in cap.out and "CẢNH BÁO" in cap.err  # 4 != 12
     commits = {json.loads(f.read_text())["config"]["repo"]: json.loads(f.read_text())["config"]["repo_commit"]
                for f in files}
     assert commits == {"iTransformer": "aaa", "TSLib": "bbb"}
+
+
+def test_main_exits_nonzero_when_no_repo_found(tmp_path):
+    (tmp_path / "logs").mkdir()
+    with pytest.raises(SystemExit) as e:
+        main(["--logs", str(tmp_path / "logs"), "--out", str(tmp_path / "res"), "--commits", "iTransformer=a,TSLib=b"])
+    assert e.value.code not in (0, None) and "result_long_term_forecast.txt" in str(e.value.code)
+    assert not (tmp_path / "res").exists()
