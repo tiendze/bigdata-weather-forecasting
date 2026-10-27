@@ -158,6 +158,9 @@ venv/
 ENV/
 env.bak/
 venv.bak/
+# results/env/ chứa bằng chứng phiên bản node (NFR-1, FR-EXP-4): phải được commit
+!results/env/
+!results/env/*.json
 
 # Spyder project settings
 .spyderproject

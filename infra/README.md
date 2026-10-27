@@ -46,6 +46,8 @@ docker exec bdwf-tools spark-submit --master spark://localhost:7077 /opt/spark/e
 docker exec -w /workspace bdwf-tools bash infra/scripts/print_versions.sh node-1
 ```
 
+Job Spark ghi event log vào `hdfs:///spark-logs`; thư mục này do cả role `tools` và `history` tạo (thử lại có giới hạn, không chặn container khi NameNode chưa chạy).
+
 Giao diện web: NameNode http://localhost:9870, Spark Master http://localhost:8080, Spark Worker http://localhost:8081, History Server http://localhost:18080.
 
 `results/env/node-1.json` có các khóa `hadoop`, `spark`, `java`, `python`, `cpu`, `ram_gb`, `network` (= `"single-node"`).

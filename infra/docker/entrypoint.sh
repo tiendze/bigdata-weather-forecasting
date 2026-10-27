@@ -45,6 +45,10 @@ case "$role" in
     exec spark-class org.apache.spark.deploy.history.HistoryServer
     ;;
   tools)
+    # Job Spark (event log) cần /spark-logs; tạo thử ở đây nữa phòng history chưa kịp tạo.
+    # Giới hạn số lần thử: NameNode chưa chạy thì chỉ cảnh báo, container vẫn lên.
+    retry 12 hdfs dfs -mkdir -p /spark-logs \
+      || echo "cảnh báo: chưa tạo được /spark-logs (NameNode chưa sẵn sàng?), role history sẽ tạo" >&2
     exec sleep infinity
     ;;
   monitor)
