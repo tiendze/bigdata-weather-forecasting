@@ -1,0 +1,5 @@
+# Script và template chạy trong container Linux phải luôn dùng LF (checkout Windows sẽ không thành CRLF).
+*.sh text eol=lf
+*.tmpl text eol=lf
+# Mọi file dưới infra/ chạy trong container Linux hoặc docker compose: luôn LF.
+infra/** text eol=lf

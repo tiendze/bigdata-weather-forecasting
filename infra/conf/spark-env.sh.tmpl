@@ -1,0 +1,8 @@
+# Sinh từ infra/conf/spark-env.sh.tmpl bởi infra/scripts/render_conf.py; không sửa tay.
+export SPARK_MASTER_HOST=${SPARK_MASTER_HOST}
+export SPARK_PUBLIC_DNS=${NODE_HOST}
+export SPARK_WORKER_CORES=${SPARK_WORKER_CORES}
+export SPARK_WORKER_MEMORY=${SPARK_WORKER_MEMORY}
+# Master/Worker/History Server là tiến trình nền, không cần heap mặc định 1g.
+export SPARK_DAEMON_MEMORY=512m
+export PYSPARK_PYTHON=python3

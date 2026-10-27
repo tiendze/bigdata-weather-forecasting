@@ -1,0 +1,10 @@
+# Gói Python trong image bdwf-node (NFR-1). torch bản CPU được cài riêng trong Dockerfile
+# (--index-url https://download.pytorch.org/whl/cpu) để không kéo bản CUDA hàng GB.
+numpy>=1.24,<2
+pandas>=2.0,<2.3
+pyarrow>=14,<19
+requests
+pyyaml
+psutil
+pytest
+pyspark==3.5.3

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Sinh từ infra/conf/hdfs-site.xml.tmpl bởi infra/scripts/render_conf.py; không sửa tay. -->
+<configuration>
+  <property>
+    <name>dfs.replication</name>
+    <value>${DFS_REPLICATION}</value>
+  </property>
+  <property>
+    <name>dfs.namenode.name.dir</name>
+    <value>file:///hdfs/nn</value>
+  </property>
+  <property>
+    <name>dfs.datanode.data.dir</name>
+    <value>file:///hdfs/dn</value>
+  </property>
+  <!-- DataNode đăng ký bằng hostname (IP/hostname Tailscale khi chạy cụm, localhost khi một máy). -->
+  <property>
+    <name>dfs.datanode.hostname</name>
+    <value>${NODE_HOST}</value>
+  </property>
+  <property>
+    <name>dfs.datanode.use.datanode.hostname</name>
+    <value>true</value>
+  </property>
+  <property>
+    <name>dfs.client.use.datanode.hostname</name>
+    <value>true</value>
+  </property>
+  <!-- Không bắt NameNode phân giải ngược IP -> hostname của DataNode (Tailscale/Docker host network). -->
+  <property>
+    <name>dfs.namenode.datanode.registration.ip-hostname-check</name>
+    <value>false</value>
+  </property>
+</configuration>

@@ -1,0 +1,7 @@
+# Sao chép thành %UserProfile%\.wslconfig rồi chạy `wsl --shutdown` để áp dụng.
+# Máy 16 GB RAM: chừa 4-6 GB cho Windows, đặt memory khoảng 10GB. Máy 24 GB: khoảng 18GB.
+[wsl2]
+memory=10GB
+processors=8
+# Cần cho chạy cụm qua Tailscale (Phase 5); cho một máy thì không bắt buộc.
+networkingMode=mirrored

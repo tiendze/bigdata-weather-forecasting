@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# entrypoint.sh <role>: render cấu hình từ template + biến môi trường, rồi chạy dịch vụ ở foreground.
+# role: namenode | datanode | spark-master | spark-worker | history | tools | monitor
+# Template và render_conf.py được compose mount vào /opt/bdwf/{conf,scripts}.
+set -euo pipefail
+
+role="${1:-}"
+
+python3 /opt/bdwf/scripts/render_conf.py --templates /opt/bdwf/conf
+
+# Lệnh chạy lại cho tới khi thành công (tối đa $1 lần, cách nhau 5 giây).
+retry() {
+  local n="$1"; shift
+  local i
+  for ((i = 1; i <= n; i++)); do
+    "$@" && return 0
+    echo "chưa được (lần $i/$n): $*" >&2
+    sleep 5
+  done
+  return 1
+}
+
+case "$role" in
+  namenode)
+    # Chỉ format lần đầu; không bao giờ format lại khi đã có dữ liệu.
+    if [ ! -f /hdfs/nn/current/VERSION ]; then
+      hdfs namenode -format -nonInteractive
+    fi
+    exec hdfs namenode
+    ;;
+  datanode)
+    exec hdfs datanode
+    ;;
+  spark-master)
+    exec spark-class org.apache.spark.deploy.master.Master \
+      --host "$SPARK_MASTER_HOST" --port 7077 --webui-port 8080
+    ;;
+  spark-worker)
+    exec spark-class org.apache.spark.deploy.worker.Worker \
+      --host "$NODE_HOST" --webui-port 8081 "spark://${SPARK_MASTER_HOST}:7077"
+    ;;
+  history)
+    # Thư mục event log phải có trên HDFS trước khi History Server và job Spark ghi vào.
+    retry 60 hdfs dfs -mkdir -p /spark-logs
+    exec spark-class org.apache.spark.deploy.history.HistoryServer
+    ;;
+  tools)
+    exec sleep infinity
+    ;;
+  monitor)
+    echo "role monitor để dành cho Phase 5, chưa cài đặt" >&2
+    exit 2
+    ;;
+  *)
+    echo "role không hợp lệ: '${role}'. Dùng: namenode|datanode|spark-master|spark-worker|history|tools|monitor" >&2
+    exit 2
+    ;;
+esac

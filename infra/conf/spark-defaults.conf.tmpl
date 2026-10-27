@@ -1,0 +1,10 @@
+# Sinh từ infra/conf/spark-defaults.conf.tmpl bởi infra/scripts/render_conf.py; không sửa tay.
+spark.master                     spark://${SPARK_MASTER_HOST}:7077
+# Cổng cố định để mở firewall được khi chạy cụm 3 máy (Phase 5).
+spark.driver.host                ${NODE_HOST}
+spark.driver.port                ${SPARK_DRIVER_PORT}
+spark.blockManager.port          ${SPARK_BLOCKMANAGER_PORT}
+# Event log lên HDFS để History Server (cổng 18080) xem lại sau khi chạy.
+spark.eventLog.enabled           true
+spark.eventLog.dir               hdfs://${NAMENODE_HOST}:${NAMENODE_PORT}/spark-logs
+spark.history.fs.logDirectory    hdfs://${NAMENODE_HOST}:${NAMENODE_PORT}/spark-logs
