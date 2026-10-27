@@ -236,3 +236,4 @@ __marimo__/
 *.pt
 *.ts
 *.pth
+/weather_logs/
