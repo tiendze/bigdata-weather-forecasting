@@ -7,6 +7,7 @@ FROM eclipse-temurin:11-jdk-jammy
 ARG HADOOP_VERSION=3.4.1
 ARG SPARK_VERSION=3.5.3
 ARG TORCH_VERSION=2.5.1
+ARG APACHE_MIRROR=https://repo.huaweicloud.com/apache
 
 ENV DEBIAN_FRONTEND=noninteractive \
     LANG=C.UTF-8 \
@@ -26,12 +27,16 @@ RUN apt-get update \
       python3 python3-pip python-is-python3 curl ca-certificates git procps \
  && rm -rf /var/lib/apt/lists/*
 
-# Hadoop và Spark từ kho lưu trữ chính thức của Apache (bản Spark build sẵn cho Hadoop 3).
-RUN curl -fsSL "https://archive.apache.org/dist/hadoop/common/hadoop-${HADOOP_VERSION}/hadoop-${HADOOP_VERSION}.tar.gz" \
-      | tar -xz -C /opt \
- && mv "/opt/hadoop-${HADOOP_VERSION}" /opt/hadoop \
- && curl -fsSL "https://archive.apache.org/dist/spark/spark-${SPARK_VERSION}/spark-${SPARK_VERSION}-bin-hadoop3.tgz" \
-      | tar -xz -C /opt \
+# Hadoop và Spark: tải từ mirror (archive.apache.org chỉ đạt ~5 KB/s), kiểm SHA-512 theo checksum
+# chính thức của Apache. Mỗi cái một lớp riêng để tải xong thì được cache khi cái kia lỗi.
+# Dùng lại kho chính thức: --build-arg APACHE_MIRROR=https://archive.apache.org/dist
+COPY fetch_apache.sh /usr/local/bin/fetch_apache.sh
+RUN sed -i 's/\r$//' /usr/local/bin/fetch_apache.sh && chmod +x /usr/local/bin/fetch_apache.sh
+
+RUN fetch_apache.sh "hadoop/common/hadoop-${HADOOP_VERSION}/hadoop-${HADOOP_VERSION}.tar.gz" "/opt/hadoop-${HADOOP_VERSION}" \
+ && mv "/opt/hadoop-${HADOOP_VERSION}" /opt/hadoop
+
+RUN fetch_apache.sh "spark/spark-${SPARK_VERSION}/spark-${SPARK_VERSION}-bin-hadoop3.tgz" "/opt/spark-${SPARK_VERSION}-bin-hadoop3" \
  && mv "/opt/spark-${SPARK_VERSION}-bin-hadoop3" /opt/spark
 
 COPY requirements-node.txt /tmp/requirements-node.txt

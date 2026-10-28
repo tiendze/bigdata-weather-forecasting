@@ -31,6 +31,8 @@ docker compose -f infra/compose/single-node.yaml ps
 
 Build mất khoảng 10-20 phút (tải 2-3 GB). Stack chiếm khoảng 4-6 GB RAM.
 
+Hadoop và Spark được tải từ mirror `https://repo.huaweicloud.com/apache` (nhanh hơn nhiều so với `archive.apache.org`, vốn chỉ đạt khoảng 5 KB/s) rồi kiểm SHA-512 theo checksum chính thức của Apache (`infra/docker/fetch_apache.sh`); lệch checksum thì build dừng. Hadoop và Spark là hai lớp Docker riêng nên tải xong cái nào được cache. Muốn dùng lại kho chính thức, thêm `--build-arg APACHE_MIRROR=https://archive.apache.org/dist` vào lệnh `docker build`.
+
 Dừng (giữ dữ liệu HDFS trong volume `hdfs-nn`, `hdfs-dn`): `docker compose -f infra/compose/single-node.yaml down`.
 
 ## Kiểm tra
