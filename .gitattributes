@@ -3,3 +3,5 @@
 *.tmpl text eol=lf
 # Mọi file dưới infra/ chạy trong container Linux hoặc docker compose: luôn LF.
 infra/** text eol=lf
+# Fixture dữ liệu thật: không để autocrlf đổi byte.
+tests/fixtures/** -text

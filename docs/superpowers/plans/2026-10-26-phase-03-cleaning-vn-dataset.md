@@ -153,6 +153,11 @@ def test_real_fixture_runs(spark):
 - [ ] **Step 5: Ingest đủ năm cho VN** — [Người dùng chạy]: `docker exec bdwf-tools python -m bdwf.ingest.ghcnh_ingest --years 2010-2025 --format parquet --country VM --node node-1 2>&1 | Tee-Object logs/p3_ingest_vn.log`. Ước tính: ~16 năm × ~33 file, vài trăm MB. Gửi lại log + manifest.
 - [ ] **Step 6: Chạy job làm sạch** — [Người dùng chạy]: `spark-submit … clean_job.py --raw hdfs:///raw/ghcnh/parquet --years 2010-2025 --countries VM --out hdfs:///curated/ghcnh 2>&1 | Tee-Object logs/p3_clean_vn.log`. Nếu gặp lỗi schema Parquet không khớp giữa các file (cột rỗng có kiểu khác nhau), gửi log cho Claude. Cách xử lý dự kiến: trong `read_raw`, ép các cột cần dùng sang string trước khi `unionByName` từng nhóm năm, kèm thêm test cho trường hợp này.
 - [ ] **Step 7: Kiểm tra** — [Claude chạy]: đọc `results/p3_clean/*.json`. Kỳ vọng: rows_in, rows_out, n_stations theo từng năm (29–33 trạm/năm theo spec §4.3); `hdfs dfs -ls /curated/ghcnh/country=VM/` có 16 thư mục `year=`.
+> **Ghi chú từ Phase 2 (đọc trước Step 6-7; thấy từ dữ liệu thật VM 2023, xem `results/README.md` mục `p2_read_check`):**
+> - **Đếm trạm theo cột `STATION`, không theo tên file hay `RemoteFile.station`.** VM 2023 có 33 file mỗi định dạng nhưng chỉ 32 giá trị `STATION` khác nhau: `GHCNh_VMUg_2023.*` và `GHCNh_VMUg_ngai-1_2023.*` là hai file trùng nhau (psv giống từng byte, md5 `768003e5c31cd0c6a52f8456ca74b6c4`, cùng `STATION` = `VMUg_ngai-1`), nên `rows_per_station['VMUg_ngai-1']` = 5776 = 2 × 2888. Phải khử trùng (bước 4 của `clean` đã gộp bản ghi y hệt theo `(station, ts_utc, var)`; vẫn nên kiểm tra thêm ở mức file) và **kiểm tra xem cặp trùng này có lặp lại ở 2010-2025 không** trước khi tin kỳ vọng "29-33 trạm/năm" ở Step 7.
+> - **Đừng trỏ `read_raw` vào gốc `hdfs:///raw/ghcnh/<fmt>`.** Header PSV đã có cột `Year`, còn thư mục HDFS chia theo `year=YYYY`; Spark tự suy luận partition từ gốc sẽ thêm cột `year` thứ hai (trùng tên, sai kiểu). Truyền danh sách thư mục lá `.../year=YYYY` (ví dụ `--years 2010-2025` → 16 đường dẫn), hoặc đặt `basePath` có chủ đích; thêm một test fixture 2 năm kiểm tra không có cột `year` trùng và `count` đúng.
+> - **Cho Phase 3:** `git_dirty` luôn `true` khi chạy trong container vì git trong container không thấy `core.autocrlf=true` của máy chủ. Thử đặt cho service `tools` các biến `GIT_CONFIG_COUNT=1`, `GIT_CONFIG_KEY_0=core.autocrlf`, `GIT_CONFIG_VALUE_0=true`, rồi kiểm tra `git status --porcelain` trong `bdwf-tools` rỗng khi working tree sạch (chưa làm ở Phase 2). Có tính file chưa theo dõi là dirty không vẫn là câu hỏi mở cho người dùng.
+
 - [ ] **Step 8: Commit (local)** — `src/bdwf/spark/clean.py src/bdwf/spark/jobs/clean_job.py tests/spark/test_clean.py results/p3_clean results/manifests` · `feat(spark): GHCNh cleaning job to /curated`.
 
 ---
@@ -489,6 +494,8 @@ def test_interval_profile_synop_vs_airport(spark):
 - [ ] **Step 3: Cài đặt** `describe.py` + job (`write_result("describe", …)` + CSV bảng theo trạm) + hàm vẽ trong `bdwf.experiments.plots` (`plot_coverage_heatmap(csv, png)`, `plot_interval_hist(json, png)`).
 - [ ] **Step 4: Chạy test, xác nhận qua** — cùng lệnh → PASS.
 - [ ] **Step 5: Chạy thật** — [Người dùng chạy]: `spark-submit … describe_job.py --year-raw 2023 --curated hdfs:///curated/ghcnh --features hdfs:///features/vn_3h 2>&1 | Tee-Object logs/p3_describe.log`.
+> **Ghi chú từ Phase 2:** `raw_profile` đếm `n_stations` và `records_per_station_year` theo cột `STATION`, không theo tên file; 2023 VM có 33 file nhưng 32 `STATION` vì cặp file trùng `VMUg`/`VMUg_ngai-1` (xem ghi chú ở Task 2). `n_exact_duplicates` phải tính cả cặp trùng này; Step 5 đọc `--year-raw 2023` qua thư mục lá `year=2023`, không qua gốc `/raw/ghcnh/<fmt>`.
+
 - [ ] **Step 6: Vẽ hình** — [Claude chạy]: `.venv/Scripts/python -m bdwf.experiments.plots describe --in results/describe --out results/figures`.
 - [ ] **Step 7: Commit (local)** — `src/bdwf/spark/describe.py src/bdwf/spark/jobs/describe_job.py src/bdwf/experiments/plots.py tests/spark/test_describe.py results/describe results/figures` · `feat(spark): dataset descriptive statistics`.
 

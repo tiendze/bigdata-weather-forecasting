@@ -2,7 +2,7 @@
 
 Một image `bdwf-node` chạy mọi vai trò (`namenode`, `datanode`, `spark-master`, `spark-worker`, `history`, `tools`) qua đối số của `entrypoint.sh`. Cấu hình Hadoop/Spark được sinh lúc khởi động từ `infra/conf/*.tmpl` và biến trong `infra/compose/.env`. Khi chuyển sang cụm 3 máy (Phase 5) chỉ đổi `.env` sang IP/hostname Tailscale, không sửa template.
 
-> **Một máy là `single-node`, không phải cụm.** Sáu container trên cùng một laptop chỉ là môi trường phát triển; mọi kết quả đo ở đây ghi `network: "single-node"`. Chỉ cụm 3 laptop (Phase 5) mới được gọi là cụm.
+> **Một máy là `single-node`, không phải cụm.** Sáu container trên cùng một laptop chỉ là môi trường phát triển; mọi kết quả đo ở đây ghi `network: "single-node"` trong bản ghi môi trường (`results/env/*.json`) và `config.cluster: "single-node"` trong kết quả thí nghiệm. Chỉ cụm 3 laptop (Phase 5) mới được gọi là cụm.
 
 | Thành phần | Phiên bản (ghim trong `infra/docker/Dockerfile`) |
 |---|---|
@@ -29,7 +29,7 @@ docker compose -f infra/compose/single-node.yaml up -d
 docker compose -f infra/compose/single-node.yaml ps
 ```
 
-Build mất khoảng 10-20 phút (tải 2-3 GB). Stack chiếm khoảng 4-6 GB RAM.
+Đã đo trên node-1 (lần build đầu, băng thông khoảng 1 MB/s, dùng mirror): khoảng 30 phút; image `bdwf-node:0.1` nặng 6.49 GB (`docker image ls bdwf-node:0.1`, 2026-10-29). Máy khác có thể khác. Lần build đầu tiên dùng thẳng `archive.apache.org` bị treo hơn 2 giờ ở bước tải Hadoop/Spark (đo được khoảng 5-7 KB/s), nên nếu dùng kho chính thức đó thì build có thể mất hàng giờ. Stack chiếm khoảng 4-6 GB RAM. Compose mount `infra/conf` và `infra/scripts` từ repo vào container, nên teammate cần có thư mục `infra/` (checkout repo), không chỉ image.
 
 Hadoop và Spark được tải từ mirror `https://repo.huaweicloud.com/apache` (nhanh hơn nhiều so với `archive.apache.org`, vốn chỉ đạt khoảng 5 KB/s) rồi kiểm SHA-512 theo checksum chính thức của Apache (`infra/docker/fetch_apache.sh`); lệch checksum thì build dừng. Hadoop và Spark là hai lớp Docker riêng nên tải xong cái nào được cache. Muốn dùng lại kho chính thức, thêm `--build-arg APACHE_MIRROR=https://archive.apache.org/dist` vào lệnh `docker build`.
 
@@ -88,4 +88,8 @@ Role `monitor` của entrypoint để dành cho Phase 5, chưa cài đặt.
 
 ## Kết quả kiểm tra điều kiện Docker
 
-(Điền sau khi chạy `docker info --format "{{.OperatingSystem}} {{.ServerVersion}}"` trên node-1.)
+`docker info --format "{{.OperatingSystem}} {{.ServerVersion}}"` trên node-1, ngày 2026-10-29:
+
+```text
+Docker Desktop 29.6.2
+```
