@@ -20,6 +20,23 @@ def test_parse_key_rejects_unknown_name():
         parse_key("hourly/access/by-year/2023/parquet/readme.txt", 1)
 
 
+@pytest.mark.parametrize("fmt", ["parquet", "psv"])
+@pytest.mark.parametrize("station", ["VMU00vinh-1", "VMUg", "VMUg_ngai-1", "VMM00048802", "VMI0000VVCI"])
+def test_parse_key_real_vm_station_ids(station, fmt):
+    # id thật của NOAA cho VM năm 2023, có '-' và '_' bên trong id
+    f = parse_key(f"hourly/access/by-year/2023/{fmt}/GHCNh_{station}_2023.{fmt}", 5)
+    assert (f.station, f.year, f.fmt) == (station, 2023, fmt)
+    assert hdfs_path_for(f) == f"/raw/ghcnh/{fmt}/year=2023/GHCNh_{station}_2023.{fmt}"
+
+
+@pytest.mark.parametrize("key", ["hourly/access/by-year/2023/parquet/GHCNh_VMUg.parquet",
+                                 "hourly/access/by-year/2023/parquet/GHCNh_VMUg_2023.csv",
+                                 "hourly/access/by-year/2023/parquet/GHCNh_VMUg_23.parquet"])
+def test_parse_key_rejects_missing_year_tail(key):
+    with pytest.raises(ValueError):
+        parse_key(key, 1)
+
+
 def test_parse_list_xml_page1_has_token():
     files, token = parse_list_xml(PAGE1)
     assert len(files) == 3 and token is not None

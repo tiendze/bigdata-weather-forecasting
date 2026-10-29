@@ -14,7 +14,8 @@ from urllib.parse import quote
 import requests
 
 NOAA_BASE = "https://www.ncei.noaa.gov/oa/global-historical-climatology-network"
-_KEY_RE = re.compile(r"GHCNh_(?P<station>[A-Za-z0-9]+)_(?P<year>\d{4})\.(?P<fmt>psv|parquet)$")
+# id trạm thật có thể chứa '-' và '_' (VMU00vinh-1, VMUg_ngai-1): lấy tham lam, năm là 4 số cuối trước đuôi
+_KEY_RE = re.compile(r"(?:^|/)GHCNh_(?P<station>[^/]+)_(?P<year>\d{4})\.(?P<fmt>psv|parquet)$")
 _NS = {"s3": "http://s3.amazonaws.com/doc/2006-03-01/"}
 
 
