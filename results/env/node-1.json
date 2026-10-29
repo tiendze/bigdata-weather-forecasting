@@ -1,0 +1,27 @@
+{
+  "node": "node-1",
+  "hadoop": "Hadoop 3.4.1",
+  "spark": "version 3.5.3",
+  "java": "openjdk version \"11.0.32.1\" 2026-08-18",
+  "python": "3.10.12",
+  "cpu": "x86_64",
+  "cpu_count": 6,
+  "ram_gb": 10.7,
+  "network": "single-node",
+  "env": {
+    "hostname": "docker-desktop",
+    "os": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+    "cpu": "x86_64",
+    "cpu_count": 6,
+    "ram_gb": 10.7,
+    "python": "3.10.12",
+    "packages": {
+      "torch": "2.5.1+cpu",
+      "pyspark": "3.5.3",
+      "pandas": "2.2.3",
+      "numpy": "1.26.4",
+      "pyarrow": "18.1.0"
+    },
+    "gpu": null
+  }
+}
