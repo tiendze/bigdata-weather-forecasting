@@ -1,0 +1,71 @@
+{
+  "experiment": "p2_read_check",
+  "timestamp_utc": "2026-10-29T14:21:54Z",
+  "git_commit": "e844309d122bf94c2916c52c4cefc58f8503bf80",
+  "git_dirty": true,
+  "config": {
+    "cluster": "single-node",
+    "raw_root": "hdfs:///raw/ghcnh",
+    "year": 2023,
+    "format": "parquet",
+    "spark_master": "spark://localhost:7077"
+  },
+  "env": {
+    "hostname": "docker-desktop",
+    "os": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+    "cpu": "x86_64",
+    "cpu_count": 6,
+    "ram_gb": 10.7,
+    "python": "3.10.12",
+    "packages": {
+      "torch": "2.5.1+cpu",
+      "pyspark": "3.5.3",
+      "pandas": "2.2.3",
+      "numpy": "1.26.4",
+      "pyarrow": "18.1.0"
+    },
+    "gpu": null
+  },
+  "metrics": {
+    "n_rows": 187715,
+    "n_cols": 330,
+    "n_stations": 32,
+    "rows_per_station": {
+      "VMI0000VVNB": 17178,
+      "VMI0000VVCT": 17038,
+      "VMW00041003": 17242,
+      "VMI0000VVTS": 17220,
+      "VMI0000VVPB": 17174,
+      "VMI0000VVCR": 17176,
+      "VMI0000VVCI": 16784,
+      "VMM00048808": 2896,
+      "VMU00vinh-1": 2885,
+      "VMM00048825": 2885,
+      "VMI0000VVQN": 2892,
+      "VMM00048839": 2890,
+      "VMM00048894": 2889,
+      "VMM00048803": 2890,
+      "VMM00048838": 2892,
+      "VMM00048846": 2885,
+      "VMI0000VVNT": 2892,
+      "VMM00048840": 2888,
+      "VMM00048887": 2892,
+      "VMUg_ngai-1": 5776,
+      "VMM00048830": 2891,
+      "VMM00048848": 2882,
+      "VMM00048823": 2888,
+      "VMM00048826": 2892,
+      "VMM00048806": 2889,
+      "VMM00048916": 1443,
+      "VMM00048802": 1447,
+      "VMM00048892": 1446,
+      "VMM00048831": 1445,
+      "VMM00048914": 2892,
+      "VMM00048918": 2889,
+      "VMM00048810": 1447
+    },
+    "seconds": 2.315264445000139
+  },
+  "run_index": null,
+  "notes": ""
+}
