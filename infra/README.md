@@ -29,9 +29,9 @@ docker compose -f infra/compose/single-node.yaml up -d
 docker compose -f infra/compose/single-node.yaml ps
 ```
 
-Đã đo trên node-1 (lần build đầu, băng thông khoảng 1 MB/s, dùng mirror): khoảng 30 phút; image `bdwf-node:0.1` nặng 6.49 GB (`docker image ls bdwf-node:0.1`, 2026-10-29). Máy khác có thể khác. Lần build đầu tiên dùng thẳng `archive.apache.org` bị treo hơn 2 giờ ở bước tải Hadoop/Spark (đo được khoảng 5-7 KB/s), nên nếu dùng kho chính thức đó thì build có thể mất hàng giờ. Stack chiếm khoảng 4-6 GB RAM. Compose mount `infra/conf` và `infra/scripts` từ repo vào container, nên teammate cần có thư mục `infra/` (checkout repo), không chỉ image.
+Đã đo trên node-1 (lần build đầu, băng thông khoảng 1 MB/s, dùng mirror): khoảng 30 phút; image `bdwf-node:0.1` nặng 6.49 GB (`docker image ls bdwf-node:0.1`, 2026-10-29). Máy khác có thể khác. Lần build đầu tiên dùng thẳng `archive.apache.org` bị treo hơn 2 giờ ở bước tải Hadoop/Spark (đo một mẫu duy nhất ngày 2026-10-28: khoảng 5-7 KB/s), nên nếu dùng kho chính thức đó thì build có thể mất hàng giờ. Stack chiếm khoảng 4-6 GB RAM. Compose mount `infra/conf` và `infra/scripts` từ repo vào container, nên teammate cần có thư mục `infra/` (checkout repo), không chỉ image.
 
-Hadoop và Spark được tải từ mirror `https://repo.huaweicloud.com/apache` (nhanh hơn nhiều so với `archive.apache.org`, vốn chỉ đạt khoảng 5 KB/s) rồi kiểm SHA-512 theo checksum chính thức của Apache (`infra/docker/fetch_apache.sh`); lệch checksum thì build dừng. Hadoop và Spark là hai lớp Docker riêng nên tải xong cái nào được cache. Muốn dùng lại kho chính thức, thêm `--build-arg APACHE_MIRROR=https://archive.apache.org/dist` vào lệnh `docker build`.
+Hadoop và Spark được tải từ mirror `https://repo.huaweicloud.com/apache` (nhanh hơn nhiều so với `archive.apache.org`, vốn chỉ đạt khoảng 5-7 KB/s trong mẫu đo trên) rồi kiểm SHA-512 theo checksum chính thức của Apache (`infra/docker/fetch_apache.sh`); lệch checksum thì build dừng. Hadoop và Spark là hai lớp Docker riêng nên tải xong cái nào được cache. Muốn dùng lại kho chính thức, thêm `--build-arg APACHE_MIRROR=https://archive.apache.org/dist` vào lệnh `docker build`.
 
 Dừng (giữ dữ liệu HDFS trong volume `hdfs-nn`, `hdfs-dn`): `docker compose -f infra/compose/single-node.yaml down`.
 
