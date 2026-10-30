@@ -240,3 +240,6 @@ __marimo__/
 *.ts
 *.pth
 /weather_logs/
+
+# Báo cáo từng phase: chỉ lưu trên máy, không push (CLAUDE.md §6)
+/docs/phase-reports/

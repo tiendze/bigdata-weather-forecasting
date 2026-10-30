@@ -79,6 +79,14 @@ Làm đúng thứ tự, phần lõi (1–6) xong trước phần mở rộng:
 
 Sau **mỗi** phase hoàn thành, kết thúc câu trả lời bằng báo cáo theo đúng mẫu dưới. Viết ngắn, dễ hiểu với người không đọc code. Phase có nhiều module thì lặp phần "Module làm gì / Input / Output / Ví dụ" cho từng module chính; thêm dòng **Commit:** liệt kê các commit local của phase.
 
+**Lưu báo cáo thành file** để đọc lại sau:
+
+- Đường dẫn: `docs/phase-reports/YYYY-MM-DD-phase-XX-<tên>.md`, trong đó ngày là ngày phase xong và `<tên>` trùng tên file plan của phase. Ví dụ: `docs/phase-reports/2026-10-29-phase-02-single-node-stack.md`.
+- Nội dung: báo cáo đầy đủ theo mẫu dưới. Thêm các mục sau nếu có: "Phát hiện từ dữ liệu thật", "Quyết định Claude tự chốt trong phase" (mỗi quyết định kèm lý do), "Việc cần người dùng quyết".
+- **Không commit**: `docs/phase-reports/` nằm trong `.gitignore`, chỉ lưu trên máy người dùng (không push).
+- Câu trả lời trong chat vẫn kèm báo cáo, có thể rút gọn, và ghi đường dẫn file.
+- Số liệu trong báo cáo chỉ lấy từ file kết quả hoặc log (mục 3). Số đo bằng lệnh mà không lưu thành file thì phải ghi kèm lệnh để chạy lại.
+
 ```markdown
 ## Báo cáo: <tên phase>
 
