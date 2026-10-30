@@ -15,6 +15,7 @@ def spark():
                .config("spark.eventLog.enabled", "false")
                .config("spark.hadoop.fs.defaultFS", "file:///")
                .config("spark.sql.shuffle.partitions", "2")
+               .config("spark.sql.session.timeZone", "UTC")
                .getOrCreate())
     yield session
     session.stop()
