@@ -1,0 +1,61 @@
+# Quy tắc làm sạch NOAA GHCNh (FR-PRO-1). Nguồn từng quy tắc và lý do: docs/notes/ghcnh-rules.md.
+# Số liệu khảo sát: results/p3_code_survey/20261030T075011Z_f28e7c3.json (VM 2023, 187715 dòng).
+version: 1
+
+source_docs:
+  - {name: ghcnh_DOCUMENTATION.pdf, version: "GHCNh v1.1.0 (2026-03-10)", downloaded: "2026-10-30"}
+  - {name: ghcnh-columns.pdf, version: "329 cột v1.1.0", downloaded: "2026-10-30"}
+  - {name: ghcnh-source-list.pdf, version: "Bảng 6", downloaded: "2026-10-30"}
+
+variables:
+  - temperature
+  - dew_point_temperature
+  - relative_humidity
+  - sea_level_pressure
+  - altimeter
+  - wind_speed
+  - wind_direction
+  - visibility
+
+# Mã _Quality_Code được nhận. Một danh sách chung theo nghĩa nhóm B (nguồn 220-223): "1" = Good,
+# "4" = Calculated. Loại "0" (chưa kiểm tra), "2" (nghi ngờ), "3" (lỗi), "5" (đã loại bỏ), mọi mã chữ
+# (cờ của bộ kiểm tra chung, ví dụ "f" ở relative_humidity). Không có ngoại lệ theo biến.
+qc_pass:
+  default: ["1", "4"]
+
+# Ô _Quality_Code trống được nhận. Khảo sát VM 2023: mọi dòng có giá trị mà QC trống đều là
+# relative_humidity (biến tính ra, Measurement_Code D) hoặc wind_direction = 999.
+qc_empty_is_pass: true
+
+# Khi một mốc có nhiều bản ghi: chọn theo loại bản tin trước (cao -> thấp), rồi theo nguồn.
+# Chỉ gồm mã thật sự có ở VM 2023.
+report_type_priority: ["FM12", "FM15"]
+# Dùng khi report_type bằng nhau. Cả hai nguồn đều thuộc nhóm B của bảng QC.
+source_code_priority: ["220", "223"]
+
+# wind_direction = 999 -> lặng/biến đổi gió, quy ước dự án: (sin, cos) = (0, 0), mask = 1.
+# Khác tài liệu NOAA (tài liệu nói lặng gió là 000); 999 quan sát được với Measurement_Code C và V.
+special_values:
+  wind_direction:
+    calm: 999
+
+# Nhân giá trị thô để ra đơn vị trong `units`. NOAA đã trả sẵn các đơn vị này nên mọi hệ số bằng 1.0.
+unit_scale:
+  temperature: 1.0
+  dew_point_temperature: 1.0
+  relative_humidity: 1.0
+  sea_level_pressure: 1.0
+  altimeter: 1.0
+  wind_speed: 1.0
+  wind_direction: 1.0
+  visibility: 1.0
+
+units:
+  temperature: "°C"
+  dew_point_temperature: "°C"
+  relative_humidity: "%"
+  sea_level_pressure: "hPa"
+  altimeter: "hPa"
+  wind_speed: "m/s"
+  wind_direction: "độ"
+  visibility: "km"
