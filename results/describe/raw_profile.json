@@ -1,0 +1,178 @@
+{
+  "n_records": 187715,
+  "n_stations": 32,
+  "records_per_station_year": [
+    {
+      "station": "VMI0000VVCI",
+      "year": 2023,
+      "n": 16784
+    },
+    {
+      "station": "VMI0000VVCR",
+      "year": 2023,
+      "n": 17176
+    },
+    {
+      "station": "VMI0000VVCT",
+      "year": 2023,
+      "n": 17038
+    },
+    {
+      "station": "VMI0000VVNB",
+      "year": 2023,
+      "n": 17178
+    },
+    {
+      "station": "VMI0000VVNT",
+      "year": 2023,
+      "n": 2892
+    },
+    {
+      "station": "VMI0000VVPB",
+      "year": 2023,
+      "n": 17174
+    },
+    {
+      "station": "VMI0000VVQN",
+      "year": 2023,
+      "n": 2892
+    },
+    {
+      "station": "VMI0000VVTS",
+      "year": 2023,
+      "n": 17220
+    },
+    {
+      "station": "VMM00048802",
+      "year": 2023,
+      "n": 1447
+    },
+    {
+      "station": "VMM00048803",
+      "year": 2023,
+      "n": 2890
+    },
+    {
+      "station": "VMM00048806",
+      "year": 2023,
+      "n": 2889
+    },
+    {
+      "station": "VMM00048808",
+      "year": 2023,
+      "n": 2896
+    },
+    {
+      "station": "VMM00048810",
+      "year": 2023,
+      "n": 1447
+    },
+    {
+      "station": "VMM00048823",
+      "year": 2023,
+      "n": 2888
+    },
+    {
+      "station": "VMM00048825",
+      "year": 2023,
+      "n": 2885
+    },
+    {
+      "station": "VMM00048826",
+      "year": 2023,
+      "n": 2892
+    },
+    {
+      "station": "VMM00048830",
+      "year": 2023,
+      "n": 2891
+    },
+    {
+      "station": "VMM00048831",
+      "year": 2023,
+      "n": 1445
+    },
+    {
+      "station": "VMM00048838",
+      "year": 2023,
+      "n": 2892
+    },
+    {
+      "station": "VMM00048839",
+      "year": 2023,
+      "n": 2890
+    },
+    {
+      "station": "VMM00048840",
+      "year": 2023,
+      "n": 2888
+    },
+    {
+      "station": "VMM00048846",
+      "year": 2023,
+      "n": 2885
+    },
+    {
+      "station": "VMM00048848",
+      "year": 2023,
+      "n": 2882
+    },
+    {
+      "station": "VMM00048887",
+      "year": 2023,
+      "n": 2892
+    },
+    {
+      "station": "VMM00048892",
+      "year": 2023,
+      "n": 1446
+    },
+    {
+      "station": "VMM00048894",
+      "year": 2023,
+      "n": 2889
+    },
+    {
+      "station": "VMM00048914",
+      "year": 2023,
+      "n": 2892
+    },
+    {
+      "station": "VMM00048916",
+      "year": 2023,
+      "n": 1443
+    },
+    {
+      "station": "VMM00048918",
+      "year": 2023,
+      "n": 2889
+    },
+    {
+      "station": "VMU00vinh-1",
+      "year": 2023,
+      "n": 2885
+    },
+    {
+      "station": "VMUg_ngai-1",
+      "year": 2023,
+      "n": 5776
+    },
+    {
+      "station": "VMW00041003",
+      "year": 2023,
+      "n": 17242
+    }
+  ],
+  "n_exact_duplicates": 2888,
+  "n_multi_record_slots": 2888,
+  "missing_ratio": {
+    "temperature": 6.925392216924594e-05,
+    "dew_point_temperature": 0.0013211517459979223,
+    "relative_humidity": 0.0013584423194736702,
+    "sea_level_pressure": 0.6154649335428708,
+    "altimeter": 0.3622619396425432,
+    "wind_speed": 0.00025037956476573527,
+    "wind_direction": 0.00021841621607223717,
+    "visibility": 0.0002130889912899875
+  }
+}
