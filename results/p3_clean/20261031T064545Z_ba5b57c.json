@@ -1,0 +1,191 @@
+{
+  "experiment": "p3_clean",
+  "timestamp_utc": "2026-10-31T06:45:45Z",
+  "git_commit": "ba5b57cf1cc97bc29b424e718bbbab8a08a62ee2",
+  "git_dirty": true,
+  "config": {
+    "cluster": "single-node",
+    "raw": "hdfs:///raw/ghcnh/parquet",
+    "format": "parquet",
+    "years": [
+      2010,
+      2011,
+      2012,
+      2013,
+      2014,
+      2015,
+      2016,
+      2017,
+      2018,
+      2019,
+      2020,
+      2021,
+      2022,
+      2023,
+      2024,
+      2025
+    ],
+    "countries": [
+      "VM"
+    ],
+    "out": "hdfs:///curated/ghcnh",
+    "rules": "config/ghcnh_rules.yaml",
+    "rules_version": 1,
+    "spark_master": "spark://localhost:7077"
+  },
+  "env": {
+    "hostname": "docker-desktop",
+    "os": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+    "cpu": "x86_64",
+    "cpu_count": 6,
+    "ram_gb": 10.7,
+    "python": "3.10.12",
+    "packages": {
+      "torch": "2.5.1+cpu",
+      "pyspark": "3.5.3",
+      "pandas": "2.2.3",
+      "numpy": "1.26.4",
+      "pyarrow": "18.1.0"
+    },
+    "gpu": null
+  },
+  "metrics": {
+    "per_year": {
+      "2010": {
+        "rows_in": 114405,
+        "n_stations_raw": 29,
+        "rows_out": 114405,
+        "n_stations_out": 29,
+        "rows_out_of_year": 0,
+        "seconds": 28.22762472600016
+      },
+      "2011": {
+        "rows_in": 119513,
+        "n_stations_raw": 25,
+        "rows_out": 119513,
+        "n_stations_out": 25,
+        "rows_out_of_year": 0,
+        "seconds": 20.410841511999934
+      },
+      "2012": {
+        "rows_in": 123597,
+        "n_stations_raw": 29,
+        "rows_out": 123597,
+        "n_stations_out": 29,
+        "rows_out_of_year": 0,
+        "seconds": 15.31288772400012
+      },
+      "2013": {
+        "rows_in": 130710,
+        "n_stations_raw": 33,
+        "rows_out": 130710,
+        "n_stations_out": 33,
+        "rows_out_of_year": 0,
+        "seconds": 17.229907206999997
+      },
+      "2014": {
+        "rows_in": 152728,
+        "n_stations_raw": 31,
+        "rows_out": 152726,
+        "n_stations_out": 31,
+        "rows_out_of_year": 0,
+        "seconds": 17.89785063599993
+      },
+      "2015": {
+        "rows_in": 158262,
+        "n_stations_raw": 31,
+        "rows_out": 158260,
+        "n_stations_out": 31,
+        "rows_out_of_year": 0,
+        "seconds": 19.041477882000436
+      },
+      "2016": {
+        "rows_in": 159933,
+        "n_stations_raw": 31,
+        "rows_out": 159933,
+        "n_stations_out": 31,
+        "rows_out_of_year": 0,
+        "seconds": 32.94972867499928
+      },
+      "2017": {
+        "rows_in": 171171,
+        "n_stations_raw": 32,
+        "rows_out": 171168,
+        "n_stations_out": 32,
+        "rows_out_of_year": 0,
+        "seconds": 23.346807381999497
+      },
+      "2018": {
+        "rows_in": 182333,
+        "n_stations_raw": 32,
+        "rows_out": 182333,
+        "n_stations_out": 32,
+        "rows_out_of_year": 0,
+        "seconds": 18.50252933900083
+      },
+      "2019": {
+        "rows_in": 184872,
+        "n_stations_raw": 32,
+        "rows_out": 184872,
+        "n_stations_out": 32,
+        "rows_out_of_year": 0,
+        "seconds": 18.99158472900035
+      },
+      "2020": {
+        "rows_in": 182044,
+        "n_stations_raw": 32,
+        "rows_out": 179133,
+        "n_stations_out": 32,
+        "rows_out_of_year": 0,
+        "seconds": 19.807902917999854
+      },
+      "2021": {
+        "rows_in": 186269,
+        "n_stations_raw": 32,
+        "rows_out": 183384,
+        "n_stations_out": 32,
+        "rows_out_of_year": 0,
+        "seconds": 18.206842096999935
+      },
+      "2022": {
+        "rows_in": 187341,
+        "n_stations_raw": 32,
+        "rows_out": 184511,
+        "n_stations_out": 32,
+        "rows_out_of_year": 0,
+        "seconds": 16.322555522000584
+      },
+      "2023": {
+        "rows_in": 187715,
+        "n_stations_raw": 32,
+        "rows_out": 184827,
+        "n_stations_out": 32,
+        "rows_out_of_year": 0,
+        "seconds": 17.737445613999625
+      },
+      "2024": {
+        "rows_in": 188660,
+        "n_stations_raw": 33,
+        "rows_out": 185789,
+        "n_stations_out": 33,
+        "rows_out_of_year": 0,
+        "seconds": 18.10460066199994
+      },
+      "2025": {
+        "rows_in": 188632,
+        "n_stations_raw": 32,
+        "rows_out": 185752,
+        "n_stations_out": 32,
+        "rows_out_of_year": 0,
+        "seconds": 17.193567637999877
+      }
+    },
+    "missing_years": [],
+    "totals": {
+      "rows_in": 2618185,
+      "rows_out": 2600913
+    }
+  },
+  "run_index": null,
+  "notes": ""
+}

@@ -1,0 +1,709 @@
+{
+  "experiment": "p3_code_survey",
+  "timestamp_utc": "2026-10-31T06:35:40Z",
+  "git_commit": "ba5b57cf1cc97bc29b424e718bbbab8a08a62ee2",
+  "git_dirty": true,
+  "config": {
+    "cluster": "single-node",
+    "raw_root": "hdfs:///raw/ghcnh",
+    "year": 2017,
+    "format": "parquet",
+    "spark_master": "spark://localhost:7077"
+  },
+  "env": {
+    "hostname": "docker-desktop",
+    "os": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+    "cpu": "x86_64",
+    "cpu_count": 6,
+    "ram_gb": 10.7,
+    "python": "3.10.12",
+    "packages": {
+      "torch": "2.5.1+cpu",
+      "pyspark": "3.5.3",
+      "pandas": "2.2.3",
+      "numpy": "1.26.4",
+      "pyarrow": "18.1.0"
+    },
+    "gpu": null
+  },
+  "metrics": {
+    "n_rows": 171171,
+    "dtypes": {
+      "temperature": "double",
+      "dew_point_temperature": "double",
+      "sea_level_pressure": "double",
+      "wind_direction": "string",
+      "wind_speed": "double",
+      "relative_humidity": "string",
+      "visibility": "string",
+      "altimeter": "double"
+    },
+    "variables": {
+      "temperature": {
+        "totals": {
+          "n_rows": 171171,
+          "n_value": 171102,
+          "n_not_castable": 0
+        },
+        "groups": [
+          {
+            "quality_code": "1",
+            "report_type": "FM15",
+            "source_code": "223",
+            "n_rows": 103985,
+            "n_value": 103985,
+            "n_not_castable": 0,
+            "min_value": 10.0,
+            "max_value": 41.0
+          },
+          {
+            "quality_code": "1",
+            "report_type": "FM12",
+            "source_code": "220",
+            "n_rows": 52850,
+            "n_value": 52850,
+            "n_not_castable": 0,
+            "min_value": 1.7,
+            "max_value": 42.1
+          },
+          {
+            "quality_code": "1",
+            "report_type": "FM12",
+            "source_code": "223",
+            "n_rows": 14143,
+            "n_value": 14143,
+            "n_not_castable": 0,
+            "min_value": 9.2,
+            "max_value": 39.6
+          },
+          {
+            "quality_code": "4",
+            "report_type": "FM15",
+            "source_code": "223",
+            "n_rows": 111,
+            "n_value": 111,
+            "n_not_castable": 0,
+            "min_value": 15.0,
+            "max_value": 36.0
+          },
+          {
+            "quality_code": null,
+            "report_type": null,
+            "source_code": null,
+            "n_rows": 69,
+            "n_value": 0,
+            "n_not_castable": 0,
+            "min_value": null,
+            "max_value": null
+          },
+          {
+            "quality_code": "2",
+            "report_type": "FM12",
+            "source_code": "220",
+            "n_rows": 7,
+            "n_value": 7,
+            "n_not_castable": 0,
+            "min_value": 14.0,
+            "max_value": 30.0
+          },
+          {
+            "quality_code": "2",
+            "report_type": "FM12",
+            "source_code": "223",
+            "n_rows": 3,
+            "n_value": 3,
+            "n_not_castable": 0,
+            "min_value": 11.2,
+            "max_value": 37.2
+          },
+          {
+            "quality_code": "2",
+            "report_type": "FM15",
+            "source_code": "223",
+            "n_rows": 3,
+            "n_value": 3,
+            "n_not_castable": 0,
+            "min_value": 15.0,
+            "max_value": 33.0
+          }
+        ]
+      },
+      "dew_point_temperature": {
+        "totals": {
+          "n_rows": 171171,
+          "n_value": 171055,
+          "n_not_castable": 0
+        },
+        "groups": [
+          {
+            "quality_code": "1",
+            "report_type": "FM15",
+            "source_code": "223",
+            "n_rows": 103923,
+            "n_value": 103923,
+            "n_not_castable": 0,
+            "min_value": 1.0,
+            "max_value": 33.0
+          },
+          {
+            "quality_code": "1",
+            "report_type": "FM12",
+            "source_code": "220",
+            "n_rows": 52839,
+            "n_value": 52839,
+            "n_not_castable": 0,
+            "min_value": -11.7,
+            "max_value": 30.8
+          },
+          {
+            "quality_code": "1",
+            "report_type": "FM12",
+            "source_code": "223",
+            "n_rows": 14144,
+            "n_value": 14144,
+            "n_not_castable": 0,
+            "min_value": 1.1,
+            "max_value": 29.6
+          },
+          {
+            "quality_code": null,
+            "report_type": null,
+            "source_code": null,
+            "n_rows": 116,
+            "n_value": 0,
+            "n_not_castable": 0,
+            "min_value": null,
+            "max_value": null
+          },
+          {
+            "quality_code": "4",
+            "report_type": "FM15",
+            "source_code": "223",
+            "n_rows": 110,
+            "n_value": 110,
+            "n_not_castable": 0,
+            "min_value": 7.0,
+            "max_value": 28.0
+          },
+          {
+            "quality_code": "2",
+            "report_type": "FM15",
+            "source_code": "223",
+            "n_rows": 29,
+            "n_value": 29,
+            "n_not_castable": 0,
+            "min_value": 11.0,
+            "max_value": 23.0
+          },
+          {
+            "quality_code": "2",
+            "report_type": "FM12",
+            "source_code": "220",
+            "n_rows": 9,
+            "n_value": 9,
+            "n_not_castable": 0,
+            "min_value": -17.7,
+            "max_value": 7.6
+          },
+          {
+            "quality_code": "2",
+            "report_type": "FM12",
+            "source_code": "223",
+            "n_rows": 1,
+            "n_value": 1,
+            "n_not_castable": 0,
+            "min_value": 23.2,
+            "max_value": 23.2
+          }
+        ]
+      },
+      "relative_humidity": {
+        "totals": {
+          "n_rows": 171171,
+          "n_value": 171019,
+          "n_not_castable": 0
+        },
+        "groups": [
+          {
+            "quality_code": null,
+            "report_type": "FM15",
+            "source_code": "223",
+            "n_rows": 104028,
+            "n_value": 104028,
+            "n_not_castable": 0,
+            "min_value": 28.0,
+            "max_value": 100.0
+          },
+          {
+            "quality_code": null,
+            "report_type": "FM12",
+            "source_code": "220",
+            "n_rows": 52814,
+            "n_value": 52814,
+            "n_not_castable": 0,
+            "min_value": 11.0,
+            "max_value": 100.0
+          },
+          {
+            "quality_code": null,
+            "report_type": "FM12",
+            "source_code": "223",
+            "n_rows": 14127,
+            "n_value": 14127,
+            "n_not_castable": 0,
+            "min_value": 31.0,
+            "max_value": 100.0
+          },
+          {
+            "quality_code": null,
+            "report_type": null,
+            "source_code": null,
+            "n_rows": 152,
+            "n_value": 0,
+            "n_not_castable": 0,
+            "min_value": null,
+            "max_value": null
+          },
+          {
+            "quality_code": "f",
+            "report_type": "FM15",
+            "source_code": "223",
+            "n_rows": 31,
+            "n_value": 31,
+            "n_not_castable": 0,
+            "min_value": 31.0,
+            "max_value": 100.0
+          },
+          {
+            "quality_code": "f",
+            "report_type": "FM12",
+            "source_code": "220",
+            "n_rows": 16,
+            "n_value": 16,
+            "n_not_castable": 0,
+            "min_value": 8.0,
+            "max_value": 94.0
+          },
+          {
+            "quality_code": "f",
+            "report_type": "FM12",
+            "source_code": "223",
+            "n_rows": 3,
+            "n_value": 3,
+            "n_not_castable": 0,
+            "min_value": 39.0,
+            "max_value": 84.0
+          }
+        ]
+      },
+      "sea_level_pressure": {
+        "totals": {
+          "n_rows": 171171,
+          "n_value": 65555,
+          "n_not_castable": 0
+        },
+        "groups": [
+          {
+            "quality_code": null,
+            "report_type": null,
+            "source_code": null,
+            "n_rows": 105616,
+            "n_value": 0,
+            "n_not_castable": 0,
+            "min_value": null,
+            "max_value": null
+          },
+          {
+            "quality_code": "1",
+            "report_type": "FM12",
+            "source_code": "220",
+            "n_rows": 51377,
+            "n_value": 51377,
+            "n_not_castable": 0,
+            "min_value": 982.8,
+            "max_value": 1034.2
+          },
+          {
+            "quality_code": "1",
+            "report_type": "FM12",
+            "source_code": "223",
+            "n_rows": 14138,
+            "n_value": 14138,
+            "n_not_castable": 0,
+            "min_value": 989.9,
+            "max_value": 1031.0
+          },
+          {
+            "quality_code": "2",
+            "report_type": "FM12",
+            "source_code": "220",
+            "n_rows": 14,
+            "n_value": 14,
+            "n_not_castable": 0,
+            "min_value": 998.3,
+            "max_value": 1021.8
+          },
+          {
+            "quality_code": "4",
+            "report_type": "FM12",
+            "source_code": "220",
+            "n_rows": 14,
+            "n_value": 14,
+            "n_not_castable": 0,
+            "min_value": 1001.5,
+            "max_value": 1017.3
+          },
+          {
+            "quality_code": "4",
+            "report_type": "FM12",
+            "source_code": "223",
+            "n_rows": 9,
+            "n_value": 9,
+            "n_not_castable": 0,
+            "min_value": 1002.5,
+            "max_value": 1018.5
+          },
+          {
+            "quality_code": "2",
+            "report_type": "FM12",
+            "source_code": "223",
+            "n_rows": 3,
+            "n_value": 3,
+            "n_not_castable": 0,
+            "min_value": 1001.0,
+            "max_value": 1012.4
+          }
+        ]
+      },
+      "altimeter": {
+        "totals": {
+          "n_rows": 171171,
+          "n_value": 109636,
+          "n_not_castable": 0
+        },
+        "groups": [
+          {
+            "quality_code": "1",
+            "report_type": "FM15",
+            "source_code": "223",
+            "n_rows": 109494,
+            "n_value": 109494,
+            "n_not_castable": 0,
+            "min_value": 990.0,
+            "max_value": 1033.0
+          },
+          {
+            "quality_code": null,
+            "report_type": null,
+            "source_code": null,
+            "n_rows": 61535,
+            "n_value": 0,
+            "n_not_castable": 0,
+            "min_value": null,
+            "max_value": null
+          },
+          {
+            "quality_code": "4",
+            "report_type": "FM15",
+            "source_code": "223",
+            "n_rows": 140,
+            "n_value": 140,
+            "n_not_castable": 0,
+            "min_value": 997.0,
+            "max_value": 1022.0
+          },
+          {
+            "quality_code": "2",
+            "report_type": "FM15",
+            "source_code": "223",
+            "n_rows": 2,
+            "n_value": 2,
+            "n_not_castable": 0,
+            "min_value": 1006.0,
+            "max_value": 1023.0
+          }
+        ]
+      },
+      "wind_speed": {
+        "totals": {
+          "n_rows": 171171,
+          "n_value": 171128,
+          "n_not_castable": 0
+        },
+        "groups": [
+          {
+            "quality_code": "1",
+            "report_type": "FM15",
+            "source_code": "223",
+            "n_rows": 104094,
+            "n_value": 104094,
+            "n_not_castable": 0,
+            "min_value": 0.0,
+            "max_value": 20.6
+          },
+          {
+            "quality_code": "1",
+            "report_type": "FM12",
+            "source_code": "220",
+            "n_rows": 45665,
+            "n_value": 45665,
+            "n_not_castable": 0,
+            "min_value": 0.0,
+            "max_value": 26.0
+          },
+          {
+            "quality_code": "1",
+            "report_type": "FM12",
+            "source_code": "223",
+            "n_rows": 11853,
+            "n_value": 11853,
+            "n_not_castable": 0,
+            "min_value": 0.0,
+            "max_value": 22.0
+          },
+          {
+            "quality_code": "4",
+            "report_type": "FM12",
+            "source_code": "220",
+            "n_rows": 7206,
+            "n_value": 7206,
+            "n_not_castable": 0,
+            "min_value": 0.0,
+            "max_value": 0.0
+          },
+          {
+            "quality_code": "4",
+            "report_type": "FM12",
+            "source_code": "223",
+            "n_rows": 2305,
+            "n_value": 2305,
+            "n_not_castable": 0,
+            "min_value": 0.0,
+            "max_value": 0.0
+          },
+          {
+            "quality_code": null,
+            "report_type": null,
+            "source_code": null,
+            "n_rows": 43,
+            "n_value": 0,
+            "n_not_castable": 0,
+            "min_value": null,
+            "max_value": null
+          },
+          {
+            "quality_code": "2",
+            "report_type": "FM15",
+            "source_code": "223",
+            "n_rows": 3,
+            "n_value": 3,
+            "n_not_castable": 0,
+            "min_value": 16.5,
+            "max_value": 34.0
+          },
+          {
+            "quality_code": "2",
+            "report_type": "FM12",
+            "source_code": "220",
+            "n_rows": 1,
+            "n_value": 1,
+            "n_not_castable": 0,
+            "min_value": 21.0,
+            "max_value": 21.0
+          },
+          {
+            "quality_code": "2",
+            "report_type": "FM12",
+            "source_code": "223",
+            "n_rows": 1,
+            "n_value": 1,
+            "n_not_castable": 0,
+            "min_value": 60.0,
+            "max_value": 60.0
+          }
+        ]
+      },
+      "wind_direction": {
+        "totals": {
+          "n_rows": 171171,
+          "n_value": 171137,
+          "n_not_castable": 0
+        },
+        "groups": [
+          {
+            "quality_code": "1",
+            "report_type": "FM15",
+            "source_code": "223",
+            "n_rows": 85281,
+            "n_value": 85281,
+            "n_not_castable": 0,
+            "min_value": 10.0,
+            "max_value": 360.0,
+            "n_999": 0,
+            "n_zero": 0
+          },
+          {
+            "quality_code": "1",
+            "report_type": "FM12",
+            "source_code": "220",
+            "n_rows": 45669,
+            "n_value": 45669,
+            "n_not_castable": 0,
+            "min_value": 10.0,
+            "max_value": 360.0,
+            "n_999": 0,
+            "n_zero": 0
+          },
+          {
+            "quality_code": null,
+            "report_type": "FM15",
+            "source_code": "223",
+            "n_rows": 18817,
+            "n_value": 18817,
+            "n_not_castable": 0,
+            "min_value": 999.0,
+            "max_value": 999.0,
+            "n_999": 18817,
+            "n_zero": 0
+          },
+          {
+            "quality_code": "1",
+            "report_type": "FM12",
+            "source_code": "223",
+            "n_rows": 11823,
+            "n_value": 11823,
+            "n_not_castable": 0,
+            "min_value": 20.0,
+            "max_value": 360.0,
+            "n_999": 0,
+            "n_zero": 0
+          },
+          {
+            "quality_code": null,
+            "report_type": "FM12",
+            "source_code": "220",
+            "n_rows": 7210,
+            "n_value": 7210,
+            "n_not_castable": 0,
+            "min_value": 999.0,
+            "max_value": 999.0,
+            "n_999": 7210,
+            "n_zero": 0
+          },
+          {
+            "quality_code": null,
+            "report_type": "FM12",
+            "source_code": "223",
+            "n_rows": 2337,
+            "n_value": 2337,
+            "n_not_castable": 0,
+            "min_value": 999.0,
+            "max_value": 999.0,
+            "n_999": 2337,
+            "n_zero": 0
+          },
+          {
+            "quality_code": null,
+            "report_type": null,
+            "source_code": null,
+            "n_rows": 34,
+            "n_value": 0,
+            "n_not_castable": 0,
+            "min_value": null,
+            "max_value": null,
+            "n_999": 0,
+            "n_zero": 0
+          }
+        ]
+      },
+      "visibility": {
+        "totals": {
+          "n_rows": 171171,
+          "n_value": 171108,
+          "n_not_castable": 0
+        },
+        "groups": [
+          {
+            "quality_code": "1",
+            "report_type": "FM15",
+            "source_code": "223",
+            "n_rows": 104073,
+            "n_value": 104073,
+            "n_not_castable": 0,
+            "min_value": 0.1,
+            "max_value": 9.999
+          },
+          {
+            "quality_code": "1",
+            "report_type": "FM12",
+            "source_code": "220",
+            "n_rows": 52870,
+            "n_value": 52870,
+            "n_not_castable": 0,
+            "min_value": 0.0,
+            "max_value": 75.0
+          },
+          {
+            "quality_code": "1",
+            "report_type": "FM12",
+            "source_code": "223",
+            "n_rows": 14161,
+            "n_value": 14161,
+            "n_not_castable": 0,
+            "min_value": 0.049,
+            "max_value": 50.0
+          },
+          {
+            "quality_code": null,
+            "report_type": null,
+            "source_code": null,
+            "n_rows": 63,
+            "n_value": 0,
+            "n_not_castable": 0,
+            "min_value": null,
+            "max_value": null
+          },
+          {
+            "quality_code": null,
+            "report_type": "FM15",
+            "source_code": "223",
+            "n_rows": 4,
+            "n_value": 4,
+            "n_not_castable": 0,
+            "min_value": 11.265,
+            "max_value": 11.265
+          }
+        ]
+      }
+    },
+    "wind_direction_by_measurement_code": [
+      {
+        "measurement_code": "N",
+        "n_rows": 112682,
+        "n_999": 0,
+        "n_zero": 0
+      },
+      {
+        "measurement_code": "V",
+        "n_rows": 37821,
+        "n_999": 16329,
+        "n_zero": 0
+      },
+      {
+        "measurement_code": "C",
+        "n_rows": 20611,
+        "n_999": 12035,
+        "n_zero": 0
+      },
+      {
+        "measurement_code": null,
+        "n_rows": 57,
+        "n_999": 0,
+        "n_zero": 0
+      }
+    ],
+    "seconds": 7.583352804999777
+  },
+  "run_index": null,
+  "notes": ""
+}
