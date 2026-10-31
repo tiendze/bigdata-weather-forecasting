@@ -1,0 +1,34 @@
+{
+  "experiment": "p3_export",
+  "timestamp_utc": "2026-10-31T09:08:08Z",
+  "git_commit": "a898fc2a0b639711115a8c2889db55dd181ea7f1",
+  "git_dirty": true,
+  "config": {
+    "slug": null,
+    "hdfs_path": "/features/vn_3h"
+  },
+  "env": {
+    "hostname": "docker-desktop",
+    "os": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+    "cpu": "x86_64",
+    "cpu_count": 6,
+    "ram_gb": 10.7,
+    "python": "3.10.12",
+    "packages": {
+      "torch": "2.5.1+cpu",
+      "pyspark": "3.5.3",
+      "pandas": "2.2.3",
+      "numpy": "1.26.4",
+      "pyarrow": "18.1.0"
+    },
+    "gpu": null
+  },
+  "metrics": {
+    "n_steps": 46752,
+    "n_columns": 176,
+    "mask_ratio": 0.9560359109576255,
+    "ok": true
+  },
+  "run_index": null,
+  "notes": ""
+}
