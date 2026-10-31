@@ -122,6 +122,24 @@ def test_json_files_sit_beside_parquet_dirs(vn):
         "coverage.json", "grid", "meta.json", "stats.json", "wide_mask", "wide_values"]
 
 
+def test_spark_output_passes_export_cli(vn, tmp_path):
+    """Parquet do Spark ghi thật (ts, mask sau pivot, part-file kèm .crc/_SUCCESS) đi qua export CLI như export_vn.ps1."""
+    from bdwf.spark.export import check_export, main
+    out, meta = vn
+    local = tmp_path / "vn_3h"
+    assert (out / "wide_values" / "_SUCCESS").exists()           # đúng bố cục part-file của Spark mà CLI phải bỏ qua
+    assert main(["--local-dir", str(local), "--merge-from", str(out)]) == 0
+    for name in ("wide_values.parquet", "wide_mask.parquet", "stats.json", "meta.json", "coverage.json"):
+        assert (local / name).is_file()
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+    for name in ("wide_values", "wide_mask"):
+        assert pa.types.is_timestamp(pq.read_schema(local / f"{name}.parquet").field("ts").type)
+    r = check_export(local)
+    assert r["ok"] is True
+    assert r["n_steps"] == meta["n_steps"] and r["n_columns"] == len(meta["columns"])
+
+
 def test_report_filled(vn, vn_report):
     _, meta = vn
     # rows_in: curated sau lọc nước VM = VMS1 (48) + VMS2 (46) + VMS3 (8) bản ghi.

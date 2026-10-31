@@ -17,6 +17,9 @@ import pandas as pd
 # tests/spark/test_export.py có test so khớp hai danh sách.
 CHANNELS = ["temperature", "dew_point_temperature", "relative_humidity", "pressure",
             "wind_speed", "wind_dir_sin", "wind_dir_cos", "visibility"]
+# Chép từ bdwf.common.splits.SPLITS (cùng lý do); test_tiny_export_meta_has_build_dataset_keys so khớp.
+SPLITS = {"train": ["2010-01-01 00:00", "2021-12-31 21:00"], "val": ["2022-01-01 00:00", "2023-12-31 21:00"],
+          "test": ["2024-01-01 00:00", "2025-12-31 21:00"]}
 STATIONS = ["VMS1", "VMS2"]
 N_STEPS = 10
 STEP_HOURS = 3
@@ -62,7 +65,10 @@ def make_tiny_export(dir: Path, *, drop_row: int | None = None, mask_drop_col: b
 
     end = (ts[-1]).strftime("%Y-%m-%d %H:%M")
     meta = {"scope": "vn", "countries": ["VM"], "stations": STATIONS, "channels": list(CHANNELS),
-            "columns": columns, "start": START, "end": end, "step_hours": STEP_HOURS, "n_steps": N_STEPS}
+            "columns": columns, "start": START, "end": end, "step_hours": STEP_HOURS, "n_steps": N_STEPS,
+            # các khóa còn lại giống `build_dataset` (Phase 4 đọc); test_tiny_export_meta_has_build_dataset_keys giữ đồng bộ
+            "splits": SPLITS, "min_coverage": 0.8, "max_gap": 2,
+            "rules_version": 1, "git_commit": "tiny", "stats_fallback_stations": []}
     stats = {c: {"mean": 0.0, "std": 1.0, "n": N_STEPS, "std_was_zero": False} for c in columns}
     coverage = {s: {"coverage": 1.0, "kept": True} for s in STATIONS}
     for name, obj in (("meta.json", meta), ("stats.json", stats), ("coverage.json", coverage)):

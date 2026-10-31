@@ -31,6 +31,20 @@ def test_tiny_export_channels_match_features():
     assert TINY_CHANNELS == CHANNELS
 
 
+# Chép từ dict `meta` trong build_dataset.build_dataset: đổi một bên mà quên bên kia thì test này đỏ.
+BUILD_DATASET_META_KEYS = ["scope", "countries", "stations", "channels", "columns", "start", "end", "step_hours",
+                           "n_steps", "splits", "min_coverage", "max_gap", "rules_version", "git_commit",
+                           "stats_fallback_stations"]
+
+
+def test_tiny_export_meta_has_build_dataset_keys(tmp_path):
+    from bdwf.common.splits import SPLITS
+    make_tiny_export(tmp_path)
+    meta = json.loads((tmp_path / "meta.json").read_text(encoding="utf-8"))
+    assert set(BUILD_DATASET_META_KEYS) <= set(meta)
+    assert meta["splits"] == {k: list(v) for k, v in SPLITS.items()}     # đúng dạng JSON build_dataset ghi
+
+
 def test_check_export_ok(tmp_path):
     make_tiny_export(tmp_path)                       # 2 trạm × 8 kênh, 10 mốc
     r = check_export(tmp_path)

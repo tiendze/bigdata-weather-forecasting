@@ -189,13 +189,13 @@ Tổ hợp (`temperature`, dòng có giá trị): `FM15`+`223` 114100; `FM12`+`2
 
 **Hai phát hiện thêm:**
 1. **Kiểu Parquet thật** (`metrics.dtypes`): `wind_direction`, `relative_humidity`, `visibility` là `string`; `temperature`, `dew_point_temperature`, `sea_level_pressure`, `altimeter`, `wind_speed` là `double`. Bước `clean` (Task 2) phải ép về một kiểu thống nhất (string rồi double) trước khi unpivot (`stack()` đòi mọi cột cùng kiểu); PSV thì mọi cột là `string`.
-2. **`sea_level_pressure` min = 860.0 hPa** (`FM12`, nguồn 220, QC `1`): giá trị không hợp lý về vật lý (các nhóm khác nằm trong khoảng 993.8 đến 1035.2) nhưng qua QC. Chỉ ghi là phát hiện; **không thêm quy tắc chặn khoảng giá trị** (ngoài phạm vi plan); để dành cho thống kê mô tả (Task 7).
+2. **`sea_level_pressure` min = 860.0 hPa** (`FM12`, nguồn 220, QC `1`): giá trị không hợp lý về vật lý nhưng qua QC. Nguồn: `results/p3_code_survey/20261030T075011Z_f28e7c3.json`, `metrics.variables.sea_level_pressure.groups`: nhóm `FM12`/220/QC `1` có min 860.0 và max 1035.2 (chính nhóm này); các nhóm còn lại: `FM12`/223/QC `1` 995.9 đến 1031.9, `FM12`/220/QC `4` 997.3 đến 1023.2, `FM12`/223/QC `4` 1004.6 đến 1005.4, `FM12`/220/QC `2` 993.8 đến 1022.2 (QC `2` không nằm trong `qc_pass`, bị loại). Gộp mọi nhóm khác ngoài nhóm có 860.0: 993.8 đến 1031.9. Chỉ ghi là phát hiện; **không thêm quy tắc chặn khoảng giá trị** (ngoài phạm vi plan); để dành cho thống kê mô tả (Task 7).
 
 ## 8. Quyết định đã chốt (người dùng, 2026-10-30; ghi vào `config/ghcnh_rules.yaml`)
 
 | Khóa | Giá trị | Lý do và mức chắc chắn |
 |---|---|---|
-| `report_type_priority` | `["FM12", "FM15"]` | Chỉ hai loại có thật ở VM 2023. FM12 trước vì dữ liệu FM12 có phần thập phân 0.1 (ví dụ `temperature` 2.6, 41.0; `visibility` 0.049) trong khi FM15 là số nguyên độ (7.0 đến 40.0). **[Khảo sát]**; tài liệu NOAA không xếp hạng loại bản tin (DOC tr.15-17) |
+| `report_type_priority` | `["FM12", "FM15"]` | Chỉ hai loại có thật ở VM 2023. FM12 trước vì dữ liệu FM12 có phần thập phân 0.1 (ví dụ `temperature` 2.6, 41.0; `visibility` 0.049) trong khi FM15 quan sát được 7.0 đến 40.0 (`temperature`, QC `1`; khảo sát chỉ có min/max theo nhóm nên không chứng minh được FM15 là số nguyên: đó là **[Suy luận]**). Phần thập phân của FM12 là **[Khảo sát]**; tài liệu NOAA không xếp hạng loại bản tin (DOC tr.15-17) |
 | `source_code_priority` | `["220", "223"]` | Chỉ hai nguồn có thật ở VM 2023, đều nhóm B (SRC tr.2). `220` (chỉ số WMO) trước `223` (chỉ số ICAO): thứ tự để kết quả xác định, **[Suy luận]** |
 | `qc_pass` | `default: ["1","4"]`, không ngoại lệ theo biến | Một danh sách chung theo nghĩa nhóm B (mục 4.2). Khảo sát cho thấy VN chỉ có nguồn nhóm B nên không va chạm mã A/B (mục 6). Loại `0`, `2`, `3`, `5`, mọi mã chữ |
 | `qc_empty_is_pass` | `true` | Mọi dòng có giá trị mà QC trống đều là độ ẩm (derived) hoặc `wind_direction` = 999 (mục 7) |
