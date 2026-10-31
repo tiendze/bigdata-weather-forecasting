@@ -11,7 +11,6 @@ Bố cục `<out>/` (PD-11): `grid/`, `wide_values/`, `wide_mask/`, `stats.json`
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
 from pyspark.sql import DataFrame, SparkSession
 from pyspark.sql import functions as F
@@ -29,12 +28,11 @@ SCOPES = ("vn", "global", "region")
 
 
 def _write_text(spark: SparkSession, path: str, text: str) -> None:
-    """Ghi `text` (UTF-8, ghi đè). Đường dẫn có scheme (`hdfs://`, `file://`) đi qua Hadoop FileSystem."""
-    if "://" not in path:
-        p = Path(path)
-        p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(text, encoding="utf-8")
-        return
+    """Ghi `text` (UTF-8, ghi đè, tạo thư mục cha) bằng Hadoop FileSystem API.
+
+    `Path.getFileSystem(conf)` resolve đường dẫn y như Spark (`fs.defaultFS` cho đường dẫn không scheme,
+    `hdfs://`, `file://`), nên JSON luôn nằm cạnh các thư mục Parquet cùng `out_path`.
+    """
     hpath = spark._jvm.org.apache.hadoop.fs.Path(path)
     fs = hpath.getFileSystem(spark._jsc.hadoopConfiguration())
     stream = fs.create(hpath, True)
@@ -69,14 +67,17 @@ def _wide(grid: DataFrame, names: list[str]) -> tuple[DataFrame, DataFrame]:
 def build_dataset(spark: SparkSession, curated_path: str, out_path: str, scope: str, rules: dict, *,
                   countries: list[str] | None = None, start: str = "2010-01-01 00:00",
                   end: str = "2025-12-31 21:00", step_hours: int = 3, min_coverage: float = 0.8,
-                  max_gap: int = 2, write_wide: bool | None = None) -> dict:
+                  max_gap: int = 2, write_wide: bool | None = None,
+                  report: dict | None = None) -> dict:
     """Curated -> tập đặc trưng 3 giờ ở `out_path`; trả về `meta` (cũng ghi ra `<out_path>/meta.json`).
 
     `scope`: "vn" -> countries=["VM"]; "global" -> không lọc nước; "region" -> `countries` bắt buộc.
     `write_wide` mặc định True cho vn/region, False cho global. Độ phủ tính trên toàn [start, end] nên
     global/region phải truyền khoảng thật đã ingest. Thống kê chuẩn hóa chỉ trên train; trạm không có
     điểm train nào (mọi kênh n = 0) tính lại trên mọi năm và được ghi ở `stats_fallback_stations`.
-    Ghi đè thư mục đầu ra. Đặt `spark.sql.session.timeZone=UTC` cho phiên.
+    `report` (tùy chọn, dict do người gọi cấp) được điền `rows_in` (dòng curated sau lọc nước), `rows_out`
+    (dòng của `grid/` đã ghi, đếm thật) và `coverage` (list {station, coverage, kept}) cho file kết quả của job;
+    `meta` trả về không đổi. Ghi đè thư mục đầu ra. Đặt `spark.sql.session.timeZone=UTC` cho phiên.
     """
     if scope not in SCOPES:
         raise ValueError(f"scope phải là một trong {SCOPES}, nhận {scope!r}")
@@ -98,6 +99,9 @@ def build_dataset(spark: SparkSession, curated_path: str, out_path: str, scope: 
         curated = curated.where(F.col("country").isin(countries))   # cắt phân vùng trước mọi bước nặng
     curated = curated.select(*CURATED_COLUMNS)
 
+    if report is not None:
+        report["rows_in"] = curated.count()                         # đếm cột phân vùng/cột cắt tỉa: rẻ
+
     channels = select_channels(add_pressure(add_wind_sincos(to_grid(curated, step_hours))))
     full = complete_grid(channels, start, end, step_hours).persist(StorageLevel.MEMORY_AND_DISK)
     try:
@@ -105,6 +109,9 @@ def build_dataset(spark: SparkSession, curated_path: str, out_path: str, scope: 
         cov_rows = sorted(cov_df.collect(), key=lambda r: r["station"])       # bảng nhỏ: một dòng mỗi trạm
         coverage = {r["station"]: {"coverage": float(r["coverage"]), "kept": bool(r["kept"])} for r in cov_rows}
         stations = [r["station"] for r in cov_rows if r["kept"]]
+        if report is not None:
+            report["coverage"] = [{"station": r["station"], "coverage": float(r["coverage"]), "kept": bool(r["kept"])}
+                                  for r in cov_rows]
         _write_text(spark, f"{out}/coverage.json", _json(coverage))
         if not stations:
             raise ValueError(f"không trạm nào đạt min_coverage={min_coverage} trên [{start}, {end}] "
@@ -118,6 +125,8 @@ def build_dataset(spark: SparkSession, curated_path: str, out_path: str, scope: 
         full.unpersist()
 
     grid = spark.read.parquet(f"{out}/grid")                        # đọc lại: không tính lại cửa sổ nội suy
+    if report is not None:
+        report["rows_out"] = grid.count()
 
     stats_rows = compute_train_stats(grid, CHANNELS, "train").collect()
     n_train = {}

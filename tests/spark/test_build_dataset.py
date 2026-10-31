@@ -86,9 +86,14 @@ def cur(spark, tmp_path_factory):
 
 
 @pytest.fixture(scope="module")
-def vn(spark, cur, tmp_path_factory):
+def vn_report():
+    return {}
+
+
+@pytest.fixture(scope="module")
+def vn(spark, cur, tmp_path_factory, vn_report):
     out = tmp_path_factory.mktemp("vn_out") / "vn"
-    meta = build_dataset(spark, cur, str(out), "vn", RULES, start=S, end=E)
+    meta = build_dataset(spark, cur, str(out), "vn", RULES, start=S, end=E, report=vn_report)
     return out, meta
 
 
@@ -104,6 +109,32 @@ def test_vn_scope_outputs(vn):
     assert meta["columns"] == [f"{s}__{c}" for s in meta["stations"] for c in CHANNELS]
     for name in ("grid", "wide_values", "wide_mask", "stats.json", "meta.json", "coverage.json"):
         assert (out / name).exists()
+
+
+def test_json_files_sit_beside_parquet_dirs(vn):
+    out, _ = vn                                                    # JSON ghi bằng Hadoop FS: cùng thư mục với grid/
+    for name in ("grid", "wide_values", "wide_mask"):
+        assert (out / name).is_dir()
+    for name in ("stats.json", "coverage.json", "meta.json"):
+        assert (out / name).is_file()
+        json.loads((out / name).read_text(encoding="utf-8"))
+    assert sorted(p.name for p in out.iterdir() if not p.name.startswith(".")) == [
+        "coverage.json", "grid", "meta.json", "stats.json", "wide_mask", "wide_values"]
+
+
+def test_report_filled(vn, vn_report):
+    _, meta = vn
+    # rows_in: curated sau lọc nước VM = VMS1 (48) + VMS2 (46) + VMS3 (8) bản ghi.
+    assert vn_report["rows_in"] == 48 + 46 + 8
+    assert vn_report["rows_out"] == len(meta["stations"]) * meta["n_steps"] == 2 * 48
+    assert vn_report["coverage"] == [
+        {"station": "VMS1", "coverage": 1.0, "kept": True},
+        {"station": "VMS2", "coverage": pytest.approx(46 / 48), "kept": True},
+        {"station": "VMS3", "coverage": pytest.approx(8 / 48), "kept": False}]
+
+
+def test_report_optional(spark, cur, tmp_path):
+    build_dataset(spark, cur, str(tmp_path / "nr"), "vn", RULES, start=S, end=E)    # không truyền report: vẫn chạy
 
 
 def test_meta_json_equals_returned(vn):
@@ -224,6 +255,9 @@ def test_unknown_scope_raises(spark, tmp_path):
 def test_no_station_kept_raises(spark, cur, tmp_path):
     with pytest.raises(ValueError):
         build_dataset(spark, cur, str(tmp_path / "none"), "vn", RULES, start=S, end=E, min_coverage=1.5)
+    cov = json.loads((tmp_path / "none" / "coverage.json").read_text(encoding="utf-8"))   # ghi trước khi raise
+    assert set(cov) == {"VMS1", "VMS2", "VMS3"} and all(v["kept"] is False for v in cov.values())
+    assert not (tmp_path / "none" / "meta.json").exists()
 
 
 def test_default_range_has_46752_steps(spark, cur, tmp_path):

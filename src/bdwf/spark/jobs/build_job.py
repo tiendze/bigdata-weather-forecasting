@@ -11,7 +11,6 @@ này nên phải là giai đoạn đã ingest thật). Chạy:
 from __future__ import annotations
 
 import argparse
-import json
 import statistics
 
 from bdwf.common.results import write_result
@@ -49,20 +48,21 @@ def main(argv: list[str] | None = None) -> dict:
     a = parse_args(argv)
     rules = load_rules(a.rules)
     spark = get_spark("p3_build")
+    report: dict = {}
     with Timer() as t:
         meta = build_dataset(spark, a.curated, a.out, a.scope, rules, countries=a.countries, start=a.start,
-                             end=a.end, min_coverage=a.min_coverage, max_gap=a.max_gap)
+                             end=a.end, min_coverage=a.min_coverage, max_gap=a.max_gap, report=report)
     config = {"cluster": "single-node", "scope": a.scope, "curated": a.curated, "out": a.out,
               "countries": meta["countries"], "start": a.start, "end": a.end,
               "min_coverage": a.min_coverage, "max_gap": a.max_gap, "rules": a.rules,
               "rules_version": rules.get("version"), "spark_master": spark.sparkContext.master}
-    # coverage.json (một file nhỏ, mọi trạm kể cả trạm bị loại) đọc lại bằng Spark để chạy được cả với hdfs://.
-    cov = json.loads(spark.read.text(f"{a.out.rstrip('/')}/coverage.json", wholetext=True).first()["value"])
-    kept_cov = sorted(v["coverage"] for v in cov.values() if v["kept"])
-    metrics = {"out_path": a.out, "n_stations_kept": len(meta["stations"]),
+    cov = {r["station"]: r for r in report["coverage"]}
+    kept_cov = sorted(r["coverage"] for r in cov.values() if r["kept"])
+    metrics = {"out_path": a.out, "rows_in": report["rows_in"], "rows_out": report["rows_out"],
+               "n_stations_kept": len(meta["stations"]),
                "n_stations_dropped": sum(1 for v in cov.values() if not v["kept"]),
                "coverage_kept": {"min": kept_cov[0], "median": statistics.median(kept_cov), "max": kept_cov[-1]},
-               "coverage": cov, "stations": meta["stations"], "n_steps": meta["n_steps"],
+               "coverage": report["coverage"], "stations": meta["stations"], "n_steps": meta["n_steps"],
                "n_columns": len(meta["columns"]), "stats_fallback_stations": meta["stats_fallback_stations"],
                "seconds": t.seconds}
     path = write_result("p3_build", config, metrics)
