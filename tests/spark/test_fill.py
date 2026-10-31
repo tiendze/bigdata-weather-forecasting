@@ -15,6 +15,7 @@ from pyspark.sql import SparkSession  # noqa: E402
 from pyspark.sql import functions as F  # noqa: E402
 from pyspark.sql.types import DoubleType, StringType, StructField, StructType  # noqa: E402
 
+from bdwf.spark.features import add_wind_sincos  # noqa: E402
 from bdwf.spark.fill import complete_grid, filter_stations, interpolate_short_gaps, station_coverage  # noqa: E402
 
 T0 = 1672531200          # 2023-01-01 00:00 UTC
@@ -48,10 +49,6 @@ def series(g, col="temperature"):
 
 def masks(g, col="temperature"):
     return [r[0] for r in ordered(g, f"mask_{col}")]
-
-
-def all_values(g, col="temperature"):
-    return series(g, col)
 
 
 def two_stations_sparse():
@@ -124,6 +121,14 @@ def test_filter_keeps_exactly_80_percent(spark):
     assert kept.count() == 10                                   # giữ nguyên mọi dòng của trạm được giữ
 
 
+def test_filter_threshold_is_inclusive_without_epsilon(spark):
+    # 8/10 = 0.8 đúng ngưỡng -> giữ; 799/1000 = 0.799 ngay dưới ngưỡng -> bỏ; 800/1000 -> giữ
+    g = make(grid_with_temp("S1", 10, 8) + grid_with_temp("S2", 1000, 799) + grid_with_temp("S3", 1000, 800))
+    kept, cov = filter_stations(g, 0.8)
+    assert {r["station"]: r["kept"] for r in cov.collect()} == {"S1": True, "S2": False, "S3": True}
+    assert {r["station"] for r in kept.select("station").distinct().collect()} == {"S1", "S3"}
+
+
 def test_filter_returns_coverage_for_all_stations(spark):
     g = make(grid_with_temp("S1", 10, 10) + grid_with_temp("S2", 10, 0))
     kept, cov = filter_stations(g)
@@ -176,7 +181,7 @@ def test_no_interpolation_across_stations(spark):
     # S1 = [1, None], S2 = [None, 3] liền kề theo thứ tự → không nội suy
     two_station_edge = make([("S1", "VM", 0, 1.0), ("S1", "VM", 1, None),
                              ("S2", "VM", 0, None), ("S2", "VM", 1, 3.0)])
-    assert all_values(interpolate_short_gaps(two_station_edge, ["temperature"])).count(None) == 2
+    assert series(interpolate_short_gaps(two_station_edge, ["temperature"])).count(None) == 2
 
 
 def test_stations_interpolated_independently(spark):
@@ -206,6 +211,28 @@ def test_multi_column_independent(spark):
     assert series(out, "wind_speed") == [5.0, None, None, None, None, 8.0]     # gap 4 > 2
     assert masks(out, "temperature") == [1, 0, 1, 1, 1, 1]
     assert masks(out, "wind_speed") == [1, 0, 0, 0, 0, 1]
+
+
+def test_gap_length_from_timestamps_not_row_count(spark):
+    # hàng vắng mặt: S1 có mốc 0 (1.0), mốc 1 (null), mốc 4 (5.0). Giữa mốc 0 và 4 thiếu 3 mốc > max_gap
+    # -> không điền, dù đếm theo hàng chỉ có 1 hàng null kẹp giữa hai giá trị thật.
+    g = make([("S1", "VM", 0, 1.0), ("S1", "VM", 1, None), ("S1", "VM", 4, 5.0)])
+    out = interpolate_short_gaps(g, ["temperature"])
+    assert series(out) == [1.0, None, 5.0] and masks(out) == [1, 0, 1]
+    # đối chứng: mốc 0 và 3 (thiếu 2 mốc = max_gap) thì hàng null ở mốc 1 được điền theo thời gian
+    g2 = make([("S1", "VM", 0, 0.0), ("S1", "VM", 1, None), ("S1", "VM", 3, 3.0)])
+    assert series(interpolate_short_gaps(g2, ["temperature"])) == [0.0, 1.0, 3.0]
+
+
+def test_calm_wind_999_has_mask_one_after_sincos(spark):
+    # 999 (lặng gió) là quan trắc thật -> (0.0, 0.0) với mask 1; null kẹp giữa 999 và 90 độ được nội suy, mask 0
+    g = add_wind_sincos(s([999.0, None, 90.0, 999.0], col="wind_direction"))
+    out = interpolate_short_gaps(g, ["wind_dir_sin", "wind_dir_cos"])
+    assert masks(out, "wind_dir_sin") == [1, 0, 1, 1] and masks(out, "wind_dir_cos") == [1, 0, 1, 1]
+    assert series(out, "wind_dir_sin")[0] == 0.0 and series(out, "wind_dir_cos")[0] == 0.0
+    assert series(out, "wind_dir_sin")[3] == 0.0 and series(out, "wind_dir_cos")[3] == 0.0
+    # ô null giữa calm và 90 độ: nội suy tuyến tính giữa (0,0) và (1,0)
+    assert series(out, "wind_dir_sin")[1] == pytest.approx(0.5)
 
 
 def test_pipeline_complete_then_interpolate(spark):

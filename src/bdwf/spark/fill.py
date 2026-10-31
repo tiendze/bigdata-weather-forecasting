@@ -49,11 +49,11 @@ def station_coverage(df_grid: DataFrame) -> DataFrame:
 def filter_stations(df_grid: DataFrame, min_coverage: float = 0.8) -> tuple[DataFrame, DataFrame]:
     """(df chỉ còn trạm đạt, bảng coverage của mọi trạm kèm cột boolean `kept`).
 
-    `kept` = coverage >= min_coverage, gồm cả dấu bằng (đúng 0.8 vẫn giữ); sai số 1e-9 để phép chia
-    double không làm rớt trạm nằm đúng ngưỡng.
+    `kept` = coverage >= min_coverage, gồm cả dấu bằng (đúng 0.8 vẫn giữ). Không cần sai số: n/m là
+    phép chia double làm tròn đúng, nên 8/10 bằng đúng literal 0.8 (có test 8/10, 799/1000, 800/1000).
     """
     cov = station_coverage(df_grid).withColumn(
-        "kept", F.col("coverage") >= F.lit(min_coverage - 1e-9))
+        "kept", F.col("coverage") >= F.lit(min_coverage))
     kept = df_grid.join(cov.where("kept").select("station"), on="station", how="left_semi")
     return kept, cov
 
@@ -69,22 +69,25 @@ def interpolate_short_gaps(df: DataFrame, cols: list[str], max_gap: int = 2,
     hơn giữ null. Đầu ra: các cột đầu vào (cùng thứ tự) rồi các mask theo thứ tự `cols`.
     """
     step = step_hours * 3600
+    # Cả hai cửa sổ dùng frame (unboundedPreceding, currentRow): Spark tính tăng dần O(n) mỗi trạm.
+    # "Giá trị thật kế tiếp" lấy bằng cửa sổ NGƯỢC (ts giảm dần) + last(ignorenulls): trong frame
+    # gồm các dòng có ts >= ts hiện tại, giá trị khác null cuối cùng chính là giá trị gần nhất phía sau.
+    # (Frame (currentRow, unboundedFollowing) với first(ignorenulls) tính lại từng dòng: O(n^2).)
     w_prev = (Window.partitionBy("station").orderBy("ts")
               .rowsBetween(Window.unboundedPreceding, Window.currentRow))
-    w_next = (Window.partitionBy("station").orderBy("ts")
-              .rowsBetween(Window.currentRow, Window.unboundedFollowing))
+    w_next = (Window.partitionBy("station").orderBy(F.col("ts").desc())
+              .rowsBetween(Window.unboundedPreceding, Window.currentRow))
     epoch = F.col("ts").cast("long")
 
-    out = df
-    for c in cols:                                  # mask tính từ giá trị gốc, trước khi ghi đè
-        out = out.withColumn(f"mask_{c}", F.col(c).isNotNull().cast("int"))
+    filled = {}
     for c in cols:
         v = F.col(c)
         t_real = F.when(v.isNotNull(), epoch)
         prev_v, prev_t = F.last(v, ignorenulls=True).over(w_prev), F.last(t_real, ignorenulls=True).over(w_prev)
-        next_v, next_t = F.first(v, ignorenulls=True).over(w_next), F.first(t_real, ignorenulls=True).over(w_next)
+        next_v, next_t = F.last(v, ignorenulls=True).over(w_next), F.last(t_real, ignorenulls=True).over(w_next)
         missing = (next_t - prev_t) / F.lit(step) - 1               # null nếu thiếu một đầu
         linear = prev_v + (next_v - prev_v) * (epoch - prev_t) / (next_t - prev_t)
-        out = out.withColumn(c, F.when(v.isNotNull(), v)
-                             .when(missing <= max_gap, linear))   # missing null -> không điền
-    return out
+        filled[c] = F.when(v.isNotNull(), v).when(missing <= max_gap, linear)   # missing null -> không điền
+    # Một select duy nhất: mask lấy từ giá trị gốc (cột c trong biểu thức mask chưa bị thay thế).
+    return df.select(*[filled[c].alias(c) if c in filled else F.col(c) for c in df.columns],
+                     *[F.col(c).isNotNull().cast("int").alias(f"mask_{c}") for c in cols])
