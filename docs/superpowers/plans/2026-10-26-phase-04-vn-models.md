@@ -113,7 +113,7 @@ def score(pred: np.ndarray, target: np.ndarray, mask: np.ndarray, mean: np.ndarr
 #   mae_phys/rmse_phys tính sau khi đảo z-score (v·std + mean); None cho NO_PHYS_CHANNELS
 ```
 
-- [ ] **Step 1: Viết test thất bại**
+- [x] **Step 1: Viết test thất bại**
 
 ```python
 # test_masked.py
@@ -156,10 +156,10 @@ def test_station_and_wide_layout_same_points():
     assert score(station_to_wide(pa, S), t, m, mu, sd, cols)["n_points"] == score(pp, t, m, mu, sd, cols)["n_points"]
 ```
 
-- [ ] **Step 2: Chạy test, xác nhận thất bại** — [Claude chạy]: `.venv/Scripts/python -m pytest tests/ml/test_masked.py tests/ml/test_evaluate.py -q` → FAIL.
-- [ ] **Step 3: Cài đặt** — dùng `torch.where(mask > 0, diff, 0)` để NaN ở chỗ mask = 0 không lan ra. `station_to_wide`: reshape `(N, S, H, K)` → transpose `(N, H, S, K)` → reshape `(N, H, S·K)`.
-- [ ] **Step 4: Chạy test, xác nhận qua** — cùng lệnh → PASS.
-- [ ] **Step 5: Commit (local)** — `src/bdwf/ml/masked.py src/bdwf/ml/evaluate.py tests/ml/test_masked.py tests/ml/test_evaluate.py` · `feat(ml): masked loss/metrics and shared scorer`.
+- [x] **Step 2: Chạy test, xác nhận thất bại** — [Claude chạy]: `.venv/Scripts/python -m pytest tests/ml/test_masked.py tests/ml/test_evaluate.py -q` → FAIL.
+- [x] **Step 3: Cài đặt** — dùng `torch.where(mask > 0, diff, 0)` để NaN ở chỗ mask = 0 không lan ra. `station_to_wide`: reshape `(N, S, H, K)` → transpose `(N, H, S, K)` → reshape `(N, H, S·K)`.
+- [x] **Step 4: Chạy test, xác nhận qua** — cùng lệnh → PASS.
+- [x] **Step 5: Commit (local)** — `src/bdwf/ml/masked.py src/bdwf/ml/evaluate.py tests/ml/test_masked.py tests/ml/test_evaluate.py` · `feat(ml): masked loss/metrics and shared scorer`.
 
 ---
 
