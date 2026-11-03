@@ -199,7 +199,7 @@ class StationWindowDataset(torch.utils.data.Dataset):    # Baseline A, B
     def __getitem__(self, k) -> tuple[Tensor, Tensor, Tensor]   # cửa sổ k // S, trạm k % S; x (L, K), y (H, K), m (H, K)
 ```
 
-- [ ] **Step 1: Viết test thất bại**
+- [x] **Step 1: Viết test thất bại**
 
 ```python
 def test_normalization_uses_stats_json(tiny_export):
@@ -239,10 +239,10 @@ def test_top_stations_deterministic(tmp_path):
     assert top_stations_by_coverage(tmp_path / "coverage.json", 2) == ["C", "A"]
 ```
 
-- [ ] **Step 2: Chạy test, xác nhận thất bại** — [Claude chạy]: `.venv/Scripts/python -m pytest tests/ml/test_vn_data.py -q` → FAIL.
-- [ ] **Step 3: Cài đặt `vn_data.py`** — đọc Parquet bằng pyarrow, sắp cột theo `meta["columns"]`, chuẩn hóa bằng `stats.json`, `np.nan_to_num(..., nan=0.0)` **sau** khi chuẩn hóa.
-- [ ] **Step 4: Chạy test, xác nhận qua** — cùng lệnh → PASS.
-- [ ] **Step 5: Commit (local)** — `src/bdwf/ml/vn_data.py tests/ml/test_vn_data.py tests/ml/conftest.py` · `feat(ml): VN arrays and per-station / pooled window datasets`.
+- [x] **Step 2: Chạy test, xác nhận thất bại** — [Claude chạy]: `.venv/Scripts/python -m pytest tests/ml/test_vn_data.py -q` → FAIL.
+- [x] **Step 3: Cài đặt `vn_data.py`** — đọc Parquet bằng pyarrow, sắp cột theo `meta["columns"]`, chuẩn hóa bằng `stats.json`, `np.nan_to_num(..., nan=0.0)` **sau** khi chuẩn hóa.
+- [x] **Step 4: Chạy test, xác nhận qua** — cùng lệnh → PASS.
+- [x] **Step 5: Commit (local)** — `src/bdwf/ml/vn_data.py tests/ml/test_vn_data.py tests/ml/conftest.py` · `feat(ml): VN arrays and per-station / pooled window datasets`.
 
 ---
 
