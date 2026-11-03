@@ -30,7 +30,13 @@ Dựa theo [andrej-karpathy-skills](https://github.com/multica-ai/andrej-karpath
 3. **Sửa đúng chỗ.** Chỉ chạm vào phần task cần. Không format lại hay refactor code bên cạnh. Theo đúng style đang có. Chỉ xóa phần thừa do chính mình tạo ra; thấy code chết không liên quan thì báo, không tự xóa.
 4. **Làm theo mục tiêu kiểm chứng được.** Biến task thành tiêu chí kiểm tra được (test, lệnh chạy, file đầu ra). Task nhiều bước: nêu kế hoạch, mỗi bước kèm cách kiểm tra. Chưa chạy kiểm tra thì không được nói "xong".
 
-Người dùng muốn **kiểm soát theo phase**: thực thi bằng skill subagent-driven, các task trong một phase chạy liên tục; làm xong một **phase** thì dừng, báo cáo (mục 6), chờ xác nhận rồi mới sang phase tiếp. Trong phase chỉ dừng khi cần người dùng chạy lệnh (`.claude/rules/heavy-commands.md`), cần người dùng chốt quyết định, hoặc gặp lỗi không tự sửa được. Mỗi task đã qua review được commit **local trên nhánh feature**; không push/merge khi chưa được yêu cầu.
+Người dùng muốn **kiểm soát theo task**: thực thi bằng skill subagent-driven, nhưng **không** chạy liên tục các task trong phase (quy định này thay cho mặc định của skill).
+
+- **Mỗi task làm trọn rồi mới dừng:** implement → review → sửa đến khi đạt → commit **local trên nhánh feature** → đánh dấu `- [x]` trong file phase. Không dừng giữa chừng một task.
+- **Sau mỗi task:** báo ngắn (task vừa xong làm gì, đã kiểm tra gì + kết quả thật, commit hash), nêu tên task kế tiếp, rồi **hỏi người dùng có làm tiếp không**. Chỉ làm task kế khi người dùng xác nhận.
+- **Sau task cuối của phase:** viết báo cáo phase đầy đủ (mục 6), chờ xác nhận rồi mới sang phase tiếp.
+- Trong lúc làm một task chỉ dừng khi cần người dùng chạy lệnh (`.claude/rules/heavy-commands.md`), cần người dùng chốt quyết định, hoặc gặp lỗi không tự sửa được.
+- Không push/merge khi chưa được yêu cầu.
 
 ## 3. Luật cứng của dự án
 
