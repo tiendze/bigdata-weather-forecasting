@@ -288,9 +288,9 @@ def measure_inference(model, ds, batch_size: int, device: str, n_batches: int = 
 #   E4 có thêm "network_windows_per_s" = samples_per_s / n_stations với A/B, = samples_per_s với P
 ```
 
-- [ ] **Step 1: Đọc mã TSLib** — [Claude chạy]: xác nhận chữ ký `forward` của iTransformer và DLinear trong TSLib, cách chúng xử lý `x_mark_enc=None`, và các `configs.*` bắt buộc (đã ghi ở `third_party/README.md`). Chép siêu tham số script Weather của TSLib vào `config/vn_models.yaml` (khóa `itransformer`, `dlinear`, `train`) kèm `source: <file:dòng>`.
+- [x] **Step 1: Đọc mã TSLib** — [Claude chạy]: xác nhận chữ ký `forward` của iTransformer và DLinear trong TSLib, cách chúng xử lý `x_mark_enc=None`, và các `configs.*` bắt buộc (đã ghi ở `third_party/README.md`). Chép siêu tham số script Weather của TSLib vào `config/vn_models.yaml` (khóa `itransformer`, `dlinear`, `train`) kèm `source: <file:dòng>`.
 
-- [ ] **Step 2: Viết test thất bại**
+- [x] **Step 2: Viết test thất bại**
 
 ```python
 # test_models.py
@@ -334,10 +334,10 @@ def test_all_three_models_scored_on_same_points(tiny_export, tmp_path):
     assert len(set(n.values())) == 1
 ```
 
-- [ ] **Step 3: Chạy test, xác nhận thất bại** — [Claude chạy]: `.venv/Scripts/python -m pytest tests/ml/test_models.py tests/ml/test_train.py tests/ml/test_run_vn.py -q` → FAIL.
-- [ ] **Step 4: Cài đặt** `models.py`, `train.py`, `run_vn.py`. Đặt seed như `run.py` của thuml (random, numpy, torch). Đo thời gian epoch với `torch.cuda.synchronize()` khi có GPU; bộ nhớ đỉnh bằng `torch.cuda.max_memory_allocated()`. Lịch learning rate theo cách thuml đang dùng trong script Weather (ghi rõ trong `vn_models.yaml`).
-- [ ] **Step 5: Chạy test, xác nhận qua** — cùng lệnh → PASS.
-- [ ] **Step 6: Commit (local)** — `src/bdwf/ml/models.py src/bdwf/ml/train.py src/bdwf/ml/run_vn.py config/vn_models.yaml tests/ml` · `feat(ml): masked training loop and run_vn CLI for A/B/Proposed`.
+- [x] **Step 3: Chạy test, xác nhận thất bại** — [Claude chạy]: `.venv/Scripts/python -m pytest tests/ml/test_models.py tests/ml/test_train.py tests/ml/test_run_vn.py -q` → FAIL.
+- [x] **Step 4: Cài đặt** `models.py`, `train.py`, `run_vn.py`. Đặt seed như `run.py` của thuml (random, numpy, torch). Đo thời gian epoch với `torch.cuda.synchronize()` khi có GPU; bộ nhớ đỉnh bằng `torch.cuda.max_memory_allocated()`. Lịch learning rate theo cách thuml đang dùng trong script Weather (ghi rõ trong `vn_models.yaml`).
+- [x] **Step 5: Chạy test, xác nhận qua** — cùng lệnh → PASS.
+- [x] **Step 6: Commit (local)** — `src/bdwf/ml/models.py src/bdwf/ml/train.py src/bdwf/ml/run_vn.py config/vn_models.yaml tests/ml` · `feat(ml): masked training loop and run_vn CLI for A/B/Proposed`.
 
 ---
 
