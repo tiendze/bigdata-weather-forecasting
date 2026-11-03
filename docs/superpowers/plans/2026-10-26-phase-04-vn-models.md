@@ -40,7 +40,7 @@ def slice_window(values: np.ndarray, s: int, lookback: int, horizon: int) -> tup
 #   (values[s : s+lookback], values[s+lookback : s+lookback+horizon])
 ```
 
-- [ ] **Step 1: Viết test thất bại**
+- [x] **Step 1: Viết test thất bại**
 
 ```python
 TS = pd.date_range("2010-01-01 00:00", "2025-12-31 21:00", freq="3h")
@@ -78,10 +78,10 @@ def test_slice_window_shapes():
     assert x.shape == (96, 2) and y.shape == (1, 2) and x[0, 0] == 6
 ```
 
-- [ ] **Step 2: Chạy test, xác nhận thất bại** — [Claude chạy]: `.venv/Scripts/python -m pytest tests/ml/test_windows.py -q` → FAIL.
-- [ ] **Step 3: Cài đặt `windows.py`** — `np.arange(max(0, t0 - lookback), t1 - lookback - horizon + 1)`, trả mảng rỗng khi cận trên < cận dưới.
-- [ ] **Step 4: Chạy test, xác nhận qua** — cùng lệnh → PASS.
-- [ ] **Step 5: Commit (local)** — `src/bdwf/ml/__init__.py src/bdwf/ml/windows.py tests/ml/test_windows.py` · `feat(ml): shared sliding-window rule`.
+- [x] **Step 2: Chạy test, xác nhận thất bại** — [Claude chạy]: `.venv/Scripts/python -m pytest tests/ml/test_windows.py -q` → FAIL.
+- [x] **Step 3: Cài đặt `windows.py`** — `np.arange(max(0, t0 - lookback), t1 - lookback - horizon + 1)`, trả mảng rỗng khi cận trên < cận dưới.
+- [x] **Step 4: Chạy test, xác nhận qua** — cùng lệnh → PASS.
+- [x] **Step 5: Commit (local)** — `src/bdwf/ml/__init__.py src/bdwf/ml/windows.py tests/ml/test_windows.py` · `feat(ml): shared sliding-window rule`.
 
 ---
 
