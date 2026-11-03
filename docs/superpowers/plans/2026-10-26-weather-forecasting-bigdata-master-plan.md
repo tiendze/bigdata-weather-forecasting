@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 >
-> Dự án này dùng **superpowers:subagent-driven-development** (người dùng đã chọn). Task trong một phase chạy liên tục; báo cáo và dừng chờ xác nhận **sau mỗi phase**. Cách xử lý bước "[Người dùng chạy]" giữa chừng: xem mục 8.
+> Dự án này dùng **superpowers:subagent-driven-development** (người dùng đã chọn). Sau **mỗi task** (đã review + commit local) thì dừng, báo ngắn và hỏi người dùng có làm task tiếp không; báo cáo phase đầy đủ **sau mỗi phase** (CLAUDE.md §2, §6). Cách xử lý bước "[Người dùng chạy]" giữa chừng: xem mục 8.
 
 **Goal:** Xây hệ thống HDFS + Spark trên cụm 3 laptop thật, xử lý NOAA GHCNh thành tập Việt Nam bước 3 giờ, so sánh Baseline A (iTransformer theo trạm), Baseline B (DLinear) và Proposed (iTransformer gộp trạm), và đo các thí nghiệm hệ thống E1–E8.
 
@@ -38,7 +38,7 @@ Mọi task trong mọi phase ngầm định gồm các ràng buộc này.
 **Cách làm việc (CLAUDE.md §2, §6):**
 
 - Viết và trả lời bằng tiếng Việt. Mỗi task ghi mã yêu cầu (FR-*, E*, G*, X*) nó đáp ứng.
-- Các task trong một phase chạy liên tục (mỗi task: subagent làm → subagent review → sửa đến khi đạt). Làm xong **một phase** thì dừng, viết báo cáo phase theo mẫu CLAUDE.md §6, chờ người dùng xác nhận rồi mới sang phase kế.
+- Mỗi task làm trọn (subagent làm → subagent review → sửa đến khi đạt → commit local), rồi dừng hỏi người dùng có làm task tiếp không; chỉ làm tiếp khi được xác nhận. Làm xong **một phase** thì dừng, viết báo cáo phase theo mẫu CLAUDE.md §6, chờ người dùng xác nhận rồi mới sang phase kế.
 - Trong phase chỉ dừng giữa chừng khi: (a) gặp bước **[Người dùng chạy]**, (b) task yêu cầu người dùng chốt một quyết định (ví dụ thứ tự ưu tiên nguồn ở Phase 3 Task 1), (c) test/lệnh thất bại mà không tự sửa được.
 - Bước "Commit" của mỗi task: commit **local trên nhánh feature** sau khi task đã qua review. Không push, không merge, không commit lên `main` khi chưa được yêu cầu.
 - Mọi lệnh thuộc `.claude/rules/heavy-commands.md` được viết theo mẫu **"Lệnh cần bạn chạy"** (chạy ở đâu, lệnh, làm gì, ước tính, rủi ro, kiểm tra, gửi lại gì). Gồm: `docker build/compose up`, `spark-submit`/job Spark trên dữ liệu thật, ingest NOAA, tải dataset, huấn luyện, `pip install` torch/pyspark/requirements đầy đủ, `.wslconfig`, firewall, Tailscale, lệnh xóa dữ liệu HDFS, mọi lệnh trên node-2/node-3.
@@ -259,6 +259,7 @@ Thứ tự ưu tiên khi trễ (spec §10): Phase 1–6 là lõi, phải xong tr
 3. Controller chuyển nguyên khối lệnh cho người dùng, chờ output/log, rồi giao tiếp cho implementer (gửi tiếp vào cùng subagent, hoặc subagent mới kèm log) để làm các bước sau.
 4. Subagent reviewer kiểm tra task theo spec và Global Constraints; implementer sửa đến khi đạt; commit local.
 5. Đánh dấu `- [x]` các bước đã xong trong file phase.
+6. Báo ngắn cho người dùng (task làm gì, kiểm tra gì + kết quả, commit hash, task kế tiếp) và hỏi có làm tiếp không. Chờ xác nhận rồi mới giao task kế.
 
 **Cuối phase:** chạy tiêu chí "Phase N xong khi" ở cuối file phase, viết **một báo cáo phase** theo mẫu CLAUDE.md §6 (liệt kê các task, file, lệnh đã kiểm tra và kết quả thật, danh sách commit local), rồi dừng chờ người dùng xác nhận. Push/merge chỉ khi người dùng yêu cầu.
 
