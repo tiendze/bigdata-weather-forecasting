@@ -124,3 +124,14 @@ def test_train_rejects_empty_split(toy):
     model = build_model("dlinear", C, L, H, HP["dlinear"])
     with pytest.raises(ValueError, match="rỗng"):
         train(model, train_ds, ToyDS(0, 0), cfg())
+
+
+def test_nan_first_val_loss_does_not_freeze_best_state(toy, monkeypatch):
+    import bdwf.ml.train as T
+
+    train_ds, val_ds = toy
+    seq = iter([float("nan"), 0.5, 0.4])
+    monkeypatch.setattr(T, "eval_loss", lambda *a, **k: next(seq))
+    model = build_model("dlinear", C, L, H, HP["dlinear"])
+    r = train(model, train_ds, val_ds, cfg(epochs=3, patience=5))
+    assert r.epochs_run == 3 and r.best_val_loss == 0.4

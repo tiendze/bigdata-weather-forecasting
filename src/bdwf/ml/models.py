@@ -6,7 +6,9 @@ khi gọi `build_model` lần đầu (PD-3); không đổi file nào trong `thir
 """
 from __future__ import annotations
 
+import contextlib
 import importlib
+import importlib.machinery
 import sys
 import types
 from pathlib import Path
@@ -29,25 +31,38 @@ def load_config(path: str | Path | None = None) -> dict:
     return yaml.safe_load(Path(path or CONFIG_PATH).read_text(encoding="utf-8"))
 
 
-def _stub_optional_packages() -> None:
+@contextlib.contextmanager
+def _optional_package_stubs():
     # `layers/SelfAttention_Family.py` (TSLib) import `reformer_pytorch` và `einops` ngay đầu file, nhưng chỉ
     # `ReformerLayer` và `TwoStageAttentionLayer` dùng chúng; iTransformer/DLinear chỉ dùng `FullAttention`,
-    # `AttentionLayer`. Khi hai gói này chưa cài (xem `third_party/Time-Series-Library/requirements.txt`:
-    # einops==0.8.1, reformer-pytorch==1.4.4) ta đặt bản thay thế chỉ báo lỗi khi bị GỌI, để import không vỡ.
-    # Gói thật đã cài thì không đụng tới.
+    # `AttentionLayer`. Gói nào CHƯA cài (xem third_party/Time-Series-Library/requirements.txt: einops==0.8.1,
+    # reformer-pytorch==1.4.4; requirements-ml.txt cài einops) thì đặt module thay thế (có __spec__, chỉ báo lỗi
+    # khi bị GỌI) vào sys.modules CHỈ trong lúc import TSLib, rồi gỡ ra. Module TSLib đã giữ tham chiếu nên vẫn
+    # chạy; phần còn lại của tiến trình không thấy gói giả (find_spec / import thật vẫn đúng). Gói thật đã cài
+    # thì không đụng tới.
     def _unavailable(name: str):
         def _fn(*_a, **_k):
             raise ImportError(f"{name} chưa cài; nhóm không dùng nhánh này của TSLib")
         return _fn
 
+    installed = []
     for pkg, attrs in (("reformer_pytorch", ("LSHSelfAttention",)), ("einops", ("rearrange", "repeat"))):
+        if pkg in sys.modules:
+            continue
         try:
             importlib.import_module(pkg)
         except ImportError:
             stub = types.ModuleType(pkg)
+            stub.__spec__ = importlib.machinery.ModuleSpec(pkg, None)
             for a in attrs:
                 setattr(stub, a, _unavailable(f"{pkg}.{a}"))
             sys.modules[pkg] = stub
+            installed.append(pkg)
+    try:
+        yield
+    finally:
+        for pkg in installed:
+            sys.modules.pop(pkg, None)
 
 
 def _tslib_model_class(name: str):
@@ -56,8 +71,8 @@ def _tslib_model_class(name: str):
     root = str(TSLIB_ROOT)
     if root not in sys.path:
         sys.path.insert(0, root)
-    _stub_optional_packages()
-    return importlib.import_module(_TSLIB_MODULES[name]).Model
+    with _optional_package_stubs():
+        return importlib.import_module(_TSLIB_MODULES[name]).Model
 
 
 class ThumlForecaster(nn.Module):

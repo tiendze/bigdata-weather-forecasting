@@ -83,7 +83,14 @@ def main(argv: list[str] | None = None) -> Path:
     with Timer() as t_train:
         res = train(model, train_ds, val_ds, train_cfg)
 
-    run_dir = Path(args.out) / f"{args.model}_h{H}_l{L}"
+    # Tên chuẩn `<role>_h<H>_l<L>` (Task 5/6 và bố cục HDFS dựa vào) chỉ cho lần chạy chuẩn
+    # (--stations all, seed 2021); lần chạy khác thêm hậu tố để không ghi đè.
+    run_name = f"{args.model}_h{H}_l{L}"
+    if args.stations != "all":
+        run_name += f"_s{args.stations}"
+    if train_cfg.seed != tcfg["seed"]:
+        run_name += f"_seed{train_cfg.seed}"
+    run_dir = Path(args.out) / run_name
     run_dir.mkdir(parents=True, exist_ok=True)
     ckpt = run_dir / "best_state.pt"
     torch.save(res.best_state, ckpt)
@@ -111,7 +118,8 @@ def main(argv: list[str] | None = None) -> Path:
     write_result(
         "E4", config,
         {"n_params": res.n_params, "sec_per_epoch": res.sec_per_epoch, "epochs_run": res.epochs_run,
-         "train_seconds_total": t_train.seconds, "peak_gpu_mem_mb": res.peak_gpu_mem_mb,
+         "train_seconds_total": sum(res.sec_per_epoch), "wall_seconds_total": t_train.seconds,
+         "n_points": sc["n_points"], "n_train_samples": len(train_ds), "peak_gpu_mem_mb": res.peak_gpu_mem_mb,
          "latency_ms_per_batch": inf["latency_ms_per_batch"], "samples_per_s": inf["samples_per_s"],
          "network_windows_per_s": inf["samples_per_s"] / (n_stations if args.model != "P" else 1),
          "device": inf["device"], "batch_size": inf["batch_size"]},

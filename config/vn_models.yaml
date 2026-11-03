@@ -49,5 +49,6 @@ train:
     Lịch lr (type1) được gọi sau khi kiểm tra early stopping ở mỗi epoch (exp_long_term_forecasting.py:161):
     epoch 1 và 2 đều chạy với lr0, epoch k >= 2 chạy với lr0 * 0.5 ** (k - 2). Nhóm lặp lại đúng thứ tự này.
     Thời gian mỗi epoch (sec_per_epoch) chỉ tính vòng batch huấn luyện, giống "cost time" của TSLib (:149),
-    không gồm validation. val loss tính trên toàn tập val (tổng sai số có mask / tổng mask), không phải
+    không gồm validation; E4.train_seconds_total = tổng sec_per_epoch, còn E4.wall_seconds_total là thời gian cả
+    train() (gồm validation mỗi epoch). val loss tính trên toàn tập val (tổng sai số có mask / tổng mask), không phải
     trung bình của trung bình từng batch như TSLib.

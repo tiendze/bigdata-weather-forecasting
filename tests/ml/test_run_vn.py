@@ -104,3 +104,27 @@ def test_same_seed_same_result(long_export, tmp_path):
     a = read(run("B", long_export, tmp_path / "a"))["metrics"]
     b = read(run("B", long_export, tmp_path / "b"))["metrics"]
     assert a["mse_norm"] == b["mse_norm"] and a["best_val_loss"] == b["best_val_loss"]
+
+
+def test_e4_fields_consistent_with_accuracy(long_export, tmp_path):
+    acc = read(run("B", long_export, tmp_path))
+    (e4_path,) = list((tmp_path / "results" / "E4").glob("*.json"))
+    e4 = read(e4_path)
+    m = e4["metrics"]
+    assert m["train_seconds_total"] == pytest.approx(sum(m["sec_per_epoch"]))
+    assert m["wall_seconds_total"] >= m["train_seconds_total"] > 0
+    assert m["n_points"] == acc["metrics"]["n_points"]
+    assert m["n_train_samples"] == (120 - LB - HZ + 1) * 2  # B: (cửa sổ, trạm); train bắt đầu ở mốc 0 nên input không lùi về trước
+    assert e4["config"]["seed"] == acc["config"]["seed"] == 2021
+    assert e4["config"]["data_meta_commit"] == "tiny"
+
+
+def test_checkpoint_dir_only_standard_for_default_run(long_export, tmp_path):
+    ck = tmp_path / "ckpt"
+    run("B", long_export, tmp_path)
+    run("B", long_export, tmp_path, "--stations", "1")
+    run("B", long_export, tmp_path, "--seed", "7")
+    run("B", long_export, tmp_path, "--stations", "1", "--seed", "7")
+    names = sorted(p.name for p in ck.iterdir())
+    assert names == sorted([f"B_h{HZ}_l{LB}", f"B_h{HZ}_l{LB}_s1", f"B_h{HZ}_l{LB}_seed7",
+                            f"B_h{HZ}_l{LB}_s1_seed7"])

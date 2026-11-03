@@ -6,7 +6,6 @@ Mỗi batch của Dataset là (x, y, m); mọi mô hình có `forward(x) -> (B, 
 """
 from __future__ import annotations
 
-import copy
 import random
 import time
 from dataclasses import dataclass, field
@@ -132,7 +131,8 @@ def train(model: nn.Module, train_ds: Dataset, val_ds: Dataset, cfg: TrainConfig
         epochs_run = epoch
 
         val = eval_loss(model, val_ds, cfg.batch_size, device, cfg.num_workers)
-        if best_state is None or val <= best_val:
+        # best_val không hữu hạn (NaN ở epoch đầu) thì mọi so sánh `<=` đều sai: cho phép thay bằng giá trị hữu hạn.
+        if best_state is None or not np.isfinite(best_val) or val <= best_val:
             best_val = val
             best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
         if stopper.step(val):
@@ -141,7 +141,7 @@ def train(model: nn.Module, train_ds: Dataset, val_ds: Dataset, cfg: TrainConfig
             g["lr"] = cfg.lr * 0.5 ** (epoch - 1)
 
     model.load_state_dict(best_state)
-    return TrainResult(best_state=copy.deepcopy(best_state), best_val_loss=best_val, epochs_run=epochs_run,
+    return TrainResult(best_state=best_state, best_val_loss=best_val, epochs_run=epochs_run,
                        sec_per_epoch=sec_per_epoch,
                        peak_gpu_mem_mb=torch.cuda.max_memory_allocated() / 2**20 if cuda else None,
                        n_params=count_params(model))

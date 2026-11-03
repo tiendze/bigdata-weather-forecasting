@@ -59,3 +59,30 @@ def test_config_has_source_for_every_section():
 def test_third_party_untouched():
     out = subprocess.run(["git", "-C", TSLIB, "status", "--porcelain"], capture_output=True, text=True)
     assert out.returncode == 0 and out.stdout == ""
+
+
+def test_import_stubs_are_scoped():
+    import importlib.util
+    import sys
+
+    build_model("itransformer", 3, 8, 2, HP["itransformer"])
+    for pkg in ("einops", "reformer_pytorch"):
+        spec = importlib.util.find_spec(pkg)  # không được raise vì stub còn sót (__spec__ is None)
+        assert spec is None or spec.origin is not None
+        mod = sys.modules.get(pkg)
+        assert mod is None or getattr(mod, "__file__", None) is not None, f"stub {pkg} còn sót trong sys.modules"
+
+
+def test_stub_has_spec_and_fails_honestly_when_called():
+    import importlib.util
+    import sys
+
+    from bdwf.ml.models import _optional_package_stubs
+
+    if "reformer_pytorch" in sys.modules and getattr(sys.modules["reformer_pytorch"], "__file__", None):
+        pytest.skip("reformer_pytorch thật đã cài")
+    with _optional_package_stubs():
+        assert importlib.util.find_spec("reformer_pytorch") is not None
+        with pytest.raises(ImportError, match="chưa cài"):
+            sys.modules["reformer_pytorch"].LSHSelfAttention()
+    assert "reformer_pytorch" not in sys.modules

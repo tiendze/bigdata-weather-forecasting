@@ -1,2 +1,5 @@
 # Cài bản CPU: pip install torch --index-url https://download.pytorch.org/whl/cpu
 torch
+# TSLib (third_party/Time-Series-Library/requirements.txt:1) import einops; pyyaml đọc config/vn_models.yaml
+einops==0.8.1
+pyyaml
