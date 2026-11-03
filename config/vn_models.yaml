@@ -1,0 +1,53 @@
+# Siêu tham số khởi điểm cho Baseline A / B / Proposed trên tập Việt Nam (FR-ML-3..7, E4).
+# Giá trị chép từ code TSLib ghim ở third_party/Time-Series-Library (commit 4e938a1…), kèm file:dòng.
+# Đây là GIÁ TRỊ KHỞI ĐIỂM. Mọi thay đổi sau này phải ghi lý do và coi là phân tích thực nghiệm,
+# KHÔNG phải cải tiến (CLAUDE.md §3). Cả 3 mô hình dùng chung phần `train`.
+# Đường dẫn trong `source` tính từ third_party/Time-Series-Library/ (trừ khi ghi "nhóm").
+
+itransformer:
+  source: "scripts/long_term_forecast/Weather_script/iTransformer.sh (e_layers, d_model, d_ff, factor, d_layers, label_len); phần còn lại là mặc định run.py"
+  params:
+    e_layers: 3        # Weather_script/iTransformer.sh:17
+    d_model: 512       # Weather_script/iTransformer.sh:24
+    d_ff: 512          # Weather_script/iTransformer.sh:25
+    factor: 3          # Weather_script/iTransformer.sh:19
+    d_layers: 1        # Weather_script/iTransformer.sh:18 (models/iTransformer.py không đọc)
+    label_len: 48      # Weather_script/iTransformer.sh:15 (chỉ dùng để chọn kích thước decoder-input, mô hình không đọc)
+    n_heads: 8         # run.py:62
+    dropout: 0.1       # run.py:71
+    activation: gelu   # run.py:74
+    embed: timeF       # run.py:72 (DataEmbedding_inverted không dùng khi x_mark = None)
+    freq: h            # run.py:32 (không dùng khi x_mark = None)
+  notes: >
+    TSLib iTransformer luôn chuẩn hóa theo instance (models/iTransformer.py:50-58), không có cờ use_norm.
+    Số kênh enc_in/dec_in/c_out và seq_len/pred_len do run_vn đặt theo dữ liệu, không nằm ở đây.
+
+dlinear:
+  source: "models/DLinear.py và mặc định run.py; TSLib KHÔNG có script DLinear cho Weather (third_party/README.md §2.3)"
+  params:
+    moving_avg: 25     # run.py:66, đọc ở models/DLinear.py:24
+    label_len: 48      # run.py:38 (chỉ chọn kích thước decoder-input, DLinear không đọc)
+  notes: >
+    individual = False: models/DLinear.py:12 (tham số __init__, mặc định False). Exp._build_model gọi Model(args)
+    không truyền individual (exp_long_term_forecasting.py:23) nên cờ --individual (run.py:151) không có tác dụng.
+    DLinear không đọc d_model, d_ff, e_layers (third_party/README.md §6), nên không liệt kê ở đây.
+    Siêu tham số DLinear trong bài báo gốc (batch size, lr, epochs cho Weather): chưa xác định.
+
+train:
+  source: "mặc định run.py và exp/exp_long_term_forecasting.py"
+  params:
+    epochs: 10         # run.py:90
+    batch_size: 32     # run.py:91
+    lr: 0.0001         # run.py:93
+    patience: 3        # run.py:92
+    seed: 2021         # run.py:10-13 (fix_seed = 2021: random, numpy, torch)
+    optimizer: adam    # exp_long_term_forecasting.py:34 (optim.Adam, không weight decay)
+    lradj: type1       # run.py:96; utils/tools.py:14-15, lr = lr0 * 0.5 ** ((epoch - 1) // 1)
+    loss: masked_mse   # NHÓM SỬA: TSLib dùng nn.MSELoss() (exp_long_term_forecasting.py:38); nhóm dùng MSE có mask (FR-ML-7)
+    num_workers: 2     # nhóm chọn (TSLib mặc định 10, run.py:88); không ảnh hưởng kết quả
+  notes: >
+    Lịch lr (type1) được gọi sau khi kiểm tra early stopping ở mỗi epoch (exp_long_term_forecasting.py:161):
+    epoch 1 và 2 đều chạy với lr0, epoch k >= 2 chạy với lr0 * 0.5 ** (k - 2). Nhóm lặp lại đúng thứ tự này.
+    Thời gian mỗi epoch (sec_per_epoch) chỉ tính vòng batch huấn luyện, giống "cost time" của TSLib (:149),
+    không gồm validation. val loss tính trên toàn tập val (tổng sai số có mask / tổng mask), không phải
+    trung bình của trung bình từng batch như TSLib.

@@ -1,0 +1,106 @@
+"""Code nhóm viết (không thuộc thuml). Test CLI run_vn trên export tổng hợp nhỏ (CPU, 1 epoch)."""
+import json
+
+import numpy as np
+import pandas as pd
+import pytest
+
+import tests.helpers.tiny_export as tiny
+from bdwf.common import splits
+from bdwf.ml.run_vn import main
+
+N = 200          # 200 mốc 3 giờ từ 2010-01-01: train 120, val 40, test 40
+LB, HZ = 8, 4
+N_TEST_WINDOWS = 40 - HZ + 1   # input có thể nằm ở split trước, chỉ điểm đích nằm trong test
+
+
+@pytest.fixture
+def long_export(tmp_path, monkeypatch):
+    """Export hợp lệ 2 trạm x 8 kênh, 200 mốc, mask có ~10% số 0; SPLITS thu gọn trên lưới này (chỉ trong test)."""
+    monkeypatch.setattr(tiny, "N_STEPS", N)
+    d = tiny.make_tiny_export(tmp_path / "vn_3h")
+    ts = pd.date_range(tiny.START, periods=N, freq="3h")
+    fmt = "%Y-%m-%d %H:%M"
+    monkeypatch.setattr(splits, "SPLITS", {"train": (ts[0].strftime(fmt), ts[119].strftime(fmt)),
+                                           "val": (ts[120].strftime(fmt), ts[159].strftime(fmt)),
+                                           "test": (ts[160].strftime(fmt), ts[199].strftime(fmt))})
+    mask = pd.read_parquet(d / "wide_mask.parquet")
+    cols = [c for c in mask.columns if c != "ts"]
+    rng = np.random.default_rng(1)
+    mask[cols] = (rng.random((N, len(cols))) > 0.1).astype("int32")
+    mask.to_parquet(d / "wide_mask.parquet", index=False)
+    return d
+
+
+def run(model, d, tmp_path, *extra):
+    return main(["--model", model, "--horizon", str(HZ), "--lookback", str(LB), "--data", str(d),
+                 "--out", str(tmp_path / "ckpt"), "--results-dir", str(tmp_path / "results"),
+                 "--epochs", "1", "--device", "cpu", "--num-workers", "0", *extra])
+
+
+def read(path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def test_run_vn_writes_results_and_checkpoint(long_export, tmp_path):
+    path = run("P", long_export, tmp_path, "--save-preds")
+    assert path.parent == tmp_path / "results" / "vn_accuracy"
+    assert (tmp_path / "results" / "vn_accuracy").exists() and (tmp_path / "results" / "E4").exists()
+    run_dir = tmp_path / "ckpt" / f"P_h{HZ}_l{LB}"
+    assert (run_dir / "best_state.pt").exists() and (run_dir / "test_preds.npz").exists()
+
+    acc = read(path)
+    assert acc["experiment"] == "vn_accuracy"
+    cfg = acc["config"]
+    assert cfg["model"] == "P" and cfg["horizon"] == HZ and cfg["lookback"] == LB and cfg["seed"] == 2021
+    assert cfg["data_meta_commit"] == "tiny" and cfg["stations"] == ["VMS1", "VMS2"] and cfg["device"] == "cpu"
+    assert cfg["hparams"]["e_layers"] == 3 and cfg["train"]["lr"] == 1e-4
+    mt = acc["metrics"]
+    assert {"mse_norm", "mae_norm", "n_points", "per_variable", "best_val_loss", "epochs_run"} <= set(mt)
+    assert mt["epochs_run"] == 1 and mt["n_points"] > 0 and np.isfinite(mt["mse_norm"])
+    assert set(mt["per_variable"]) == set(tiny.CHANNELS)
+
+    npz = np.load(run_dir / "test_preds.npz")
+    assert npz["pred"].shape == npz["target"].shape == npz["mask"].shape == (N_TEST_WINDOWS, HZ, 16)
+
+    (e4_path,) = list((tmp_path / "results" / "E4").glob("*.json"))
+    e4 = read(e4_path)["metrics"]
+    assert {"n_params", "sec_per_epoch", "epochs_run", "train_seconds_total", "peak_gpu_mem_mb",
+            "latency_ms_per_batch", "samples_per_s", "network_windows_per_s", "device", "batch_size"} <= set(e4)
+    assert len(e4["sec_per_epoch"]) == 1 and e4["peak_gpu_mem_mb"] is None
+    assert e4["network_windows_per_s"] == pytest.approx(e4["samples_per_s"])  # P: một mẫu = một cửa sổ cả mạng
+
+
+def test_all_three_models_scored_on_same_points(long_export, tmp_path):
+    out = {m: run(m, long_export, tmp_path, "--save-preds") for m in ("A", "B", "P")}
+    n = {m: read(p)["metrics"]["n_points"] for m, p in out.items()}
+    assert len(set(n.values())) == 1 and n["A"] > 0
+    # cùng đích và cùng mask trên bố cục wide, kể cả A/B qua station_to_wide
+    npz = {m: np.load(tmp_path / "ckpt" / f"{m}_h{HZ}_l{LB}" / "test_preds.npz") for m in out}
+    for m in ("A", "B"):
+        np.testing.assert_array_equal(npz[m]["target"], npz["P"]["target"])
+        np.testing.assert_array_equal(npz[m]["mask"], npz["P"]["mask"])
+    assert npz["P"]["pred"].shape == (N_TEST_WINDOWS, HZ, 16)
+    # config công bằng giống nhau giữa ba mô hình
+    cfgs = {m: read(p)["config"] for m, p in out.items()}
+    for key in ("horizon", "lookback", "seed", "stations", "data_dir", "data_meta_commit", "train", "device"):
+        assert cfgs["A"][key] == cfgs["B"][key] == cfgs["P"][key]
+    assert [cfgs[m]["network"] for m in ("A", "B", "P")] == ["itransformer", "dlinear", "itransformer"]
+
+
+def test_e4_network_windows_per_s_divides_by_stations_for_station_models(long_export, tmp_path):
+    run("A", long_export, tmp_path)
+    (e4_path,) = list((tmp_path / "results" / "E4").glob("*.json"))
+    e4 = read(e4_path)["metrics"]
+    assert e4["network_windows_per_s"] == pytest.approx(e4["samples_per_s"] / 2)
+
+
+def test_stations_option_keeps_top_n(long_export, tmp_path):
+    cfg = read(run("B", long_export, tmp_path, "--stations", "1"))["config"]
+    assert cfg["stations"] == ["VMS1"] and cfg["n_stations"] == 1
+
+
+def test_same_seed_same_result(long_export, tmp_path):
+    a = read(run("B", long_export, tmp_path / "a"))["metrics"]
+    b = read(run("B", long_export, tmp_path / "b"))["metrics"]
+    assert a["mse_norm"] == b["mse_norm"] and a["best_val_loss"] == b["best_val_loss"]
