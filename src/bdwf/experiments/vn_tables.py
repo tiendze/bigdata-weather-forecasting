@@ -12,8 +12,8 @@ Bảng độ chính xác và chi phí của Baseline A / B / Proposed trên tậ
 Quy tắc chọn bản ghi (Controller Ruling): hai bảng này CHỈ là cấu hình chuẩn:
     - lookback == LOOKBACK (96);
     - seed == STANDARD_SEED (2021, bằng `train.params.seed` trong config/vn_models.yaml);
-    - toàn bộ trạm: run_vn không ghi cờ `--stations`, nên "chuẩn" = số trạm (n_stations) bằng số trạm lớn nhất
-      xuất hiện trong các bản ghi của thí nghiệm đó (`--stations N` luôn là tập con có ít trạm hơn).
+    - toàn bộ trạm: `config.stations_arg == "all"` (run_vn ghi lại giá trị `--stations`). Bản ghi cũ không có khóa
+      này KHÔNG phải chuẩn (không suy ra từ số trạm).
 Bản ghi khác lookback/trạm/seed (phân tích Task 7) bị bỏ qua ở đây. Nếu một (model, horizon) có nhiều bản ghi chuẩn
 thì lấy bản có `timestamp_utc` mới nhất; hòa thì lấy file có tên sắp xếp sau cùng (quyết định xác định).
 Nhãn model = chữ cái vai trò A (iTransformer theo trạm), B (DLinear theo trạm), P (Proposed, iTransformer gộp trạm).
@@ -41,15 +41,15 @@ _ACC_TAIL = ["n_points", "result_file"]
 _COST_COLS = ["model", "horizon", "n_params", "sec_per_epoch_mean", "epochs_run", "train_seconds_total",
               "peak_gpu_mem_mb", "latency_ms_per_batch", "samples_per_s", "network_windows_per_s", "device",
               "result_file"]
-_RUN_COLS = ["model", "horizon", "lookback", "seed", "n_stations", "data_meta_commit", "device", "batch_size",
-             "timestamp_utc", "git_commit", "result_file", "metrics"]
+_RUN_COLS = ["model", "horizon", "lookback", "seed", "stations_arg", "n_stations", "data_meta_commit", "device",
+             "batch_size", "timestamp_utc", "git_commit", "result_file", "metrics"]
 
 
 def load_runs(results_dir: Path, experiment: str) -> pd.DataFrame:
     """Đọc `results_dir/<experiment>/*.json` thành bảng phẳng: một dòng một file, không lọc.
 
-    Cột: model (A/B/P), horizon, lookback, seed, n_stations, data_meta_commit, device, batch_size, timestamp_utc,
-    git_commit, result_file (đường dẫn với dấu `/`), metrics (dict nguyên bản). Thư mục thiếu -> bảng rỗng.
+    Cột: model (A/B/P), horizon, lookback, seed, stations_arg (None nếu bản ghi cũ), n_stations, data_meta_commit,
+    device, batch_size, timestamp_utc, git_commit, result_file (đường dẫn với dấu `/`), metrics (dict nguyên bản). Thư mục thiếu -> bảng rỗng.
     """
     rows = []
     for path in sorted((Path(results_dir) / experiment).glob("*.json")):
@@ -58,7 +58,8 @@ def load_runs(results_dir: Path, experiment: str) -> pd.DataFrame:
             continue
         cfg = rec["config"]
         rows.append({"model": cfg["model"], "horizon": int(cfg["horizon"]), "lookback": int(cfg["lookback"]),
-                     "seed": cfg["seed"], "n_stations": int(cfg.get("n_stations", len(cfg["stations"]))),
+                     "seed": cfg["seed"], "stations_arg": cfg.get("stations_arg"),
+                     "n_stations": int(cfg.get("n_stations", len(cfg["stations"]))),
                      "data_meta_commit": cfg["data_meta_commit"], "device": cfg.get("device"),
                      "batch_size": cfg.get("train", {}).get("batch_size"),
                      "timestamp_utc": rec["timestamp_utc"], "git_commit": rec.get("git_commit"),
@@ -70,8 +71,7 @@ def _standard_latest(runs: pd.DataFrame) -> pd.DataFrame:
     """Giữ bản ghi cấu hình chuẩn, mỗi (model, horizon) bản mới nhất; sắp theo model (A,B,P) rồi horizon."""
     if runs.empty:
         return runs
-    full = runs["n_stations"].max()
-    std = runs[(runs["lookback"] == LOOKBACK) & (runs["seed"] == STANDARD_SEED) & (runs["n_stations"] == full)]
+    std = runs[(runs["lookback"] == LOOKBACK) & (runs["seed"] == STANDARD_SEED) & (runs["stations_arg"] == "all")]
     std = std.sort_values(["timestamp_utc", "result_file"]).drop_duplicates(["model", "horizon"], keep="last")
     order = {m: i for i, m in enumerate(MODEL_ORDER)}
     std = std.assign(_o=std["model"].map(lambda m: order.get(m, len(order))))
@@ -122,12 +122,22 @@ def build_cost_table(results_dir: Path) -> pd.DataFrame:
 
     Cột: model, horizon, n_params, sec_per_epoch_mean, epochs_run, train_seconds_total, peak_gpu_mem_mb,
     latency_ms_per_batch, samples_per_s, network_windows_per_s, device, result_file. peak_gpu_mem_mb là NaN khi
-    chạy CPU. Không có bản ghi -> bảng rỗng với các cột trên.
+    chạy CPU. Không có bản ghi -> bảng rỗng với các cột trên. ValueError nếu n_points hoặc data_meta_commit của bản
+    E4 được chọn khác bản vn_accuracy được chọn cùng (model, horizon) (hai bản không cùng một lần chạy).
     """
     std = _standard_latest(load_runs(results_dir, "E4"))
+    acc = _standard_latest(load_runs(results_dir, "vn_accuracy"))
+    acc_by = {(r["model"], r["horizon"]): r for _, r in acc.iterrows()}
     rows = []
     for _, r in std.iterrows():
         m = r["metrics"]
+        a = acc_by.get((r["model"], r["horizon"]))
+        if a is not None:
+            for col, e4_val, acc_val in (("n_points", m["n_points"], a["metrics"]["n_points"]),
+                                         ("data_meta_commit", r["data_meta_commit"], a["data_meta_commit"])):
+                if e4_val != acc_val:
+                    raise ValueError(f"E4 và vn_accuracy không khớp ở model {r['model']}, horizon {r['horizon']}: "
+                                     f"{col} {e4_val} != {acc_val}")
         spe = m["sec_per_epoch"]
         rows.append({"model": r["model"], "horizon": r["horizon"], "n_params": m["n_params"],
                      "sec_per_epoch_mean": sum(spe) / len(spe) if spe else float("nan"),
@@ -150,7 +160,7 @@ def main(argv: list[str] | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
     acc = build_accuracy_table(Path(args.results_dir))
     cost = build_cost_table(Path(args.results_dir))
     if acc.empty or cost.empty:
-        sys.exit(f"LỖI: thiếu bản ghi chuẩn vn_accuracy/E4 (lookback {LOOKBACK}, seed {STANDARD_SEED}) "
+        sys.exit(f"LỖI: thiếu bản ghi chuẩn vn_accuracy/E4 (lookback {LOOKBACK}, seed {STANDARD_SEED}, stations_arg \"all\") "
                  f"trong {args.results_dir}")
     out = Path(args.out_dir)
     out.mkdir(parents=True, exist_ok=True)

@@ -17,11 +17,11 @@ _counter = iter(range(10 ** 6))
 
 
 def fake_runs(root, models="ABP", horizons=(8, 16), n_points=None, sec_per_epoch=(10.0, 12.0),
-              lookback=96, seed=2021, n_stations=3, data_meta_commit="c0ffee1",
+              lookback=96, seed=2021, n_stations=3, stations_arg="all", data_meta_commit="c0ffee1",
               timestamp="2026-11-01T10:00:00Z", mse=0.5, n_params=1000):
     """Ghi mỗi (model, horizon) một cặp file vn_accuracy + E4 đúng bố cục run_vn/write_result.
 
-    n_points: dict {model: số điểm}, mặc định 100 cho mọi model.
+    n_points: dict {model: số điểm}, mặc định 100 cho mọi model. stations_arg=None: bỏ khóa (bản ghi cũ).
     """
     n_points = n_points or {}
     paths = []
@@ -31,6 +31,8 @@ def fake_runs(root, models="ABP", horizons=(8, 16), n_points=None, sec_per_epoch
                       "lookback": lookback, "seed": seed, "stations": [f"VMS{i}" for i in range(n_stations)],
                       "n_stations": n_stations, "data_dir": "data/vn_3h", "data_meta_commit": data_meta_commit,
                       "hparams": {}, "train": {"epochs": 2}, "device": "cuda"}
+            if stations_arg is not None:
+                config["stations_arg"] = stations_arg
             npts = n_points.get(m, 100)
             per_var = {c: {"mae_norm": 0.4, "mse_norm": 0.3, "n": npts,
                            "mae_phys": None if c in NO_PHYS else 1.5,
@@ -94,11 +96,51 @@ def test_non_standard_runs_ignored(tmp_path):
     fake_runs(tmp_path, models="A", horizons=(8,), mse=0.5)
     fake_runs(tmp_path, models="A", horizons=(8,), mse=0.1, lookback=48, timestamp="2026-11-02T10:00:00Z")
     fake_runs(tmp_path, models="A", horizons=(8,), mse=0.2, seed=7, timestamp="2026-11-02T10:00:00Z")
-    fake_runs(tmp_path, models="A", horizons=(8,), mse=0.3, n_stations=1, timestamp="2026-11-02T10:00:00Z")
+    fake_runs(tmp_path, models="A", horizons=(8,), mse=0.3, n_stations=10, stations_arg="10",
+              timestamp="2026-11-02T10:00:00Z")
     t = build_accuracy_table(tmp_path)
     assert len(t) == 1 and t.loc[0, "mse_norm"] == 0.5
     c = build_cost_table(tmp_path)
     assert len(c) == 1
+
+
+def test_only_subset_stations_runs_give_empty_tables_and_cli_error(tmp_path):
+    fake_runs(tmp_path, models="ABP", horizons=(8,), n_stations=10, stations_arg="10")
+    assert build_accuracy_table(tmp_path).empty and build_cost_table(tmp_path).empty
+    with pytest.raises(SystemExit) as e:
+        main(["--results-dir", str(tmp_path), "--out-dir", str(tmp_path / "out")])
+    assert "stations_arg" in str(e.value) and not (tmp_path / "out" / "accuracy.csv").exists()
+
+
+def test_legacy_record_without_stations_arg_ignored(tmp_path):
+    fake_runs(tmp_path, models="A", horizons=(8,), mse=0.9, stations_arg=None, timestamp="2026-11-05T10:00:00Z")
+    assert load_runs(tmp_path, "vn_accuracy").loc[0, "stations_arg"] is None
+    assert build_accuracy_table(tmp_path).empty
+    fake_runs(tmp_path, models="A", horizons=(8,), mse=0.4)  # bản chuẩn cũ hơn vẫn được chọn, không bị bản cũ-không-khóa đè
+    t = build_accuracy_table(tmp_path)
+    assert len(t) == 1 and t.loc[0, "mse_norm"] == 0.4
+
+
+def _edit_e4(paths, model, mutate):
+    p = next(q for q in paths if q.parent.name == "E4" and q.name.endswith(f"_{model}_8.json"))
+    rec = json.loads(p.read_text(encoding="utf-8"))
+    mutate(rec)
+    p.write_text(json.dumps(rec), encoding="utf-8")
+
+
+def test_cost_table_rejects_e4_n_points_mismatch(tmp_path):
+    paths = fake_runs(tmp_path, models="AP", horizons=(8,))
+    _edit_e4(paths, "P", lambda r: r["metrics"].update(n_points=99))
+    with pytest.raises(ValueError) as e:
+        build_cost_table(tmp_path)
+    assert "n_points" in str(e.value) and "P" in str(e.value) and "8" in str(e.value)
+
+
+def test_cost_table_rejects_e4_data_meta_commit_mismatch(tmp_path):
+    paths = fake_runs(tmp_path, models="A", horizons=(8,))
+    _edit_e4(paths, "A", lambda r: r["config"].update(data_meta_commit="other"))
+    with pytest.raises(ValueError, match="data_meta_commit"):
+        build_cost_table(tmp_path)
 
 
 def test_latest_timestamp_wins_and_result_file_points_to_it(tmp_path):

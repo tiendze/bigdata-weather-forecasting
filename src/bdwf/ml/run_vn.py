@@ -107,7 +107,7 @@ def main(argv: list[str] | None = None) -> Path:
     config = {"model": args.model, "network": net, "horizon": H, "lookback": L, "seed": train_cfg.seed,
               "stations": arr.stations, "n_stations": n_stations, "data_dir": str(data_dir),
               "data_meta_commit": meta["git_commit"], "hparams": hparams, "train": asdict(train_cfg),
-              "device": args.device}
+              "device": args.device, "stations_arg": args.stations}
     notes = f"checkpoint: {ckpt.as_posix()}"
     acc_path = write_result(
         "vn_accuracy", config,

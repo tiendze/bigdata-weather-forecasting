@@ -54,6 +54,7 @@ def test_run_vn_writes_results_and_checkpoint(long_export, tmp_path):
     cfg = acc["config"]
     assert cfg["model"] == "P" and cfg["horizon"] == HZ and cfg["lookback"] == LB and cfg["seed"] == 2021
     assert cfg["data_meta_commit"] == "tiny" and cfg["stations"] == ["VMS1", "VMS2"] and cfg["device"] == "cpu"
+    assert cfg["stations_arg"] == "all"
     assert cfg["hparams"]["e_layers"] == 3 and cfg["train"]["lr"] == 1e-4
     mt = acc["metrics"]
     assert {"mse_norm", "mae_norm", "n_points", "per_variable", "best_val_loss", "epochs_run"} <= set(mt)
@@ -88,6 +89,25 @@ def test_all_three_models_scored_on_same_points(long_export, tmp_path):
     assert [cfgs[m]["network"] for m in ("A", "B", "P")] == ["itransformer", "dlinear", "itransformer"]
 
 
+def test_vn_tables_round_trip_on_real_run_output(long_export, tmp_path, monkeypatch):
+    """Kết quả run_vn thật đi qua vn_tables không KeyError, bộ lọc chuẩn giữ đủ 3 dòng (Task 6)."""
+    from bdwf.experiments import vn_tables
+    for m in ("A", "B", "P"):
+        run(m, long_export, tmp_path)
+    run("B", long_export, tmp_path, "--stations", "1")  # lần chạy tập con: phải bị bỏ qua
+    results = tmp_path / "results"
+    runs = vn_tables.load_runs(results, "vn_accuracy")
+    assert len(runs) == 4 and set(runs["stations_arg"]) == {"all", "1"} and set(runs["lookback"]) == {LB}
+    assert len(vn_tables.load_runs(results, "E4")) == 4
+    # lookback của test là LB (8) chứ không phải 96: thay hằng LOOKBACK mà vn_tables đọc lúc gọi, đỡ phải huấn luyện 96
+    monkeypatch.setattr(vn_tables, "LOOKBACK", LB)
+    acc, cost = vn_tables.build_accuracy_table(results), vn_tables.build_cost_table(results)
+    assert list(acc["model"]) == list(cost["model"]) == ["A", "B", "P"] and set(acc["horizon"]) == {HZ}
+    assert acc["n_points"].nunique() == 1 and acc["mse_norm"].notna().all()
+    assert "temperature_mae_phys" in acc.columns and not any(c.startswith("wind_dir_") for c in acc.columns)
+    assert (cost["train_seconds_total"] > 0).all()
+
+
 def test_e4_network_windows_per_s_divides_by_stations_for_station_models(long_export, tmp_path):
     run("A", long_export, tmp_path)
     (e4_path,) = list((tmp_path / "results" / "E4").glob("*.json"))
@@ -97,7 +117,7 @@ def test_e4_network_windows_per_s_divides_by_stations_for_station_models(long_ex
 
 def test_stations_option_keeps_top_n(long_export, tmp_path):
     cfg = read(run("B", long_export, tmp_path, "--stations", "1"))["config"]
-    assert cfg["stations"] == ["VMS1"] and cfg["n_stations"] == 1
+    assert cfg["stations"] == ["VMS1"] and cfg["n_stations"] == 1 and cfg["stations_arg"] == "1"
 
 
 def test_same_seed_same_result(long_export, tmp_path):
@@ -117,6 +137,7 @@ def test_e4_fields_consistent_with_accuracy(long_export, tmp_path):
     assert m["n_train_samples"] == (120 - LB - HZ + 1) * 2  # B: (cửa sổ, trạm); train bắt đầu ở mốc 0 nên input không lùi về trước
     assert e4["config"]["seed"] == acc["config"]["seed"] == 2021
     assert e4["config"]["data_meta_commit"] == "tiny"
+    assert e4["config"]["stations_arg"] == acc["config"]["stations_arg"] == "all"
 
 
 def test_checkpoint_dir_only_standard_for_default_run(long_export, tmp_path):
