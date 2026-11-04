@@ -7,7 +7,8 @@ CLI huấn luyện + chấm điểm Baseline A / B / Proposed trên tập Việt
 
 A = iTransformer theo trạm, B = DLinear theo trạm (StationWindowDataset); P = iTransformer gộp trạm
 (WideWindowDataset). Cả ba chấm test bằng `score()` trên bố cục wide, cùng mask, cùng z-score.
-Ghi hai file kết quả: `vn_accuracy` (độ chính xác) và `E4` (chi phí).
+Ghi hai file kết quả: `vn_accuracy` (độ chính xác) và `E4` (chi phí), và export CPU
+(`model.ts`, `state_dict.pt`, `config.json`) vào `<out>/<role>_h<H>_l<L>/` (xem export.py).
 """
 from __future__ import annotations
 
@@ -23,6 +24,7 @@ from bdwf.common.splits import LOOKBACK
 from bdwf.common.results import write_result
 from bdwf.common.timing import Timer
 from bdwf.ml.evaluate import score, station_to_wide
+from bdwf.ml.export import export_checkpoint
 from bdwf.ml.models import build_model, load_config
 from bdwf.ml.train import TrainConfig, measure_inference, predict, set_seed, train
 from bdwf.ml.vn_data import (StationWindowDataset, WideWindowDataset, load_vn_arrays,
@@ -99,6 +101,13 @@ def main(argv: list[str] | None = None) -> Path:
     if args.model != "P":  # A/B: (N·S, H, K) -> wide (N, H, S·K)
         pred, y, m = (station_to_wide(a, n_stations) for a in (pred, y, m))
     sc = score(pred, y, m, arr.mean, arr.std, arr.columns)
+    # Export CPU (FR-ML-9) từ trọng số tốt nhất (train() đã nạp lại best_state vào model): một batch test thật làm ví dụ trace.
+    example = torch.stack([test_ds[i][0] for i in range(min(2, len(test_ds)))])
+    export_checkpoint(model, {
+        "model": net, "role": args.model, "n_channels": n_channels, "lookback": L, "horizon": H,
+        "hparams": hparams, "channels": arr.channels, "columns": arr.columns, "stations": arr.stations,
+        "mean": arr.mean.tolist(), "std": arr.std.tolist(), "data_meta_commit": meta["git_commit"],
+        "seed": train_cfg.seed}, run_dir, example)
     if args.save_preds:
         np.savez_compressed(run_dir / "test_preds.npz", pred=pred, target=y, mask=m)
 
