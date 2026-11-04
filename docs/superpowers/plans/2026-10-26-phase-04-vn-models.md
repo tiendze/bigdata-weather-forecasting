@@ -416,7 +416,7 @@ def build_cost_table(results_dir: Path) -> pd.DataFrame
 #   latency_ms_per_batch, samples_per_s, network_windows_per_s, device
 ```
 
-- [ ] **Step 1: Viết test thất bại**
+- [x] **Step 1: Viết test thất bại**
 
 ```python
 def test_accuracy_table_one_row_per_model_horizon(tmp_path):
@@ -433,10 +433,10 @@ def test_cost_table_train_seconds_total(tmp_path):
     assert build_cost_table(tmp_path).loc[0, "train_seconds_total"] == 22.0
 ```
 
-- [ ] **Step 2: Chạy test, xác nhận thất bại** — [Claude chạy]: `.venv/Scripts/python -m pytest tests/experiments/test_vn_tables.py -q` → FAIL.
-- [ ] **Step 3: Cài đặt `vn_tables.py`** + CLI ghi `results/vn/accuracy.csv`, `results/vn/cost.csv`.
-- [ ] **Step 4: Chạy test, xác nhận qua** — cùng lệnh → PASS.
-- [ ] **Step 5: Hỏi người dùng cách đưa code lên Kaggle** — (a) repo GitHub công khai → notebook `git clone` đúng commit; (b) repo riêng tư → nén `src/` + `config/` + `third_party/Time-Series-Library` thành Kaggle Dataset `bdwf-code` (người dùng chạy `kaggle datasets create/version`). Viết notebook theo lựa chọn: ghi env, chạy 12 lệnh `run_vn` (`--model A|B|P --horizon 8|16|40|56 --save-preds`), tee log, nén `checkpoints/` + `results/` + `logs/` để tải về.
+- [x] **Step 2: Chạy test, xác nhận thất bại** — [Claude chạy]: `.venv/Scripts/python -m pytest tests/experiments/test_vn_tables.py -q` → FAIL.
+- [x] **Step 3: Cài đặt `vn_tables.py`** + CLI ghi `results/vn/accuracy.csv`, `results/vn/cost.csv`.
+- [x] **Step 4: Chạy test, xác nhận qua** — cùng lệnh → PASS.
+- [x] **Step 5: Hỏi người dùng cách đưa code lên Kaggle** — (a) repo GitHub công khai → notebook `git clone` đúng commit; (b) repo riêng tư → nén `src/` + `config/` + `third_party/Time-Series-Library` thành Kaggle Dataset `bdwf-code` (người dùng chạy `kaggle datasets create/version`). Viết notebook theo lựa chọn: ghi env, chạy 12 lệnh `run_vn` (`--model A|B|P --horizon 8|16|40|56 --save-preds`), tee log, nén `checkpoints/` + `results/` + `logs/` để tải về.
 - [ ] **Step 6: Huấn luyện** — [Người dùng chạy]:
 
 ### Lệnh cần bạn chạy: huấn luyện 12 cấu hình trên tập VN
