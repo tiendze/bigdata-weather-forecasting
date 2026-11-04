@@ -363,7 +363,7 @@ def load_torchscript_cpu(path: str | Path) -> torch.jit.ScriptModule
 
 Thư mục checkpoint: `checkpoints/<role>_h<H>_l<L>/` (local, gitignore) → Phase 5 đưa lên `hdfs:///models/<role>_h<H>_l<L>/`.
 
-- [ ] **Step 1: Viết test thất bại**
+- [x] **Step 1: Viết test thất bại**
 
 ```python
 def test_traced_equals_eager(tmp_path):
@@ -387,10 +387,10 @@ def test_loads_without_thuml_on_path(tmp_path):
     assert out.stdout.strip() == "(2, 8, 8)"
 ```
 
-- [ ] **Step 2: Chạy test, xác nhận thất bại** — [Claude chạy]: `.venv/Scripts/python -m pytest tests/ml/test_export.py -q` → FAIL.
-- [ ] **Step 3: Cài đặt `export.py`.** Nếu `torch.jit.trace` cố định kích thước batch (test batch khác thất bại), đổi sang `torch.export` + `torch.export.save`, sửa `load_torchscript_cpu` tương ứng, và ghi lý do vào docstring.
-- [ ] **Step 4: Chạy test, xác nhận qua** — cùng lệnh → PASS.
-- [ ] **Step 5: Commit (local)** — `src/bdwf/ml/export.py src/bdwf/ml/run_vn.py tests/ml/test_export.py` · `feat(ml): CPU TorchScript checkpoint export`.
+- [x] **Step 2: Chạy test, xác nhận thất bại** — [Claude chạy]: `.venv/Scripts/python -m pytest tests/ml/test_export.py -q` → FAIL.
+- [x] **Step 3: Cài đặt `export.py`.** Nếu `torch.jit.trace` cố định kích thước batch (test batch khác thất bại), đổi sang `torch.export` + `torch.export.save`, sửa `load_torchscript_cpu` tương ứng, và ghi lý do vào docstring.
+- [x] **Step 4: Chạy test, xác nhận qua** — cùng lệnh → PASS.
+- [x] **Step 5: Commit (local)** — `src/bdwf/ml/export.py src/bdwf/ml/run_vn.py tests/ml/test_export.py` · `feat(ml): CPU TorchScript checkpoint export`.
 
 ---
 
