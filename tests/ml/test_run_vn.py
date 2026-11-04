@@ -128,3 +128,16 @@ def test_checkpoint_dir_only_standard_for_default_run(long_export, tmp_path):
     names = sorted(p.name for p in ck.iterdir())
     assert names == sorted([f"B_h{HZ}_l{LB}", f"B_h{HZ}_l{LB}_s1", f"B_h{HZ}_l{LB}_seed7",
                             f"B_h{HZ}_l{LB}_s1_seed7"])
+
+
+def test_results_and_preds_written_before_export_failure(long_export, tmp_path, monkeypatch):
+    """Export lỗi không được làm mất kết quả của lần huấn luyện đắt tiền (Controller Ruling 5)."""
+    def boom(*a, **k):
+        raise RuntimeError("export hỏng")
+    monkeypatch.setattr("bdwf.ml.run_vn.export_checkpoint", boom)
+    with pytest.raises(RuntimeError, match="export hỏng"):
+        run("P", long_export, tmp_path, "--save-preds")
+    assert len(list((tmp_path / "results" / "vn_accuracy").glob("*.json"))) == 1
+    assert len(list((tmp_path / "results" / "E4").glob("*.json"))) == 1
+    run_dir = tmp_path / "ckpt" / f"P_h{HZ}_l{LB}"
+    assert (run_dir / "test_preds.npz").exists() and (run_dir / "best_state.pt").exists()

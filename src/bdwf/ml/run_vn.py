@@ -101,13 +101,6 @@ def main(argv: list[str] | None = None) -> Path:
     if args.model != "P":  # A/B: (N·S, H, K) -> wide (N, H, S·K)
         pred, y, m = (station_to_wide(a, n_stations) for a in (pred, y, m))
     sc = score(pred, y, m, arr.mean, arr.std, arr.columns)
-    # Export CPU (FR-ML-9) từ trọng số tốt nhất (train() đã nạp lại best_state vào model): một batch test thật làm ví dụ trace.
-    example = torch.stack([test_ds[i][0] for i in range(min(2, len(test_ds)))])
-    export_checkpoint(model, {
-        "model": net, "role": args.model, "n_channels": n_channels, "lookback": L, "horizon": H,
-        "hparams": hparams, "channels": arr.channels, "columns": arr.columns, "stations": arr.stations,
-        "mean": arr.mean.tolist(), "std": arr.std.tolist(), "data_meta_commit": meta["git_commit"],
-        "seed": train_cfg.seed}, run_dir, example)
     if args.save_preds:
         np.savez_compressed(run_dir / "test_preds.npz", pred=pred, target=y, mask=m)
 
@@ -133,6 +126,14 @@ def main(argv: list[str] | None = None) -> Path:
          "network_windows_per_s": inf["samples_per_s"] / (n_stations if args.model != "P" else 1),
          "device": inf["device"], "batch_size": inf["batch_size"]},
         out_dir=args.results_dir, notes=notes)
+    # Export CPU (FR-ML-9) chạy SAU khi đã ghi kết quả, để export lỗi không làm mất lần huấn luyện.
+    # Từ trọng số tốt nhất (train() đã nạp lại best_state vào model): một batch test thật làm ví dụ trace.
+    example = torch.stack([test_ds[i][0] for i in range(min(2, len(test_ds)))])
+    export_checkpoint(model, {
+        "model": net, "role": args.model, "n_channels": n_channels, "lookback": L, "horizon": H,
+        "hparams": hparams, "channels": arr.channels, "columns": arr.columns, "stations": arr.stations,
+        "mean": arr.mean.tolist(), "std": arr.std.tolist(), "data_meta_commit": meta["git_commit"],
+        "seed": train_cfg.seed}, run_dir, example)
     return acc_path
 
 
