@@ -1,0 +1,103 @@
+{
+  "experiment": "E4",
+  "timestamp_utc": "2026-11-04T08:27:20Z",
+  "git_commit": "ea8e1cc768c4b2d07780402a7e7761637cbf3fd8",
+  "git_dirty": false,
+  "config": {
+    "model": "P",
+    "network": "itransformer",
+    "horizon": 40,
+    "lookback": 96,
+    "seed": 2021,
+    "stations": [
+      "VMI0000VVNB",
+      "VMI0000VVNT",
+      "VMI0000VVPB",
+      "VMI0000VVQN",
+      "VMI0000VVTS",
+      "VMM00048803",
+      "VMM00048806",
+      "VMM00048808",
+      "VMM00048823",
+      "VMM00048825",
+      "VMM00048826",
+      "VMM00048830",
+      "VMM00048838",
+      "VMM00048839",
+      "VMM00048840",
+      "VMM00048848",
+      "VMM00048887",
+      "VMM00048914",
+      "VMM00048918",
+      "VMU00vinh-1",
+      "VMUg_ngai-1",
+      "VMW00041003"
+    ],
+    "n_stations": 22,
+    "data_dir": "/kaggle/input/datasets/tiendze/bdwh-data-vn3h/vn_3h",
+    "data_meta_commit": "112990b2fdfe61990f7730aa71db7404d30a58be",
+    "hparams": {
+      "e_layers": 3,
+      "d_model": 512,
+      "d_ff": 512,
+      "factor": 3,
+      "d_layers": 1,
+      "label_len": 48,
+      "n_heads": 8,
+      "dropout": 0.1,
+      "activation": "gelu",
+      "embed": "timeF",
+      "freq": "h"
+    },
+    "train": {
+      "epochs": 10,
+      "lr": 0.0001,
+      "batch_size": 32,
+      "patience": 3,
+      "seed": 2021,
+      "device": "cuda",
+      "num_workers": 2
+    },
+    "device": "cuda",
+    "stations_arg": "all"
+  },
+  "env": {
+    "hostname": "821d38229ba1",
+    "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+    "cpu": "x86_64",
+    "cpu_count": 4,
+    "ram_gb": 31.35,
+    "python": "3.13.16",
+    "packages": {
+      "torch": "2.11.0+cu130",
+      "pyspark": "4.0.4",
+      "pandas": "2.3.3",
+      "numpy": "2.1.3",
+      "pyarrow": "23.0.1"
+    },
+    "gpu": "Tesla T4"
+  },
+  "metrics": {
+    "n_params": 4805160,
+    "sec_per_epoch": [
+      98.3594078820006,
+      97.1521565539988,
+      96.97304287999941,
+      97.30811977600024,
+      97.33222550699975
+    ],
+    "epochs_run": 5,
+    "train_seconds_total": 487.1249525989988,
+    "wall_seconds_total": 516.9842679989997,
+    "n_points": 39603200,
+    "n_train_samples": 34929,
+    "peak_gpu_mem_mb": 727.2001953125,
+    "latency_ms_per_batch": 28.446232079986657,
+    "samples_per_s": 1124.9293020608377,
+    "network_windows_per_s": 1124.9293020608377,
+    "device": "cuda",
+    "batch_size": 32
+  },
+  "run_index": null,
+  "notes": "checkpoint: /kaggle/working/checkpoints/P_h40_l96/best_state.pt"
+}

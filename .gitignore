@@ -243,3 +243,7 @@ __marimo__/
 
 # Báo cáo từng phase: chỉ lưu trên máy, không push (CLAUDE.md §6)
 /docs/phase-reports/
+
+# Tải về từ Kaggle (Phase 4): đã chuyển vào results/, logs/, checkpoints/
+/vn_outputs/
+/vn_outputs.zip

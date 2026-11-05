@@ -437,7 +437,7 @@ def test_cost_table_train_seconds_total(tmp_path):
 - [x] **Step 3: Cài đặt `vn_tables.py`** + CLI ghi `results/vn/accuracy.csv`, `results/vn/cost.csv`.
 - [x] **Step 4: Chạy test, xác nhận qua** — cùng lệnh → PASS.
 - [x] **Step 5: Hỏi người dùng cách đưa code lên Kaggle** — (a) repo GitHub công khai → notebook `git clone` đúng commit; (b) repo riêng tư → nén `src/` + `config/` + `third_party/Time-Series-Library` thành Kaggle Dataset `bdwf-code` (người dùng chạy `kaggle datasets create/version`). Viết notebook theo lựa chọn: ghi env, chạy 12 lệnh `run_vn` (`--model A|B|P --horizon 8|16|40|56 --save-preds`), tee log, nén `checkpoints/` + `results/` + `logs/` để tải về.
-- [ ] **Step 6: Huấn luyện** — [Người dùng chạy]:
+- [x] **Step 6: Huấn luyện** — [Người dùng chạy]:
 
 ### Lệnh cần bạn chạy: huấn luyện 12 cấu hình trên tập VN
 
@@ -448,9 +448,9 @@ def test_cost_table_train_seconds_total(tmp_path):
 **Kiểm tra kết quả:** 12 file trong `results/vn_accuracy/`, 12 trong `results/E4/`, 12 thư mục trong `checkpoints/`.
 **Gửi lại cho Claude:** giải nén vào repo (`results/`, `logs/vn/`, `checkpoints/`), báo đường dẫn.
 
-- [ ] **Step 7: Sinh bảng** — [Claude chạy]: `.venv/Scripts/python -m bdwf.experiments.vn_tables` → `accuracy.csv` (12 dòng), `cost.csv` (12 dòng); không có `ValueError` công bằng.
-- [ ] **Step 8: Đưa checkpoint lên HDFS** — [Người dùng chạy]: `docker exec bdwf-tools hdfs dfs -put -f /workspace/checkpoints/* /models/` (Phase 5 đặt nhân bản 2 cho `/models`).
-- [ ] **Step 9: Commit (local)** — `notebooks/kaggle_vn_train.ipynb src/bdwf/experiments/vn_tables.py tests/experiments/test_vn_tables.py results/vn_accuracy results/E4 results/vn` · `exp(vn): train A/B/Proposed and record accuracy + E4`.
+- [x] **Step 7: Sinh bảng** — [Claude chạy]: `.venv/Scripts/python -m bdwf.experiments.vn_tables` → `accuracy.csv` (12 dòng), `cost.csv` (12 dòng); không có `ValueError` công bằng.
+- [x] **Step 8: Đưa checkpoint lên HDFS** — [Người dùng chạy]: `docker exec bdwf-tools hdfs dfs -put -f /workspace/checkpoints/* /models/` (Phase 5 đặt nhân bản 2 cho `/models`).
+- [x] **Step 9: Commit (local)** — `notebooks/kaggle_vn_train.ipynb src/bdwf/experiments/vn_tables.py tests/experiments/test_vn_tables.py results/vn_accuracy results/E4 results/vn` · `exp(vn): train A/B/Proposed and record accuracy + E4`.
 
 ---
 
