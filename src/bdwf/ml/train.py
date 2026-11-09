@@ -106,8 +106,10 @@ def train(model: nn.Module, train_ds: Dataset, val_ds: Dataset, cfg: TrainConfig
       `train_loss` là trung bình các `masked_mse` theo batch của epoch (đúng đại lượng đang tối ưu, khác `val_loss`
       là MSE có mask trên cả tập); `lr` là lr đã dùng trong epoch đó. Khi early stopping dừng thì in thêm một dòng.
       Cùng số liệu nằm trong `TrainResult.history`; `best_epoch` là epoch của `best_state`.
-    - Loss huấn luyện cộng dồn trên thiết bị (không `.item()` trong vòng batch, tránh đồng bộ GPU làm lệch
-      `sec_per_epoch`); chỉ đọc ra sau `_sync` và sau khi đã ghi thời gian epoch.
+    - Loss huấn luyện cộng dồn trên thiết bị (`loss_sum += loss.detach()`, bất đồng bộ phía thiết bị); vòng batch
+      không thêm đồng bộ host nào (không `.item()` mỗi bước) nên `sec_per_epoch` không bị lệch bởi sync mỗi bước.
+      `.item()` chỉ gọi một lần sau `_sync` và sau khi đã ghi thời gian epoch.
+    - Mọi dòng in ra chỉ gồm ASCII (stdout Windows pipe/tee dùng cp1252, ký tự tiếng Việt làm `print` lỗi).
     """
     if len(train_ds) == 0 or len(val_ds) == 0:
         raise ValueError(f"tập train ({len(train_ds)}) hoặc val ({len(val_ds)}) rỗng")
@@ -157,7 +159,7 @@ def train(model: nn.Module, train_ds: Dataset, val_ds: Dataset, cfg: TrainConfig
         print(f"epoch {epoch}/{cfg.epochs} train_loss={train_loss:.6f} val_loss={val:.6f} lr={lr_used:.3e} "
               f"sec_train={sec_per_epoch[-1]:.1f} best_val={best_val:.6f}{' *' if is_best else ''}", flush=True)
         if stopper.step(val):
-            print(f"early stopping tại epoch {epoch} (patience {cfg.patience}); epoch tốt nhất: {best_epoch}",
+            print(f"early stopping tai epoch {epoch} (patience {cfg.patience}); best epoch: {best_epoch}",
                   flush=True)
             break
         for g in optim.param_groups:

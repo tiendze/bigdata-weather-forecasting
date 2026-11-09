@@ -206,7 +206,7 @@ def test_train_prints_early_stopping_line(toy, capsys, monkeypatch):
     r = train(model, train_ds, val_ds, cfg(epochs=4, patience=2))
     out = capsys.readouterr().out
     assert r.epochs_run == 3 and r.best_epoch == 1 and len(r.history) == 3
-    assert "early stopping tại epoch 3 (patience 2); epoch tốt nhất: 1" in out
+    assert "early stopping tai epoch 3 (patience 2); best epoch: 1" in out
     lines = _epoch_lines(out)
     assert len(lines) == 3 and lines[0].endswith(" *") and not lines[1].endswith(" *")
     assert out.index(lines[-1]) < out.index("early stopping")
@@ -217,3 +217,21 @@ def test_train_no_early_stopping_line_when_not_triggered(toy, capsys):
     model = build_model("dlinear", C, L, H, HP["dlinear"])
     train(model, train_ds, val_ds, cfg(epochs=2, patience=10))
     assert "early stopping" not in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("stop", [False, True])
+def test_train_printed_output_is_ascii_only(toy, capsys, monkeypatch, stop):
+    """stdout Windows pipe/tee là cp1252: ký tự không ASCII trong print làm train() lỗi sau khi đã huấn luyện xong."""
+    import bdwf.ml.train as T
+
+    train_ds, val_ds = toy
+    if stop:
+        seq = iter([0.5, 0.6, 0.7, 0.8])
+        monkeypatch.setattr(T, "eval_loss", lambda *a, **k: next(seq))
+    model = build_model("dlinear", C, L, H, HP["dlinear"])
+    train(model, train_ds, val_ds, cfg(epochs=4, patience=2 if stop else 10))
+    out = capsys.readouterr().out
+    assert out.strip()
+    assert ("early stopping" in out) is stop
+    for line in out.splitlines():
+        line.encode("ascii")  # UnicodeEncodeError nếu có ký tự không ASCII

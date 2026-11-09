@@ -54,4 +54,5 @@ train:
     trung bình của trung bình từng batch như TSLib.
     Log từng epoch: train() in một dòng `epoch e/E train_loss=… val_loss=… lr=… sec_train=… best_val=… [*]` (flush) và
     ghi cùng số liệu vào vn_accuracy.metrics.epoch_history + best_epoch. train_loss = trung bình các masked_mse theo
-    batch của epoch (khác val_loss ở trên); lr = lr đã dùng trong epoch đó.
+    batch của epoch (khác val_loss ở trên); lr = lr đã dùng trong epoch đó. Dòng log chỉ ASCII (stdout cp1252 trên
+    Windows). Vòng batch không thêm đồng bộ host (chỉ cộng dồn loss trên thiết bị), nên sec_per_epoch không bị lệch.
