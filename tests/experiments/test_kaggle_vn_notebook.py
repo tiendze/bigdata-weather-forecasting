@@ -36,3 +36,4 @@ def test_required_content(nb):
                    "vn_outputs.zip", "collect_env", "cuda.is_available"):
         assert needle in text, needle
     assert "(8, 16, 40, 56)" not in text  # horizon lấy từ HORIZONS_VN, không ghi cứng
+    assert "400 MB" not in text  # từng ghi sai kích thước test_preds.npz (đo thật ~64 MB mỗi cấu hình h16)

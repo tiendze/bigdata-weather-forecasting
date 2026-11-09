@@ -1,0 +1,351 @@
+{
+  "experiment": "vn_ckpt_check",
+  "timestamp_utc": "2026-11-09T09:02:06Z",
+  "git_commit": "7247d4e680157d41c2c9f26fcccefa5eb1222e80",
+  "git_dirty": true,
+  "config": {
+    "checkpoints_dir": "checkpoints",
+    "data_dir": "data/vn_3h",
+    "n_windows": 3,
+    "device": "cpu",
+    "tolerance_abs": 0.0001,
+    "norm_atol": 1e-06,
+    "required_config_keys": [
+      "model",
+      "role",
+      "n_channels",
+      "lookback",
+      "horizon",
+      "channels",
+      "data_meta_commit",
+      "code_commit",
+      "mean",
+      "std",
+      "columns"
+    ],
+    "split": "test"
+  },
+  "env": {
+    "hostname": "LAPTOP-BOTTB07G",
+    "os": "Windows-11-10.0.26200-SP0",
+    "cpu": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+    "cpu_count": 16,
+    "ram_gb": 15.63,
+    "python": "3.12.10",
+    "packages": {
+      "torch": "2.15.0+cpu",
+      "pandas": "3.1.0",
+      "numpy": "2.5.4",
+      "pyarrow": "26.0.0"
+    },
+    "gpu": null
+  },
+  "metrics": {
+    "n_checked": 23,
+    "n_ok": 23,
+    "all_ok": true,
+    "checkpoints": [
+      {
+        "name": "A_h16_l192",
+        "role": "A",
+        "status": "ok",
+        "reason": null,
+        "out_shape": [
+          3,
+          16,
+          8
+        ],
+        "max_abs_diff_vs_gpu": null,
+        "n_windows": 3
+      },
+      {
+        "name": "A_h16_l336",
+        "role": "A",
+        "status": "ok",
+        "reason": null,
+        "out_shape": [
+          3,
+          16,
+          8
+        ],
+        "max_abs_diff_vs_gpu": null,
+        "n_windows": 3
+      },
+      {
+        "name": "A_h16_l48",
+        "role": "A",
+        "status": "ok",
+        "reason": null,
+        "out_shape": [
+          3,
+          16,
+          8
+        ],
+        "max_abs_diff_vs_gpu": null,
+        "n_windows": 3
+      },
+      {
+        "name": "A_h16_l96",
+        "role": "A",
+        "status": "ok",
+        "reason": null,
+        "out_shape": [
+          3,
+          16,
+          8
+        ],
+        "max_abs_diff_vs_gpu": 1.6689300537109375e-06,
+        "n_windows": 3
+      },
+      {
+        "name": "A_h40_l96",
+        "role": "A",
+        "status": "ok",
+        "reason": null,
+        "out_shape": [
+          3,
+          40,
+          8
+        ],
+        "max_abs_diff_vs_gpu": 1.1920928955078125e-06,
+        "n_windows": 3
+      },
+      {
+        "name": "A_h56_l96",
+        "role": "A",
+        "status": "ok",
+        "reason": null,
+        "out_shape": [
+          3,
+          56,
+          8
+        ],
+        "max_abs_diff_vs_gpu": 1.1920928955078125e-06,
+        "n_windows": 3
+      },
+      {
+        "name": "A_h8_l96",
+        "role": "A",
+        "status": "ok",
+        "reason": null,
+        "out_shape": [
+          3,
+          8,
+          8
+        ],
+        "max_abs_diff_vs_gpu": 1.6689300537109375e-06,
+        "n_windows": 3
+      },
+      {
+        "name": "B_h16_l192",
+        "role": "B",
+        "status": "ok",
+        "reason": null,
+        "out_shape": [
+          3,
+          16,
+          8
+        ],
+        "max_abs_diff_vs_gpu": null,
+        "n_windows": 3
+      },
+      {
+        "name": "B_h16_l336",
+        "role": "B",
+        "status": "ok",
+        "reason": null,
+        "out_shape": [
+          3,
+          16,
+          8
+        ],
+        "max_abs_diff_vs_gpu": null,
+        "n_windows": 3
+      },
+      {
+        "name": "B_h16_l48",
+        "role": "B",
+        "status": "ok",
+        "reason": null,
+        "out_shape": [
+          3,
+          16,
+          8
+        ],
+        "max_abs_diff_vs_gpu": null,
+        "n_windows": 3
+      },
+      {
+        "name": "B_h16_l96",
+        "role": "B",
+        "status": "ok",
+        "reason": null,
+        "out_shape": [
+          3,
+          16,
+          8
+        ],
+        "max_abs_diff_vs_gpu": 7.152557373046875e-07,
+        "n_windows": 3
+      },
+      {
+        "name": "B_h40_l96",
+        "role": "B",
+        "status": "ok",
+        "reason": null,
+        "out_shape": [
+          3,
+          40,
+          8
+        ],
+        "max_abs_diff_vs_gpu": 9.5367431640625e-07,
+        "n_windows": 3
+      },
+      {
+        "name": "B_h56_l96",
+        "role": "B",
+        "status": "ok",
+        "reason": null,
+        "out_shape": [
+          3,
+          56,
+          8
+        ],
+        "max_abs_diff_vs_gpu": 8.344650268554688e-07,
+        "n_windows": 3
+      },
+      {
+        "name": "B_h8_l96",
+        "role": "B",
+        "status": "ok",
+        "reason": null,
+        "out_shape": [
+          3,
+          8,
+          8
+        ],
+        "max_abs_diff_vs_gpu": 3.5762786865234375e-07,
+        "n_windows": 3
+      },
+      {
+        "name": "P_h16_l192",
+        "role": "P",
+        "status": "ok",
+        "reason": null,
+        "out_shape": [
+          3,
+          16,
+          176
+        ],
+        "max_abs_diff_vs_gpu": null,
+        "n_windows": 3
+      },
+      {
+        "name": "P_h16_l336",
+        "role": "P",
+        "status": "ok",
+        "reason": null,
+        "out_shape": [
+          3,
+          16,
+          176
+        ],
+        "max_abs_diff_vs_gpu": null,
+        "n_windows": 3
+      },
+      {
+        "name": "P_h16_l48",
+        "role": "P",
+        "status": "ok",
+        "reason": null,
+        "out_shape": [
+          3,
+          16,
+          176
+        ],
+        "max_abs_diff_vs_gpu": null,
+        "n_windows": 3
+      },
+      {
+        "name": "P_h16_l96",
+        "role": "P",
+        "status": "ok",
+        "reason": null,
+        "out_shape": [
+          3,
+          16,
+          176
+        ],
+        "max_abs_diff_vs_gpu": 2.0265579223632812e-06,
+        "n_windows": 3
+      },
+      {
+        "name": "P_h16_l96_s10",
+        "role": "P",
+        "status": "ok",
+        "reason": null,
+        "out_shape": [
+          3,
+          16,
+          80
+        ],
+        "max_abs_diff_vs_gpu": null,
+        "n_windows": 3
+      },
+      {
+        "name": "P_h16_l96_s20",
+        "role": "P",
+        "status": "ok",
+        "reason": null,
+        "out_shape": [
+          3,
+          16,
+          160
+        ],
+        "max_abs_diff_vs_gpu": null,
+        "n_windows": 3
+      },
+      {
+        "name": "P_h40_l96",
+        "role": "P",
+        "status": "ok",
+        "reason": null,
+        "out_shape": [
+          3,
+          40,
+          176
+        ],
+        "max_abs_diff_vs_gpu": 1.0728836059570312e-06,
+        "n_windows": 3
+      },
+      {
+        "name": "P_h56_l96",
+        "role": "P",
+        "status": "ok",
+        "reason": null,
+        "out_shape": [
+          3,
+          56,
+          176
+        ],
+        "max_abs_diff_vs_gpu": 1.3113021850585938e-06,
+        "n_windows": 3
+      },
+      {
+        "name": "P_h8_l96",
+        "role": "P",
+        "status": "ok",
+        "reason": null,
+        "out_shape": [
+          3,
+          8,
+          176
+        ],
+        "max_abs_diff_vs_gpu": 1.6689300537109375e-06,
+        "n_windows": 3
+      }
+    ]
+  },
+  "run_index": null,
+  "notes": "Nạp model.ts trên CPU, forward cửa sổ test thật; so với pred GPU trong test_preds.npz khi có (dung sai tuyệt đối 0.0001 trên đầu ra z-score). max_abs_diff_vs_gpu = null khi không có npz."
+}

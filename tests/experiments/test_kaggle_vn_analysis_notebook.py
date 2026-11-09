@@ -46,6 +46,14 @@ def test_no_save_preds_flag_in_code(nb):
     assert "không** truyền `--save-preds`" in "".join(nb["cells"][0]["source"])
 
 
+def test_no_unmeasured_size_claim_in_either_kaggle_notebook(nb):
+    """Số "400 MB" từng ghi sai (đo thật: test_preds.npz của cấu hình h16 chỉ ~64 MB); không được quay lại."""
+    other = json.loads((NB_PATH.parent / "kaggle_vn_train.ipynb").read_text(encoding="utf-8"))
+    for notebook in (nb, other):
+        assert "400 MB" not in "\n".join("".join(c["source"]) for c in notebook["cells"])
+    assert "63,7 đến 63,8 MB" in "".join(nb["cells"][0]["source"])
+
+
 def test_configs_are_the_11_analysis_runs(nb):
     """Chạy ô cấu hình (chỉ phần thuần Python) và đối chiếu 11 cấu hình + tên thư mục checkpoint theo run_vn."""
     cell = next(s for s in _code(nb) if "CONFIGS =" in s)

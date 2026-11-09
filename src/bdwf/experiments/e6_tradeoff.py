@@ -5,7 +5,7 @@ E6: đánh đổi giữa độ chính xác và chi phí của Baseline A / B / P
 Đầu vào: results/vn/accuracy.csv và results/vn/cost.csv (do bdwf.experiments.vn_tables dựng, cấu hình chuẩn, 1 seed).
 Đầu ra:
     results/vn/e6_tradeoff.csv                   một dòng một (model, horizon): mse_norm, train_seconds_total,
-                                                 network_windows_per_s, n_params
+                                                 network_windows_per_s, n_params, epochs_run, sec_per_epoch_mean
     results/figures/e6_mse_vs_train_time.png     MSE chuẩn hóa theo tổng thời gian huấn luyện (trục x log)
     results/figures/e6_mse_vs_throughput.png     MSE chuẩn hóa theo throughput suy luận (trục x log)
 Mỗi điểm là MỘT lần chạy (một seed mỗi cấu hình): hình mô tả, không có khoảng tin cậy.
@@ -20,8 +20,14 @@ from pathlib import Path
 
 import pandas as pd
 
-TRADEOFF_COLS = ["model", "horizon", "mse_norm", "train_seconds_total", "network_windows_per_s", "n_params"]
-_COST_USED = ["model", "horizon", "train_seconds_total", "network_windows_per_s", "n_params"]
+TRADEOFF_COLS = ["model", "horizon", "mse_norm", "train_seconds_total", "network_windows_per_s", "n_params",
+                 "epochs_run", "sec_per_epoch_mean"]
+_COST_USED = ["model", "horizon", "train_seconds_total", "network_windows_per_s", "n_params", "epochs_run",
+              "sec_per_epoch_mean"]
+# Chú thích dưới hình: batch 32 khác nghĩa giữa A/B (mẫu theo trạm) và Proposed (cửa sổ đủ cột); tổng thời gian train
+# phụ thuộc số epoch chạy trước early stopping nên so sánh cần đọc kèm cột epochs_run.
+FOOTNOTE = ("Batch 32: với A/B là mẫu theo trạm, với Proposed là cửa sổ đủ cột; throughput mạng = cửa sổ-mạng/s.\n"
+            "Thời gian train tổng phụ thuộc số epoch chạy trước early stopping (xem cột epochs_run).")
 # Ba slot đầu của bảng màu categorical (xanh dương, cam, xanh ngọc); thêm marker khác hình để không phụ thuộc màu.
 STYLE = {"A": ("#2a78d6", "o", "A: iTransformer theo trạm"),
          "B": ("#eb6834", "s", "B: DLinear theo trạm"),
@@ -33,7 +39,8 @@ DPI = 150
 def build_tradeoff(accuracy: pd.DataFrame, cost: pd.DataFrame) -> pd.DataFrame:
     """Nối `accuracy` và `cost` theo (model, horizon): giữ mọi dòng của `accuracy`.
 
-    Cột: model, horizon, mse_norm, train_seconds_total, network_windows_per_s, n_params. ValueError nếu một dòng
+    Cột: model, horizon, mse_norm, train_seconds_total, network_windows_per_s, n_params, epochs_run,
+    sec_per_epoch_mean. ValueError nếu một dòng
     của `accuracy` không có dòng chi phí tương ứng (không điền ngầm), hoặc `cost` có hai dòng cùng (model, horizon).
     """
     c = cost[_COST_USED]
@@ -85,7 +92,8 @@ def _scatter(df: pd.DataFrame, x: str, xlabel: str, title: str, png: Path) -> Pa
         ax.spines[side].set_visible(False)
     ax.legend(frameon=False, fontsize=8, loc="best", title="Nhãn h = horizon (số mốc 3 giờ)", title_fontsize=8)
     png.parent.mkdir(parents=True, exist_ok=True)
-    fig.tight_layout()
+    fig.tight_layout(rect=(0, 0.07, 1, 1))                  # chừa dải dưới cho chú thích
+    fig.text(0.01, 0.01, FOOTNOTE, fontsize=7, color=INK_MUTED, ha="left", va="bottom")
     fig.savefig(png, dpi=DPI)
     plt.close(fig)
     return png

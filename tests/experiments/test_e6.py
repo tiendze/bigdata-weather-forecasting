@@ -28,11 +28,12 @@ def test_tradeoff_join():
     t = build_tradeoff(a, c)
     assert len(t) == len(a) == 6
     assert list(t.columns) == ["model", "horizon", "mse_norm", "train_seconds_total", "network_windows_per_s",
-                               "n_params"]
+                               "n_params", "epochs_run", "sec_per_epoch_mean"]
     assert t["train_seconds_total"].notna().all() and not t.isna().any().any()
     # giá trị đúng cặp (model, horizon), không lệch dòng
     r = t[(t["model"] == "B") & (t["horizon"] == 16)].iloc[0]
     assert r["train_seconds_total"] == 30.0 * 2 + 16 and r["n_params"] == 2000
+    assert r["epochs_run"] == 3 and r["sec_per_epoch_mean"] == 10.0
 
 
 def test_tradeoff_unmatched_accuracy_row_raises():
