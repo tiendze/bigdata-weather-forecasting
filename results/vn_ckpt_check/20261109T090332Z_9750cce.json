@@ -1,8 +1,8 @@
 {
   "experiment": "vn_ckpt_check",
-  "timestamp_utc": "2026-11-09T09:02:06Z",
-  "git_commit": "7247d4e680157d41c2c9f26fcccefa5eb1222e80",
-  "git_dirty": true,
+  "timestamp_utc": "2026-11-09T09:03:32Z",
+  "git_commit": "9750cce2a9ecf5f0262620325fe03596396b69f6",
+  "git_dirty": false,
   "config": {
     "checkpoints_dir": "checkpoints",
     "data_dir": "data/vn_3h",
