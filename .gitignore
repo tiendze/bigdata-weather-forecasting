@@ -151,6 +151,8 @@ activemq-data/
 
 # Environments
 .env
+# Cấu hình từng node của cụm (Phase 5): chứa hostname Tailscale thật; chỉ commit .env.node?.example
+infra/compose/.env.node?
 .envrc
 .venv
 env/
