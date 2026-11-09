@@ -162,3 +162,21 @@ def test_results_and_preds_written_before_export_failure(long_export, tmp_path, 
     assert len(list((tmp_path / "results" / "E4").glob("*.json"))) == 1
     run_dir = tmp_path / "ckpt" / f"P_h{HZ}_l{LB}"
     assert (run_dir / "test_preds.npz").exists() and (run_dir / "best_state.pt").exists()
+
+
+def test_vn_accuracy_records_epoch_history_and_best_epoch(long_export, tmp_path, capsys):
+    """Log từng epoch in ra stdout và nằm trong metrics (không phải config) của vn_accuracy."""
+    path = run("B", long_export, tmp_path, "--epochs", "3")
+    acc = read(path)
+    mt = acc["metrics"]
+    hist = mt["epoch_history"]
+    assert mt["epochs_run"] == len(hist) and 1 <= len(hist) <= 3
+    assert all(set(h) == {"epoch", "train_loss", "val_loss", "lr", "sec_train"} for h in hist)
+    assert [h["epoch"] for h in hist] == list(range(1, len(hist) + 1))
+    assert all(np.isfinite(h["train_loss"]) and np.isfinite(h["val_loss"]) for h in hist)
+    vals = [h["val_loss"] for h in hist]
+    assert mt["best_val_loss"] == min(vals) and mt["best_epoch"] == max(
+        i + 1 for i, v in enumerate(vals) if v == min(vals))
+    assert "epoch_history" not in acc["config"] and "best_epoch" not in acc["config"]
+    lines = [ln for ln in capsys.readouterr().out.splitlines() if ln.startswith("epoch ")]
+    assert len(lines) == len(hist) and lines[0].startswith("epoch 1/3 ")

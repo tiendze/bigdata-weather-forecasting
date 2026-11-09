@@ -52,3 +52,6 @@ train:
     không gồm validation; E4.train_seconds_total = tổng sec_per_epoch, còn E4.wall_seconds_total là thời gian cả
     train() (gồm validation mỗi epoch). val loss tính trên toàn tập val (tổng sai số có mask / tổng mask), không phải
     trung bình của trung bình từng batch như TSLib.
+    Log từng epoch: train() in một dòng `epoch e/E train_loss=… val_loss=… lr=… sec_train=… best_val=… [*]` (flush) và
+    ghi cùng số liệu vào vn_accuracy.metrics.epoch_history + best_epoch. train_loss = trung bình các masked_mse theo
+    batch của epoch (khác val_loss ở trên); lr = lr đã dùng trong epoch đó.

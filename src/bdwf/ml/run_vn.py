@@ -113,7 +113,8 @@ def main(argv: list[str] | None = None) -> Path:
         "vn_accuracy", config,
         {"mse_norm": sc["mse_norm"], "mae_norm": sc["mae_norm"], "n_points": sc["n_points"],
          "per_variable": sc["per_variable"], "best_val_loss": res.best_val_loss,
-         "epochs_run": res.epochs_run},
+         "epochs_run": res.epochs_run,
+         "epoch_history": res.history, "best_epoch": res.best_epoch},
         out_dir=args.results_dir, notes=notes)
 
     inf = measure_inference(model, test_ds, train_cfg.batch_size, args.device)

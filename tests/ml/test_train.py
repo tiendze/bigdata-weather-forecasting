@@ -1,5 +1,7 @@
 """Code nhóm viết (không thuộc thuml). Test vòng train có mask (FR-ML-5, FR-ML-6, FR-ML-7, E4)."""
 import copy
+import json
+import re
 
 import numpy as np
 import pytest
@@ -135,3 +137,83 @@ def test_nan_first_val_loss_does_not_freeze_best_state(toy, monkeypatch):
     model = build_model("dlinear", C, L, H, HP["dlinear"])
     r = train(model, train_ds, val_ds, cfg(epochs=3, patience=5))
     assert r.epochs_run == 3 and r.best_val_loss == 0.4
+
+
+EPOCH_LINE = re.compile(r"^epoch \d+/\d+ train_loss=\S+ val_loss=\S+ lr=\S+ sec_train=\S+ best_val=\S+")
+
+
+def _epoch_lines(out: str) -> list[str]:
+    return [ln for ln in out.splitlines() if ln.startswith("epoch ")]
+
+
+def test_train_prints_one_line_per_epoch_and_history(toy, capsys):
+    train_ds, val_ds = toy
+    model = build_model("dlinear", C, L, H, HP["dlinear"])
+    c = cfg(epochs=4, patience=10)
+    r = train(model, train_ds, val_ds, c)
+    lines = _epoch_lines(capsys.readouterr().out)
+    assert len(lines) == r.epochs_run == len(r.history) == 4
+    assert all(EPOCH_LINE.match(ln) for ln in lines)
+    assert lines[0].endswith(" *")  # epoch đầu luôn là tốt nhất mới
+    assert lines[0].startswith("epoch 1/4 ")
+    for h in r.history:
+        assert set(h) == {"epoch", "train_loss", "val_loss", "lr", "sec_train"}
+        assert all(isinstance(v, float) for k, v in h.items() if k != "epoch")
+        assert np.isfinite(h["train_loss"]) and np.isfinite(h["val_loss"])
+    assert [h["epoch"] for h in r.history] == [1, 2, 3, 4]
+    assert [h["sec_train"] for h in r.history] == r.sec_per_epoch
+    json.dumps(r.history)  # ghi được vào JSON kết quả
+
+
+def test_train_best_epoch_is_argmin_val_loss_with_ties_to_later(toy):
+    train_ds, val_ds = toy
+    model = build_model("dlinear", C, L, H, HP["dlinear"])
+    r = train(model, train_ds, val_ds, cfg(epochs=5, patience=10))
+    vals = [h["val_loss"] for h in r.history]
+    # `<=`: val bằng nhau thì epoch sau thắng
+    assert r.best_epoch == max(i + 1 for i, v in enumerate(vals) if v == min(vals))
+    assert r.best_val_loss == min(vals)
+
+
+def test_train_best_epoch_prefers_later_on_tie(toy, monkeypatch):
+    import bdwf.ml.train as T
+
+    train_ds, val_ds = toy
+    seq = iter([0.5, 0.4, 0.4, 0.6])
+    monkeypatch.setattr(T, "eval_loss", lambda *a, **k: next(seq))
+    model = build_model("dlinear", C, L, H, HP["dlinear"])
+    r = train(model, train_ds, val_ds, cfg(epochs=4, patience=10))
+    assert r.best_epoch == 3 and r.best_val_loss == 0.4
+
+
+def test_train_logged_lr_follows_tslib_schedule(toy):
+    train_ds, val_ds = toy
+    model = build_model("dlinear", C, L, H, HP["dlinear"])
+    c = cfg(epochs=4, patience=10)
+    r = train(model, train_ds, val_ds, c)
+    lrs = [h["lr"] for h in r.history]
+    assert lrs[0] == c.lr and lrs[1] == c.lr  # epoch 1 và 2 cùng lr0
+    assert lrs[2] == pytest.approx(c.lr * 0.5) and lrs[3] == pytest.approx(c.lr * 0.25)
+
+
+def test_train_prints_early_stopping_line(toy, capsys, monkeypatch):
+    import bdwf.ml.train as T
+
+    train_ds, val_ds = toy
+    seq = iter([0.5, 0.6, 0.7, 0.8])
+    monkeypatch.setattr(T, "eval_loss", lambda *a, **k: next(seq))
+    model = build_model("dlinear", C, L, H, HP["dlinear"])
+    r = train(model, train_ds, val_ds, cfg(epochs=4, patience=2))
+    out = capsys.readouterr().out
+    assert r.epochs_run == 3 and r.best_epoch == 1 and len(r.history) == 3
+    assert "early stopping tại epoch 3 (patience 2); epoch tốt nhất: 1" in out
+    lines = _epoch_lines(out)
+    assert len(lines) == 3 and lines[0].endswith(" *") and not lines[1].endswith(" *")
+    assert out.index(lines[-1]) < out.index("early stopping")
+
+
+def test_train_no_early_stopping_line_when_not_triggered(toy, capsys):
+    train_ds, val_ds = toy
+    model = build_model("dlinear", C, L, H, HP["dlinear"])
+    train(model, train_ds, val_ds, cfg(epochs=2, patience=10))
+    assert "early stopping" not in capsys.readouterr().out
