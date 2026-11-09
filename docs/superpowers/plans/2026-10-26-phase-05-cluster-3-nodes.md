@@ -35,7 +35,7 @@
 - Produces: hostname Tailscale của 3 node (ghi vào `infra/compose/.env.node1|node2|node3`); `check-network.ps1 -Peers <host…> -Out <json>` → `{peer: {ping_ms, ports_open: {port: bool}, iperf_mbps|null}}`.
 
 **Tiêu chí kiểm tra:**
-- [ ] Test lint/parse: `tests/infra/test_ports.py` kiểm tra danh sách cổng trong `open-firewall.ps1` khớp đúng với `spark-defaults.conf.tmpl`/`hdfs-site.xml.tmpl` (7077, 7078, 7079, 8020, 9864, 9866, 9867, 9870, 8080, 8081, 18080). **[Claude chạy]**
+- [x] Test lint/parse: `tests/infra/test_ports.py` kiểm tra danh sách cổng trong `open-firewall.ps1` khớp đúng với `spark-defaults.conf.tmpl`/`hdfs-site.xml.tmpl` (7077, 7078, 7079, 8020, 9864, 9866, 9867, 9870, 8080, 8081, 18080). **[Claude chạy]**
 - [ ] Từ node-1 thấy cổng 9866/8081 của node-2, node-3 mở; từ node-2/3 thấy 8020/7077/7078/7079 của node-1 mở. **[Người dùng chạy]** trên cả 3 máy.
 - [ ] Nếu bước này thất bại sau khi thử cả hai cách (Tailscale trên Windows rồi trong WSL), dừng lại và hỏi người dùng có chuyển sang phương án mô phỏng không.
 
