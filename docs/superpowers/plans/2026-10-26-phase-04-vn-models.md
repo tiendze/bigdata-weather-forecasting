@@ -501,8 +501,8 @@ def test_rescore_subset_counts_only_subset(tmp_path):
 - [x] **Step 3: Cài đặt** `e6_tradeoff.py`, `vn_analysis.py` (CLI tổng hợp `lookback.csv`, `stations.csv` + hình).
 - [x] **Step 4: Chạy test, xác nhận qua** — cùng lệnh → PASS.
 - [x] **Step 5: E6 từ kết quả có sẵn** — [Claude chạy]: `.venv/Scripts/python -m bdwf.experiments.e6_tradeoff` → `e6_tradeoff.csv` + 2 hình.
-- [ ] **Step 6: Train phân tích** — [Người dùng chạy]: 11 lệnh `run_vn` theo bảng trên (`--lookback 48|192|336 --horizon 16`; `--model P --stations 10|20 --horizon 16`), cùng mẫu "Lệnh cần bạn chạy" như Task 6 Step 6.
-- [ ] **Step 7: Tổng hợp** — [Claude chạy]: `.venv/Scripts/python -m bdwf.experiments.vn_analysis` → `lookback.csv`, `stations.csv` + hình.
-- [ ] **Step 8: Commit (local)** — `src/bdwf/experiments/e6_tradeoff.py src/bdwf/experiments/vn_analysis.py tests/experiments/test_e6.py results/vn results/figures results/vn_accuracy results/E4` · `exp(vn): E6 trade-off and look-back/station-count analysis`.
+- [x] **Step 6: Train phân tích** — [Người dùng chạy]: 11 lệnh `run_vn` theo bảng trên (`--lookback 48|192|336 --horizon 16`; `--model P --stations 10|20 --horizon 16`), cùng mẫu "Lệnh cần bạn chạy" như Task 6 Step 6.
+- [x] **Step 7: Tổng hợp** — [Claude chạy]: `.venv/Scripts/python -m bdwf.experiments.vn_analysis` → `lookback.csv`, `stations.csv` + hình.
+- [x] **Step 8: Commit (local)** — `src/bdwf/experiments/e6_tradeoff.py src/bdwf/experiments/vn_analysis.py tests/experiments/test_e6.py results/vn results/figures results/vn_accuracy results/E4` · `exp(vn): E6 trade-off and look-back/station-count analysis`.
 
 **Phase 4 xong khi:** `results/vn/accuracy.csv` và `cost.csv` đủ 3 mô hình × 4 horizon, cùng `n_points` ở mỗi horizon; có E6 và hai bảng phân tích; 12 checkpoint có `model.ts` chạy được trên CPU và đã nằm trên `/models/`.

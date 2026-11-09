@@ -247,3 +247,4 @@ __marimo__/
 # Tải về từ Kaggle (Phase 4): đã chuyển vào results/, logs/, checkpoints/
 /vn_outputs/
 /vn_outputs.zip
+/vn_analysis_outputs.zip

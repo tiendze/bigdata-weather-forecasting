@@ -1,0 +1,103 @@
+{
+  "experiment": "E4",
+  "timestamp_utc": "2026-11-05T07:30:32Z",
+  "git_commit": "ea8e1cc768c4b2d07780402a7e7761637cbf3fd8",
+  "git_dirty": false,
+  "config": {
+    "model": "P",
+    "network": "itransformer",
+    "horizon": 16,
+    "lookback": 192,
+    "seed": 2021,
+    "stations": [
+      "VMI0000VVNB",
+      "VMI0000VVNT",
+      "VMI0000VVPB",
+      "VMI0000VVQN",
+      "VMI0000VVTS",
+      "VMM00048803",
+      "VMM00048806",
+      "VMM00048808",
+      "VMM00048823",
+      "VMM00048825",
+      "VMM00048826",
+      "VMM00048830",
+      "VMM00048838",
+      "VMM00048839",
+      "VMM00048840",
+      "VMM00048848",
+      "VMM00048887",
+      "VMM00048914",
+      "VMM00048918",
+      "VMU00vinh-1",
+      "VMUg_ngai-1",
+      "VMW00041003"
+    ],
+    "n_stations": 22,
+    "data_dir": "/kaggle/input/datasets/tiendze/bdwh-data-vn3h/vn_3h",
+    "data_meta_commit": "112990b2fdfe61990f7730aa71db7404d30a58be",
+    "hparams": {
+      "e_layers": 3,
+      "d_model": 512,
+      "d_ff": 512,
+      "factor": 3,
+      "d_layers": 1,
+      "label_len": 48,
+      "n_heads": 8,
+      "dropout": 0.1,
+      "activation": "gelu",
+      "embed": "timeF",
+      "freq": "h"
+    },
+    "train": {
+      "epochs": 10,
+      "lr": 0.0001,
+      "batch_size": 32,
+      "patience": 3,
+      "seed": 2021,
+      "device": "cuda",
+      "num_workers": 2
+    },
+    "device": "cuda",
+    "stations_arg": "all"
+  },
+  "env": {
+    "hostname": "d6679df41404",
+    "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+    "cpu": "x86_64",
+    "cpu_count": 4,
+    "ram_gb": 31.35,
+    "python": "3.13.16",
+    "packages": {
+      "torch": "2.11.0+cu130",
+      "pyspark": "4.0.4",
+      "pandas": "2.3.3",
+      "numpy": "2.1.3",
+      "pyarrow": "23.0.1"
+    },
+    "gpu": "Tesla T4"
+  },
+  "metrics": {
+    "n_params": 4842000,
+    "sec_per_epoch": [
+      93.39546931200039,
+      97.10048203099996,
+      97.41612700699989,
+      97.98572776400033,
+      97.87047870100105
+    ],
+    "epochs_run": 5,
+    "train_seconds_total": 483.7682848150016,
+    "wall_seconds_total": 513.6152420600001,
+    "n_points": 15906746,
+    "n_train_samples": 34857,
+    "peak_gpu_mem_mb": 725.5439453125,
+    "latency_ms_per_batch": 30.489524180011358,
+    "samples_per_s": 1049.5408131353815,
+    "network_windows_per_s": 1049.5408131353815,
+    "device": "cuda",
+    "batch_size": 32
+  },
+  "run_index": null,
+  "notes": "checkpoint: /kaggle/working/checkpoints/P_h16_l192/best_state.pt"
+}

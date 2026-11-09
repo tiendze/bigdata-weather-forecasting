@@ -1,0 +1,147 @@
+{
+  "experiment": "vn_accuracy",
+  "timestamp_utc": "2026-11-05T07:07:31Z",
+  "git_commit": "ea8e1cc768c4b2d07780402a7e7761637cbf3fd8",
+  "git_dirty": false,
+  "config": {
+    "model": "A",
+    "network": "itransformer",
+    "horizon": 16,
+    "lookback": 192,
+    "seed": 2021,
+    "stations": [
+      "VMI0000VVNB",
+      "VMI0000VVNT",
+      "VMI0000VVPB",
+      "VMI0000VVQN",
+      "VMI0000VVTS",
+      "VMM00048803",
+      "VMM00048806",
+      "VMM00048808",
+      "VMM00048823",
+      "VMM00048825",
+      "VMM00048826",
+      "VMM00048830",
+      "VMM00048838",
+      "VMM00048839",
+      "VMM00048840",
+      "VMM00048848",
+      "VMM00048887",
+      "VMM00048914",
+      "VMM00048918",
+      "VMU00vinh-1",
+      "VMUg_ngai-1",
+      "VMW00041003"
+    ],
+    "n_stations": 22,
+    "data_dir": "/kaggle/input/datasets/tiendze/bdwh-data-vn3h/vn_3h",
+    "data_meta_commit": "112990b2fdfe61990f7730aa71db7404d30a58be",
+    "hparams": {
+      "e_layers": 3,
+      "d_model": 512,
+      "d_ff": 512,
+      "factor": 3,
+      "d_layers": 1,
+      "label_len": 48,
+      "n_heads": 8,
+      "dropout": 0.1,
+      "activation": "gelu",
+      "embed": "timeF",
+      "freq": "h"
+    },
+    "train": {
+      "epochs": 10,
+      "lr": 0.0001,
+      "batch_size": 32,
+      "patience": 3,
+      "seed": 2021,
+      "device": "cuda",
+      "num_workers": 2
+    },
+    "device": "cuda",
+    "stations_arg": "all"
+  },
+  "env": {
+    "hostname": "d6679df41404",
+    "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+    "cpu": "x86_64",
+    "cpu_count": 4,
+    "ram_gb": 31.35,
+    "python": "3.13.16",
+    "packages": {
+      "torch": "2.11.0+cu130",
+      "pyspark": "4.0.4",
+      "pandas": "2.3.3",
+      "numpy": "2.1.3",
+      "pyarrow": "23.0.1"
+    },
+    "gpu": "Tesla T4"
+  },
+  "metrics": {
+    "mse_norm": 0.4839780951728372,
+    "mae_norm": 0.48547859745713756,
+    "n_points": 15906746,
+    "per_variable": {
+      "temperature": {
+        "mae_norm": 0.30229557858031797,
+        "mse_norm": 0.17642159632640864,
+        "mae_phys": 1.3634296880114898,
+        "rmse_phys": 1.9351679956323742,
+        "n": 2021776
+      },
+      "dew_point_temperature": {
+        "mae_norm": 0.34789098497643406,
+        "mse_norm": 0.24893645808014989,
+        "mae_phys": 1.3156719122249392,
+        "rmse_phys": 1.9731860702054431,
+        "n": 2021152
+      },
+      "relative_humidity": {
+        "mae_norm": 0.48878805206434534,
+        "mse_norm": 0.4573925473913956,
+        "mae_phys": 6.180316388744758,
+        "rmse_phys": 8.570632647388255,
+        "n": 2020640
+      },
+      "pressure": {
+        "mae_norm": 0.30426126664284353,
+        "mse_norm": 0.17586985639843628,
+        "mae_phys": 1.6682353214241803,
+        "rmse_phys": 2.4196483708797416,
+        "n": 2021126
+      },
+      "wind_speed": {
+        "mae_norm": 0.5929002808235544,
+        "mse_norm": 0.6201291382148497,
+        "mae_phys": 0.8560772775050682,
+        "rmse_phys": 1.2093954753767642,
+        "n": 2022432
+      },
+      "wind_dir_sin": {
+        "mae_norm": 0.676716567297537,
+        "mse_norm": 0.78566365197245,
+        "mae_phys": null,
+        "rmse_phys": null,
+        "n": 1889218
+      },
+      "wind_dir_cos": {
+        "mae_norm": 0.6502432910657785,
+        "mse_norm": 0.6874552659414893,
+        "mae_phys": null,
+        "rmse_phys": null,
+        "n": 1889218
+      },
+      "visibility": {
+        "mae_norm": 0.5439575197844384,
+        "mse_norm": 0.752925342055118,
+        "mae_phys": 2.4105364068682658,
+        "rmse_phys": 3.7742506610673883,
+        "n": 2021184
+      }
+    },
+    "best_val_loss": 0.48303811082129017,
+    "epochs_run": 4
+  },
+  "run_index": null,
+  "notes": "checkpoint: /kaggle/working/checkpoints/A_h16_l192/best_state.pt"
+}
