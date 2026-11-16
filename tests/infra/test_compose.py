@@ -1,0 +1,196 @@
+"""Code nhóm viết (không thuộc thuml).
+
+Kiểm tra compose của cụm 3 máy (FR-INF-2, FR-INF-4, NFR-1, NFR-2, NFR-5): node1.yaml, worker.yaml
+và ba file .env.node{1,2,3}.example. Chỉ đọc YAML/văn bản, không chạy docker.
+"""
+import re
+from pathlib import Path
+
+import pytest
+import yaml
+
+REPO = Path(__file__).resolve().parents[2]
+COMPOSE = REPO / "infra" / "compose"
+CONF = REPO / "infra" / "conf"
+NODE1 = COMPOSE / "node1.yaml"
+WORKER = COMPOSE / "worker.yaml"
+SINGLE = COMPOSE / "single-node.yaml"
+ENVS = {n: COMPOSE / f".env.node{n}.example" for n in (1, 2, 3)}
+
+VAR = re.compile(r"\$\{(\w+)(?:[:?-][^}]*)?\}")
+
+
+def _load(path: Path) -> dict:
+    return yaml.safe_load(path.read_text(encoding="utf-8"))
+
+
+def _env(path: Path) -> dict:
+    out = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if line and not line.startswith("#") and "=" in line:
+            k, v = line.split("=", 1)
+            out[k.strip()] = v.split("#", 1)[0].strip()
+    return out
+
+
+def _code_lines(path: Path) -> list[str]:
+    """Các dòng của file, đã bỏ chú thích (phần sau `#`)."""
+    return [ln.split("#", 1)[0] for ln in path.read_text(encoding="utf-8").splitlines()]
+
+
+def _mem_gb(value: str) -> int:
+    m = re.fullmatch(r"(\d+)g", value)
+    assert m, f"SPARK_WORKER_MEMORY phải dạng '<số>g', gặp {value!r}"
+    return int(m.group(1))
+
+
+@pytest.mark.parametrize("path", [NODE1, WORKER], ids=lambda p: p.name)
+def test_compose_is_valid_yaml_with_project_bdwf(path):
+    doc = _load(path)
+    assert doc["name"] == "bdwf"  # cùng project với single-node để dùng lại volume (Ruling 12)
+    assert doc["services"]
+
+
+@pytest.mark.parametrize("path", [NODE1, WORKER], ids=lambda p: p.name)
+def test_every_service_uses_host_network_and_env_file(path):
+    for name, svc in _load(path)["services"].items():
+        assert svc["network_mode"] == "host", name
+        assert svc["env_file"] == ".env", name
+        assert svc["image"] == "bdwf-node:0.1", name
+
+
+def test_node1_services():
+    svcs = _load(NODE1)["services"]
+    assert set(svcs) == {"namenode", "datanode", "spark-master", "spark-worker", "history", "tools", "monitor"}
+    # container_name và command khớp single-node.yaml để lệnh docker exec/script cũ vẫn chạy
+    for name, svc in _load(SINGLE)["services"].items():
+        assert svcs[name]["container_name"] == svc["container_name"]
+        assert svcs[name]["command"] == svc["command"]
+    assert svcs["monitor"]["container_name"] == "bdwf-monitor"
+
+
+def test_worker_has_only_datanode_worker_monitor():
+    svcs = _load(WORKER)["services"]
+    assert set(svcs) == {"datanode", "spark-worker", "monitor"}
+    for banned in ("namenode", "spark-master", "history", "tools"):
+        assert banned not in svcs
+
+
+def test_volumes_match_single_node_so_hdfs_data_is_reused():
+    single = _load(SINGLE)
+    for path, expected in ((NODE1, {"hdfs-nn", "hdfs-dn"}), (WORKER, {"hdfs-dn"})):
+        doc = _load(path)
+        assert set(doc["volumes"]) == expected, path.name
+        mounted = {v.split(":")[0]: v.split(":")[1]
+                   for svc in doc["services"].values() for v in svc.get("volumes", [])
+                   if not v.startswith(".")}
+        assert mounted.get("hdfs-dn") == "/hdfs/dn"
+        if path == NODE1:
+            assert mounted.get("hdfs-nn") == "/hdfs/nn"
+        assert expected <= set(single["volumes"])  # cùng tên volume với single-node.yaml
+
+
+@pytest.mark.parametrize("path", [NODE1, WORKER], ids=lambda p: p.name)
+def test_monitor_mounts_src_and_logs(path):
+    mon = _load(path)["services"]["monitor"]
+    assert mon["command"] == ["monitor"]
+    assert "../../src:/opt/bdwf/src:ro" in mon["volumes"]
+    assert "../../logs/monitor:/logs/monitor" in mon["volumes"]
+    assert mon["environment"]["PYTHONPATH"] == "/opt/bdwf/src"
+
+
+@pytest.mark.parametrize("path", [NODE1, WORKER], ids=lambda p: p.name)
+def test_extra_hosts_for_all_three_nodes_from_variables(path):
+    for name, svc in _load(path)["services"].items():
+        assert sorted(svc["extra_hosts"]) == sorted(
+            f"${{NODE{n}_FQDN}}:${{NODE{n}_IP}}" for n in (1, 2, 3)), name
+
+
+@pytest.mark.parametrize("path", [NODE1, WORKER], ids=lambda p: p.name)
+def test_no_literal_ip_or_hostname_in_compose(path):
+    # Mọi giá trị host phải đến từ ${VAR} (NFR-5): không IP, không tên miền, không localhost.
+    for line in _code_lines(path):
+        assert not re.search(r"\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b", line), line
+        assert "ts.net" not in line and "localhost" not in line, line
+
+
+def test_dependencies_stay_inside_the_file():
+    # depends_on chỉ trỏ tới service có trong cùng file (worker.yaml không có namenode).
+    for path in (NODE1, WORKER):
+        svcs = _load(path)["services"]
+        for name, svc in svcs.items():
+            for dep in svc.get("depends_on", []):
+                assert dep in svcs, f"{path.name}: {name} phụ thuộc {dep} không có trong file"
+
+
+def _used_vars() -> set[str]:
+    used = set()
+    for p in [NODE1, WORKER, *CONF.glob("*.tmpl")]:
+        used |= set(VAR.findall(p.read_text(encoding="utf-8")))
+    return used
+
+
+@pytest.mark.parametrize("n", [1, 2, 3])
+def test_env_example_defines_every_variable_used(n):
+    env = _env(ENVS[n])
+    missing = _used_vars() - set(env)
+    assert not missing, f"{ENVS[n].name} thiếu biến: {sorted(missing)}"
+    assert env["NODE_NAME"] == f"node-{n}"
+    assert env["DFS_REPLICATION"] == "2"
+    assert env["SPARK_MASTER_HOST"] == env["NAMENODE_HOST"] == env["NODE1_FQDN"]
+    assert env["NODE_HOST"] == env[f"NODE{n}_FQDN"]
+    assert env["NAMENODE_PORT"] == "8020"
+    assert env["SPARK_DRIVER_PORT"] == "7078" and env["SPARK_BLOCKMANAGER_PORT"] == "7079"
+    for k in (1, 2, 3):
+        assert env[f"NODE{k}_FQDN"].endswith(".ts.net")
+        assert env[f"NODE{k}_IP"].startswith("100.")
+
+
+def test_three_env_files_agree_on_cluster_map():
+    envs = {n: _env(p) for n, p in ENVS.items()}
+    for k in (1, 2, 3):
+        for key in (f"NODE{k}_FQDN", f"NODE{k}_IP"):
+            assert len({e[key] for e in envs.values()}) == 1, key
+
+
+def test_worker_sizing_node3_largest_and_cores_fit_wslconfig():
+    envs = {n: _env(p) for n, p in ENVS.items()}
+    mem = {n: _mem_gb(e["SPARK_WORKER_MEMORY"]) for n, e in envs.items()}
+    assert mem[3] > mem[1] and mem[3] > mem[2]
+    assert sum(int(e["SPARK_WORKER_CORES"]) for e in envs.values()) <= 30  # NFR-2
+    for n, p in ENVS.items():
+        text = p.read_text(encoding="utf-8")
+        m = re.search(r"processors\s*=\s*(\d+)", text)
+        assert m, f"{p.name} phải ghi giá trị .wslconfig processors="
+        assert int(envs[n]["SPARK_WORKER_CORES"]) <= int(m.group(1))
+        assert re.search(r"memory\s*=\s*\d+GB", text), f"{p.name} phải ghi .wslconfig memory="
+
+
+def test_single_node_env_example_unchanged_semantics():
+    env = _env(COMPOSE / ".env.example")
+    assert env["NODE_HOST"] == "localhost" and env["DFS_REPLICATION"] == "1"
+
+
+def test_entrypoint_monitor_role_execs_monitor_module():
+    ep = (REPO / "infra" / "docker" / "entrypoint.sh").read_text(encoding="utf-8")
+    assert "exec python3 -m bdwf.common.monitor" in ep
+    assert '--node "$NODE_NAME"' in ep
+    assert "/logs/monitor/${NODE_NAME}.csv" in ep
+    assert "mkdir -p /logs/monitor" in ep
+    assert "để dành cho Phase 5" not in ep
+
+
+def test_print_versions_has_network_label_argument():
+    sh = (REPO / "infra" / "scripts" / "print_versions.sh").read_text(encoding="utf-8")
+    assert 'network="${2:-single-node}"' in sh
+    assert '"network": "single-node"' not in sh
+
+
+def test_teammate_guide_and_save_image_exist():
+    guide = (REPO / "infra" / "README-teammate.md").read_text(encoding="utf-8")
+    for needle in ("hdfs-dn", "docker load", "worker.yaml", "setup-node.ps1", "open-firewall.ps1",
+                   "print_versions.sh", "9870", "8080"):
+        assert needle in guide, needle
+    assert len(guide.splitlines()) <= 80  # <= 1 trang
+    assert "docker save" in (REPO / "infra" / "scripts" / "save-image.ps1").read_text(encoding="utf-8-sig")

@@ -1,0 +1,87 @@
+# node-1 của cụm 3 máy (FR-INF-2): NameNode, Spark master, History, DataNode, Worker, tools (Spark driver), monitor.
+# Chạy từ thư mục gốc repo, sau khi sao chép .env.node1.example thành infra/compose/.env:
+#   docker compose -f infra/compose/single-node.yaml down      # KHÔNG dùng `down -v`
+#   docker compose -f infra/compose/node1.yaml up -d
+# Cùng project `bdwf` và cùng tên volume hdfs-nn / hdfs-dn với single-node.yaml nên dữ liệu HDFS của
+# Phase 2-4 được dùng lại; NameNode chỉ format khi chưa có /hdfs/nn/current/VERSION (entrypoint.sh).
+# Mọi giá trị host lấy từ .env (NODE*_FQDN, NODE*_IP, NODE_HOST...), không viết cứng IP/hostname ở đây.
+name: bdwf
+
+x-node: &node
+  image: bdwf-node:0.1
+  network_mode: host
+  env_file: .env
+  # Không trông cậy DNS trong VM của Docker Desktop: ghi sẵn cả 3 node vào /etc/hosts của container.
+  extra_hosts:
+    - "${NODE1_FQDN}:${NODE1_IP}"
+    - "${NODE2_FQDN}:${NODE2_IP}"
+    - "${NODE3_FQDN}:${NODE3_IP}"
+  volumes:
+    - ../conf:/opt/bdwf/conf:ro
+    - ../scripts:/opt/bdwf/scripts:ro
+
+services:
+  namenode:
+    <<: *node
+    container_name: bdwf-namenode
+    command: ["namenode"]
+    volumes:
+      - ../conf:/opt/bdwf/conf:ro
+      - ../scripts:/opt/bdwf/scripts:ro
+      - hdfs-nn:/hdfs/nn
+
+  datanode:
+    <<: *node
+    container_name: bdwf-datanode
+    command: ["datanode"]
+    depends_on: [namenode]
+    volumes:
+      - ../conf:/opt/bdwf/conf:ro
+      - ../scripts:/opt/bdwf/scripts:ro
+      - hdfs-dn:/hdfs/dn
+
+  spark-master:
+    <<: *node
+    container_name: bdwf-spark-master
+    command: ["spark-master"]
+
+  spark-worker:
+    <<: *node
+    container_name: bdwf-spark-worker
+    command: ["spark-worker"]
+    depends_on: [spark-master]
+
+  history:
+    <<: *node
+    container_name: bdwf-history
+    command: ["history"]
+    depends_on: [namenode]
+
+  tools:
+    <<: *node
+    container_name: bdwf-tools
+    command: ["tools"]
+    working_dir: /workspace
+    environment:
+      PYTHONPATH: /workspace/src
+    volumes:
+      - ../conf:/opt/bdwf/conf:ro
+      - ../scripts:/opt/bdwf/scripts:ro
+      - ../..:/workspace
+
+  # Đo CPU/RAM/mạng/đĩa của node vào logs/monitor/<node>.csv (FR-EXP-2); collect-monitor.ps1 dùng container này.
+  monitor:
+    <<: *node
+    container_name: bdwf-monitor
+    command: ["monitor"]
+    environment:
+      PYTHONPATH: /opt/bdwf/src
+    volumes:
+      - ../conf:/opt/bdwf/conf:ro
+      - ../scripts:/opt/bdwf/scripts:ro
+      - ../../src:/opt/bdwf/src:ro
+      - ../../logs/monitor:/logs/monitor
+
+volumes:
+  hdfs-nn:
+  hdfs-dn:

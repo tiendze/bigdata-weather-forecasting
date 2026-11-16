@@ -1,6 +1,6 @@
 # Hạ tầng một máy: HDFS + Spark từ một image
 
-Một image `bdwf-node` chạy mọi vai trò (`namenode`, `datanode`, `spark-master`, `spark-worker`, `history`, `tools`) qua đối số của `entrypoint.sh`. Cấu hình Hadoop/Spark được sinh lúc khởi động từ `infra/conf/*.tmpl` và biến trong `infra/compose/.env`. Khi chuyển sang cụm 3 máy (Phase 5) chỉ đổi `.env` sang IP/hostname Tailscale, không sửa template.
+Một image `bdwf-node` chạy mọi vai trò (`namenode`, `datanode`, `spark-master`, `spark-worker`, `history`, `tools`, `monitor`) qua đối số của `entrypoint.sh`. Cấu hình Hadoop/Spark được sinh lúc khởi động từ `infra/conf/*.tmpl` và biến trong `infra/compose/.env`. Khi chuyển sang cụm 3 máy (Phase 5) chỉ đổi `.env` sang IP/hostname Tailscale, không sửa template.
 
 > **Một máy là `single-node`, không phải cụm.** Sáu container trên cùng một laptop chỉ là môi trường phát triển; mọi kết quả đo ở đây ghi `network: "single-node"` trong bản ghi môi trường (`results/env/*.json`) và `config.cluster: "single-node"` trong kết quả thí nghiệm. Chỉ cụm 3 laptop (Phase 5) mới được gọi là cụm.
 
@@ -82,9 +82,32 @@ Tạo `dist/bdwf.zip` (thư mục `bdwf/` ở gốc zip, `dist/` đã được `
 | `infra/scripts/print_versions.sh` | Ghi `results/env/<node>.json` |
 | `infra/scripts/package_py.sh` | Tạo `dist/bdwf.zip` |
 | `infra/compose/single-node.yaml`, `.env.example` | Stack một máy và biến môi trường mẫu |
+| `infra/compose/node1.yaml`, `worker.yaml`, `.env.node{1,2,3}.example` | Cụm 3 máy: node-1 (đủ dịch vụ) và node-2/3 (DataNode, Worker, monitor) |
+| `infra/README-teammate.md`, `infra/scripts/save-image.ps1` | Hướng dẫn teammate dựng node; xuất image để chuyển máy |
 | `infra/wslconfig.example` | Mẫu `.wslconfig` |
 
-Role `monitor` của entrypoint để dành cho Phase 5, chưa cài đặt.
+Role `monitor` chạy `python3 -m bdwf.common.monitor --node $NODE_NAME --out /logs/monitor/$NODE_NAME.csv` (code đo ở `src/`, compose mount vào container, không nằm trong image).
+
+## Cụm 3 máy (Phase 5)
+
+Cụm thật dùng cùng image và template, chỉ khác file compose và `.env` (hostname MagicDNS `*.tail61f4d5.ts.net`; compose còn ghi cả 3 node vào `extra_hosts` của mọi container):
+
+| Máy | Compose | `.env` mẫu | Service |
+|---|---|---|---|
+| node-1 | `infra/compose/node1.yaml` | `.env.node1.example` | namenode, datanode, spark-master, spark-worker, history, tools, monitor |
+| node-2, node-3 | `infra/compose/worker.yaml` | `.env.node2.example`, `.env.node3.example` | datanode, spark-worker, monitor |
+
+Mỗi máy sao chép `.env.nodeN.example` thành `infra/compose/.env`. Hướng dẫn cho teammate nằm ở [`README-teammate.md`](README-teammate.md); `save-image.ps1` xuất image thành file `.tar` để `docker load` trên máy kia.
+
+**Chuyển node-1 từ single-node sang cụm (giữ dữ liệu HDFS Phase 2-4):** `node1.yaml` dùng cùng project `bdwf` và cùng volume `hdfs-nn`, `hdfs-dn` với `single-node.yaml`. Dừng stack một máy rồi mới `up`, **không bao giờ dùng `down -v`**:
+
+```powershell
+docker compose -f infra/compose/single-node.yaml down
+Copy-Item infra/compose/.env.node1.example infra/compose/.env
+docker compose -f infra/compose/node1.yaml up -d
+```
+
+NameNode chỉ format khi chưa có `/hdfs/nn/current/VERSION`, nên dữ liệu cũ được giữ. `entrypoint.sh` nằm trong image, nên sau khi sửa nó phải `docker build` lại (lớp nặng đã cache, vài giây) trước khi `save-image.ps1`.
 
 ## Kết quả kiểm tra điều kiện Docker
 

@@ -52,8 +52,10 @@ case "$role" in
     exec sleep infinity
     ;;
   monitor)
-    echo "role monitor để dành cho Phase 5, chưa cài đặt" >&2
-    exit 2
+    # Đo CPU/RAM/mạng/đĩa của node (FR-EXP-2). Code nằm ở repo src/ (compose mount vào /opt/bdwf/src,
+    # PYTHONPATH trỏ tới đó), không nằm trong image. exec để PID 1 nhận SIGTERM và đóng file CSV gọn.
+    mkdir -p /logs/monitor
+    exec python3 -m bdwf.common.monitor --node "$NODE_NAME" --out "/logs/monitor/${NODE_NAME}.csv"
     ;;
   *)
     echo "role không hợp lệ: '${role}'. Dùng: namenode|datanode|spark-master|spark-worker|history|tools|monitor" >&2

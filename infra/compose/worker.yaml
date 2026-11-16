@@ -1,0 +1,51 @@
+# Node phụ (node-2, node-3) của cụm 3 máy (FR-INF-2): DataNode, Spark Worker, monitor.
+# Chạy từ thư mục gốc repo, sau khi sao chép .env.node2.example (hoặc .env.node3.example) thành infra/compose/.env:
+#   docker compose -f infra/compose/worker.yaml up -d
+# Không có NameNode, Spark master, History, tools: chúng chỉ chạy ở node-1 (node1.yaml).
+# Volume hdfs-dn giữ dữ liệu HDFS của node này: KHÔNG xóa (`down -v`, `docker volume rm`, `docker system prune --volumes`).
+# Mọi giá trị host lấy từ .env (NODE*_FQDN, NODE*_IP, NODE_HOST...), không viết cứng IP/hostname ở đây.
+name: bdwf
+
+x-node: &node
+  image: bdwf-node:0.1
+  network_mode: host
+  env_file: .env
+  # Không trông cậy DNS trong VM của Docker Desktop: ghi sẵn cả 3 node vào /etc/hosts của container.
+  extra_hosts:
+    - "${NODE1_FQDN}:${NODE1_IP}"
+    - "${NODE2_FQDN}:${NODE2_IP}"
+    - "${NODE3_FQDN}:${NODE3_IP}"
+  volumes:
+    - ../conf:/opt/bdwf/conf:ro
+    - ../scripts:/opt/bdwf/scripts:ro
+
+services:
+  datanode:
+    <<: *node
+    container_name: bdwf-datanode
+    command: ["datanode"]
+    volumes:
+      - ../conf:/opt/bdwf/conf:ro
+      - ../scripts:/opt/bdwf/scripts:ro
+      - hdfs-dn:/hdfs/dn
+
+  spark-worker:
+    <<: *node
+    container_name: bdwf-spark-worker
+    command: ["spark-worker"]
+
+  # Đo CPU/RAM/mạng/đĩa của node vào logs/monitor/<node>.csv (FR-EXP-2); collect-monitor.ps1 dùng container này.
+  monitor:
+    <<: *node
+    container_name: bdwf-monitor
+    command: ["monitor"]
+    environment:
+      PYTHONPATH: /opt/bdwf/src
+    volumes:
+      - ../conf:/opt/bdwf/conf:ro
+      - ../scripts:/opt/bdwf/scripts:ro
+      - ../../src:/opt/bdwf/src:ro
+      - ../../logs/monitor:/logs/monitor
+
+volumes:
+  hdfs-dn:
