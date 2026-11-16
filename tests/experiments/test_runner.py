@@ -76,3 +76,10 @@ def test_status_string_kept_in_run_metrics():
     fn, _ = _counter([1.0, 2.0, 3.0, 4.0], extra=lambda i: {"status": "oom" if i == 2 else "ok"})
     r = run_repeated(fn)
     assert [x["metrics"]["status"] for x in r["runs"]] == ["ok", "oom", "ok"]
+
+
+def test_n_measured_below_three_rejected_before_calling_fn():
+    fn, st = _counter([1.0, 2.0, 3.0])
+    with pytest.raises(ValueError):
+        run_repeated(fn, n_measured=2)
+    assert st["calls"] == 0

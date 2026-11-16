@@ -2,8 +2,9 @@
 # collect-monitor.ps1: gom CSV đo CPU/RAM của 3 node về node-1 qua HDFS (FR-EXP-2).
 # Service `monitor` (container bdwf-monitor) ghi /logs/monitor/<node>.csv trên mỗi node.
 #   -Mode put : chạy trên TỪNG node, đẩy /logs/monitor/<node>.csv lên HDFS /monitor/<node>.csv.
-#   -Mode get : chạy trên node-1 (sau khi cả 3 node đã put), kéo /monitor/*.csv về /logs/monitor/
-#               (thư mục logs/monitor của host được mount vào bdwf-monitor).
+#   -Mode get : chạy trên node-1 (sau khi cả 3 node đã put), kéo /monitor/*.csv về
+#               /logs/monitor/collected/ (thư mục logs/monitor của host được mount vào bdwf-monitor).
+#               Không ghi vào /logs/monitor/ để khỏi đè file node-1.csv mà monitor đang ghi.
 # Lệnh sai (docker/hdfs trả mã khác 0) thì script dừng và báo lỗi, không im lặng.
 #
 # Chạy từ gốc repo (PowerShell 5.1 hoặc 7):
@@ -37,6 +38,7 @@ if ($Mode -eq "put") {
 }
 else {
     # docker exec không qua shell nên "/monitor/*.csv" được giữ nguyên và hdfs tự mở rộng glob trên HDFS.
-    Invoke-Docker @("exec", $Container, "hdfs", "dfs", "-get", "-f", "/monitor/*.csv", "/logs/monitor/")
-    Write-Host "Đã kéo /monitor/*.csv về logs/monitor/ (host)"
+    Invoke-Docker @("exec", $Container, "mkdir", "-p", "/logs/monitor/collected")
+    Invoke-Docker @("exec", $Container, "hdfs", "dfs", "-get", "-f", "/monitor/*.csv", "/logs/monitor/collected/")
+    Write-Host "Đã kéo /monitor/*.csv về logs/monitor/collected/ (host)"
 }

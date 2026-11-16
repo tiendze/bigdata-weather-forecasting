@@ -19,6 +19,7 @@ def _is_number(v) -> bool:
 def run_repeated(fn: Callable[[], dict], n_measured: int = 3) -> dict:
     """Gọi `fn` đúng `n_measured + 1` lần (lần 1 là lần đầu, ghi riêng).
 
+    `n_measured < 3` thì ném ValueError ngay, trước khi gọi `fn`.
     Mỗi lần ghi {"start_utc", "end_utc", "seconds" (thời gian thực do runner đo), "metrics": dict của fn}.
     Trả {"first_run": bản ghi lần 1, "runs": bản ghi các lần 2..n+1,
     "summary": {tên: summarize_runs([lần đầu, *các lần đo])}}.
@@ -26,6 +27,8 @@ def run_repeated(fn: Callable[[], dict], n_measured: int = 3) -> dict:
     thiếu hoặc không phải số ở bất kỳ lần nào (ví dụ "status": "oom") thì không được tóm tắt
     nhưng vẫn nằm trong "metrics" của từng lần.
     """
+    if n_measured < 3:
+        raise ValueError("n_measured phải >= 3 (summarize_runs cần 1 lần đầu + >= 3 lần đo)")
     records = []
     for _ in range(n_measured + 1):
         start = now_utc_iso()

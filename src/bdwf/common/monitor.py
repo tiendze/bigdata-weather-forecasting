@@ -82,11 +82,18 @@ def sample_forever(out_csv: str | Path, interval_s: float = 1.0, node: str = "",
     out = Path(out_csv)
     out.parent.mkdir(parents=True, exist_ok=True)
     new_file = not out.exists() or out.stat().st_size == 0
+    torn_tail = False
+    if not new_file:
+        with open(out, "rb") as rf:  # lần chạy trước bị kill giữa dòng thì dòng cuối thiếu xuống dòng
+            rf.seek(-1, 2)
+            torn_tail = rf.read(1) != b"\n"
     psutil.cpu_percent(interval=None)  # mồi: lần gọi đầu luôn trả 0.0
     psutil.cpu_percent(interval=None, percpu=True)
     n = 0
     with open(out, "a", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
+        if torn_tail:
+            f.write("\n")  #tách dòng cụt khỏi dòng mới; dòng cụt sẽ bị summarize_interval bỏ qua
         if new_file:
             w.writerow(COLUMNS)
             f.flush()
@@ -104,32 +111,60 @@ def sample_forever(out_csv: str | Path, interval_s: float = 1.0, node: str = "",
             pass
 
 
+def _parse_row(row: list[str]) -> tuple[datetime, dict] | None:
+    """Dòng CSV hợp lệ -> (thời điểm, dict theo COLUMNS); dòng cụt/dính/trường hỏng -> None."""
+    if len(row) != len(COLUMNS):
+        return None
+    r = dict(zip(COLUMNS, row))
+    try:
+        t = parse_utc(r["ts_utc"])
+        for c in COLUMNS[2:]:
+            if c != "cpu_per_core":
+                float(r[c])
+    except ValueError:
+        return None
+    return t, r
+
+
 def summarize_interval(monitor_csv: Path, start_utc: str, end_utc: str) -> dict:
     """Tóm tắt các mẫu có `start_utc <= ts_utc <= end_utc` (cả hai đầu gồm).
 
-    Trả: n_samples; cpu_pct_mean, cpu_pct_max; mem_used_gb_max; net_sent_mb, net_recv_mb,
-    disk_read_mb, disk_write_mb = giá trị ở mẫu cuối trừ giá trị ở mẫu đầu trong khoảng
-    (bộ đếm tích lũy). Khoảng không có mẫu nào thì ném ValueError, không trả số 0 bịa ra.
-    Chỉ có một mẫu thì các lượng net/disk bằng 0 vì không có hiệu để tính; xem n_samples.
+    Trả: n_samples; n_skipped_rows; cpu_pct_mean, cpu_pct_max; mem_used_gb_max; net_sent_mb,
+    net_recv_mb, disk_read_mb, disk_write_mb = giá trị ở mẫu cuối trừ giá trị ở mẫu đầu trong khoảng
+    (bộ đếm tích lũy).
+    - Dòng sai số trường, ts hoặc trường số không parse được (ví dụ dòng cụt sau khi kill) bị bỏ qua;
+      số dòng bỏ qua trong cả file được trả ở n_skipped_rows.
+    - Khoảng không có mẫu hợp lệ nào thì ném ValueError, không trả số 0 bịa ra.
+    - Dưới 2 mẫu, hoặc hiệu âm (bộ đếm bị đặt lại do khởi động lại máy/WSL) thì lượng net/disk
+      tương ứng là nan, vì không có số đo đáng tin.
     """
     t0, t1 = parse_utc(start_utc), parse_utc(end_utc)
     rows = []
+    skipped = 0
     with open(monitor_csv, newline="", encoding="utf-8") as f:
-        for r in csv.DictReader(f):
-            t = parse_utc(r["ts_utc"])
-            if t0 <= t <= t1:
-                rows.append((t, r))
+        for raw in csv.reader(f):
+            if not raw or raw == COLUMNS:
+                continue
+            parsed = _parse_row(raw)
+            if parsed is None:
+                skipped += 1
+            elif t0 <= parsed[0] <= t1:
+                rows.append(parsed)
     if not rows:
-        raise ValueError(f"không có mẫu đo nào trong [{start_utc}, {end_utc}] của {monitor_csv}")
+        raise ValueError(f"không có mẫu đo hợp lệ nào trong [{start_utc}, {end_utc}] của {monitor_csv}")
     rows.sort(key=lambda x: x[0])
     cpu = [float(r["cpu_pct"]) for _, r in rows]
     first, last = rows[0][1], rows[-1][1]
 
     def delta(col: str) -> float:
-        return float(last[col]) - float(first[col])
+        if len(rows) < 2:
+            return float("nan")
+        d = float(last[col]) - float(first[col])
+        return d if d >= 0 else float("nan")
 
     return {
         "n_samples": len(rows),
+        "n_skipped_rows": skipped,
         "cpu_pct_mean": math.fsum(cpu) / len(cpu),
         "cpu_pct_max": max(cpu),
         "mem_used_gb_max": max(float(r["mem_used_gb"]) for _, r in rows),

@@ -114,3 +114,61 @@ def test_sample_forever_exits_cleanly_on_interrupt(tmp_path, monkeypatch):
     monitor.sample_forever(out, interval_s=1.0, node="n")   # không được ném ra ngoài
     rows = _read_rows(out)
     assert len(rows) == 1 + 2
+
+
+def test_summarize_interval_skips_malformed_rows_and_counts_them(tmp_path):
+    p = tmp_path / "m.csv"
+    _write_csv(p, [
+        _row("2026-11-16T08:00:01.000Z", 10.0, 4.0, 10.0, 20.0, 1.0, 2.0),
+        _row("2026-11-16T08:00:02.000Z", 30.0, 6.0, 15.0, 50.0, 4.0, 2.5),
+    ])
+    with open(p, "a", newline="", encoding="utf-8") as f:
+        f.write("2026-11-16T08:00:02.500Z,node-1,5.0\r\n")                    # dòng bị cụt (trong khoảng)
+        f.write("khong-phai-thoi-gian,node-1,1,1.0,1,1,1,1,1,1\r\n")           # ts hỏng
+        f.write("2026-11-16T08:00:02.600Z,node-1,abc,1.0,1,1,1,1,1,1\r\n")     # trường số hỏng
+        f.write("2026-11-16T09:00:00.000Z,node-1,5.0\r\n")                     # dòng cụt (ngoài khoảng)
+        f.write("2026-11-16T08:00:03.000Z,node-1,20.0,1.0,5.0,16.0,25.0,80.0,9.0,3.0\r\n")
+    s = monitor.summarize_interval(p, "2026-11-16T08:00:01Z", "2026-11-16T08:00:03Z")
+    assert s["n_skipped_rows"] == 4
+    assert s["n_samples"] == 3
+    assert s["cpu_pct_mean"] == pytest.approx(20.0)
+    assert s["net_sent_mb"] == pytest.approx(15.0)
+
+
+def test_summarize_interval_no_skipped_rows_reports_zero(tmp_path):
+    p = tmp_path / "m.csv"
+    _write_csv(p, [_row("2026-11-16T08:00:01.000Z", 1.0, 1.0, 1.0, 1.0, 1.0, 1.0)])
+    s = monitor.summarize_interval(p, "2026-11-16T08:00:00Z", "2026-11-16T08:00:02Z")
+    assert s["n_skipped_rows"] == 0
+
+
+def test_summarize_interval_single_sample_deltas_are_nan(tmp_path):
+    p = tmp_path / "m.csv"
+    _write_csv(p, [_row("2026-11-16T08:00:01.000Z", 7.0, 3.0, 10.0, 20.0, 1.0, 2.0)])
+    s = monitor.summarize_interval(p, "2026-11-16T08:00:00Z", "2026-11-16T08:00:02Z")
+    assert s["n_samples"] == 1 and s["cpu_pct_mean"] == 7.0
+    for k in ("net_sent_mb", "net_recv_mb", "disk_read_mb", "disk_write_mb"):
+        assert math.isnan(s[k])
+
+
+def test_summarize_interval_counter_reset_gives_nan_for_that_metric_only(tmp_path):
+    p = tmp_path / "m.csv"
+    _write_csv(p, [  # net_sent giảm (khởi động lại); các bộ đếm khác tăng bình thường
+        _row("2026-11-16T08:00:01.000Z", 10.0, 4.0, 900.0, 20.0, 1.0, 2.0),
+        _row("2026-11-16T08:00:02.000Z", 10.0, 4.0, 5.0, 50.0, 4.0, 2.5),
+    ])
+    s = monitor.summarize_interval(p, "2026-11-16T08:00:00Z", "2026-11-16T08:00:03Z")
+    assert math.isnan(s["net_sent_mb"])
+    assert s["net_recv_mb"] == pytest.approx(30.0)
+    assert s["disk_read_mb"] == pytest.approx(3.0)
+
+
+def test_sample_forever_appends_newline_after_torn_last_line(tmp_path):
+    out = tmp_path / "n.csv"
+    monitor.sample_forever(out, interval_s=0.01, node="n", max_samples=1)
+    with open(out, "ab") as f:
+        f.write(b"2026-11-16T08:00:09.000Z,n,5.0")   # bị kill giữa dòng, không có xuống dòng
+    monitor.sample_forever(out, interval_s=0.01, node="n", max_samples=1)
+    rows = _read_rows(out)
+    assert rows[2] == ["2026-11-16T08:00:09.000Z", "n", "5.0"]      # dòng cụt đứng riêng
+    assert len(rows[3]) == len(monitor.COLUMNS)                      # dòng mới không dính vào nó
