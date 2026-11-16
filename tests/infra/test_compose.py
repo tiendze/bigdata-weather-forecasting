@@ -203,3 +203,21 @@ def test_teammate_guide_and_save_image_exist():
     assert len(guide.splitlines()) <= 80  # <= 1 trang
     assert "bdwf.bundle" in guide and "git clone -b phase-05-cluster-3-nodes" in guide
     assert "docker save" in (REPO / "infra" / "scripts" / "save-image.ps1").read_text(encoding="utf-8-sig")
+
+
+@pytest.mark.parametrize(
+    "path",
+    [REPO / "infra" / "README.md", REPO / "infra" / "README-teammate.md", NODE1, WORKER, *ENVS.values()],
+    ids=lambda p: p.name,
+)
+def test_no_ascii_control_characters(path):
+    # Escape sai trong heredoc từng biến `\b` thành byte 0x08; chỉ cho phép tab, xuống dòng.
+    bad = [(i, hex(ord(c))) for i, c in enumerate(path.read_text(encoding="utf-8")) if ord(c) < 32 and c not in "\t\n\r"]
+    assert not bad, f"{path.name} có ký tự điều khiển: {bad[:5]}"
+
+
+def test_readme_bind_check_captures_stderr():
+    # Hadoop/Spark ghi log ra stderr: thiếu 2>&1 thì Select-String im lặng cả khi bind lỗi.
+    for line in (REPO / "infra" / "README.md").read_text(encoding="utf-8").splitlines():
+        if "docker logs" in line and "Select-String" in line:
+            assert "2>&1 | Select-String" in line, line

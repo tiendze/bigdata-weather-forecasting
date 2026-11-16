@@ -115,9 +115,9 @@ docker compose -f infra/compose/node1.yaml up -d
 Chia sẻ repo và image cho teammate khi chưa push (chạy trên node-1, thư mục gốc repo):
 
 ```powershell
-git bundle create $env:USERPROFILEdwf.bundle phase-05-cluster-3-nodes
+git bundle create $env:USERPROFILE\bdwf.bundle phase-05-cluster-3-nodes
 powershell -File infra/scripts/save-image.ps1
-# gửi từng file: tailscale file cp $env:USERPROFILEdwf.bundle <tên-máy>:   (hoặc USB)
+# gửi từng file: tailscale file cp $env:USERPROFILE\bdwf.bundle <tên-máy>:   (hoặc USB)
 ```
 
 Máy nhận: `git clone -b phase-05-cluster-3-nodes bdwf.bundle bigdata-weather-forecasting` và `docker load -i bdwf-node_0.1.tar` (chi tiết ở `README-teammate.md`).
@@ -125,8 +125,8 @@ Máy nhận: `git clone -b phase-05-cluster-3-nodes bdwf.bundle bigdata-weather-
 Sau `up`, kiểm tra NameNode (8020) và Spark master (7077) không lỗi bind. Image không có `ss`/`netstat` (chỉ có `procps`), nên đọc `/proc/net/tcp` (`1F54` = cổng 8020, `1BA5` = 7077, trạng thái `0A` = LISTEN; địa chỉ `00000000` hoặc IP Tailscale là đúng, `0100007F` = chỉ loopback là sai):
 
 ```powershell
-docker logs bdwf-namenode --tail 50 | Select-String "BindException|Cannot assign"      # mong đợi: không in gì
-docker logs bdwf-spark-master --tail 50 | Select-String "BindException|Cannot assign"  # mong đợi: không in gì
+docker logs bdwf-namenode --tail 50 2>&1 | Select-String "BindException|Cannot assign"      # mong đợi: không in gì
+docker logs bdwf-spark-master --tail 50 2>&1 | Select-String "BindException|Cannot assign"  # mong đợi: không in gì
 docker exec bdwf-namenode bash -c 'grep -E ":(1F54|1BA5) [0-9A-F:]+ 0A " /proc/net/tcp /proc/net/tcp6'   # mong đợi: 2 dòng LISTEN
 ```
 
