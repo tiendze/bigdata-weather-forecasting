@@ -50,7 +50,7 @@
 - Produces: service `monitor` (role `monitor` của entrypoint) chạy `python -m bdwf.common.monitor --node $NODE_NAME --out /logs/monitor/$NODE_NAME.csv` (Task 5).
 
 **Tiêu chí kiểm tra:**
-- [ ] `tests/infra/test_compose.py`: cả hai file compose là YAML hợp lệ, mọi service `network_mode: host`, `worker.yaml` không có namenode/spark-master, mọi giá trị host lấy từ biến. **[Claude chạy]**
+- [x] `tests/infra/test_compose.py`: cả hai file compose là YAML hợp lệ, mọi service `network_mode: host`, `worker.yaml` không có namenode/spark-master, mọi giá trị host lấy từ biến. **[Claude chạy]**
 - [ ] NameNode UI (9870) báo **3 Live DataNodes**; Spark master UI (8080) báo **3 workers**, mỗi worker đúng số core/RAM của node. **[Người dùng chạy]**; lưu ảnh chụp vào `results/figures/cluster_ui_*.png`.
 - [ ] `results/env/node-{1,2,3}.json` sinh bằng `print_versions.sh` trên từng máy.
 
