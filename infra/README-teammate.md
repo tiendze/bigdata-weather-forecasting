@@ -7,7 +7,7 @@ Máy của bạn chạy 3 container: DataNode (lưu dữ liệu HDFS), Spark Wor
 3. **`.wslconfig`**: tạo `%UserProfile%\.wslconfig` (mẫu `infra/wslconfig.example`, giá trị theo bảng dưới), rồi `wsl --shutdown` và mở lại Docker Desktop.
 4. **Kiểm tra máy**: `powershell -File infra/scripts/setup-node.ps1` (không sửa gì, báo PASS/FAIL).
 5. **Mở cổng** (PowerShell quyền Administrator): `powershell -File infra/scripts/open-firewall.ps1`. Chỉ mở cho dải Tailscale.
-6. **Lấy repo và image.** Repo: `git clone` ở đúng commit node-1 báo (cần cả `infra/` và `src/`). Image: nhận file `bdwf-node_0.1.tar` từ node-1 rồi `docker load -i bdwf-node_0.1.tar` (hoặc tự build: `docker build -t bdwf-node:0.1 -f infra/docker/Dockerfile infra/docker`, có thể mất hàng giờ).
+6. **Lấy repo và image.** Repo chưa push lên GitHub, nên nhận file `bdwf.bundle` từ node-1 (gửi bằng `tailscale file cp` hoặc USB) rồi: `git clone -b phase-05-cluster-3-nodes bdwf.bundle bigdata-weather-forecasting` (cần cả `infra/` và `src/`). Nếu sau này nhóm push nhánh này lên GitHub thì dùng `git clone`/`git pull` từ đó. Image: nhận file `bdwf-node_0.1.tar` từ node-1 rồi `docker load -i bdwf-node_0.1.tar` (hoặc tự build: `docker build -t bdwf-node:0.1 -f infra/docker/Dockerfile infra/docker`, có thể mất hàng giờ).
 7. **Cấu hình**: `Copy-Item infra/compose/.env.node2.example infra/compose/.env` (node-3 thì `.env.node3.example`). Mở `.env` xem hostname/IP có khớp `tailscale status` không.
 8. **Chạy**, sau khi node-1 báo đã lên: `docker compose -f infra/compose/worker.yaml up -d`
 

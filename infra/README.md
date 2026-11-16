@@ -99,15 +99,38 @@ Cụm thật dùng cùng image và template, chỉ khác file compose và `.env`
 
 Mỗi máy sao chép `.env.nodeN.example` thành `infra/compose/.env`. Hướng dẫn cho teammate nằm ở [`README-teammate.md`](README-teammate.md); `save-image.ps1` xuất image thành file `.tar` để `docker load` trên máy kia.
 
-**Chuyển node-1 từ single-node sang cụm (giữ dữ liệu HDFS Phase 2-4):** `node1.yaml` dùng cùng project `bdwf` và cùng volume `hdfs-nn`, `hdfs-dn` với `single-node.yaml`. Dừng stack một máy rồi mới `up`, **không bao giờ dùng `down -v`**:
+**Chuyển node-1 từ single-node sang cụm (giữ dữ liệu HDFS Phase 2-4).** `node1.yaml` dùng cùng project `bdwf` và cùng volume `hdfs-nn`, `hdfs-dn` với `single-node.yaml`; NameNode chỉ format khi chưa có `/hdfs/nn/current/VERSION`. **Không bao giờ dùng `down -v`.** Làm đúng thứ tự:
+
+1. `.wslconfig` của node-1 cần `memory=11GB` và **`processors=8`** (hiện là 6; worker 6 nhân cần chỗ cho NameNode/DataNode/driver). Sửa `%UserProfile%\.wslconfig`, chạy `wsl --shutdown`, mở lại Docker Desktop.
+2. Build lại image **trước khi `up`** (`entrypoint.sh` nằm trong image; image cũ làm `bdwf-monitor` thoát mã 2). Lớp nặng đã cache, chỉ lớp cuối build lại.
+3. Dừng stack một máy, chép `.env`, chạy `node1.yaml`.
 
 ```powershell
+docker build -t bdwf-node:0.1 -f infra/docker/Dockerfile infra/docker 2>&1 | Tee-Object logs/p5_build.log
 docker compose -f infra/compose/single-node.yaml down
 Copy-Item infra/compose/.env.node1.example infra/compose/.env
 docker compose -f infra/compose/node1.yaml up -d
 ```
 
-NameNode chỉ format khi chưa có `/hdfs/nn/current/VERSION`, nên dữ liệu cũ được giữ. `entrypoint.sh` nằm trong image, nên sau khi sửa nó phải `docker build` lại (lớp nặng đã cache, vài giây) trước khi `save-image.ps1`.
+Chia sẻ repo và image cho teammate khi chưa push (chạy trên node-1, thư mục gốc repo):
+
+```powershell
+git bundle create $env:USERPROFILEdwf.bundle phase-05-cluster-3-nodes
+powershell -File infra/scripts/save-image.ps1
+# gửi từng file: tailscale file cp $env:USERPROFILEdwf.bundle <tên-máy>:   (hoặc USB)
+```
+
+Máy nhận: `git clone -b phase-05-cluster-3-nodes bdwf.bundle bigdata-weather-forecasting` và `docker load -i bdwf-node_0.1.tar` (chi tiết ở `README-teammate.md`).
+
+Sau `up`, kiểm tra NameNode (8020) và Spark master (7077) không lỗi bind. Image không có `ss`/`netstat` (chỉ có `procps`), nên đọc `/proc/net/tcp` (`1F54` = cổng 8020, `1BA5` = 7077, trạng thái `0A` = LISTEN; địa chỉ `00000000` hoặc IP Tailscale là đúng, `0100007F` = chỉ loopback là sai):
+
+```powershell
+docker logs bdwf-namenode --tail 50 | Select-String "BindException|Cannot assign"      # mong đợi: không in gì
+docker logs bdwf-spark-master --tail 50 | Select-String "BindException|Cannot assign"  # mong đợi: không in gì
+docker exec bdwf-namenode bash -c 'grep -E ":(1F54|1BA5) [0-9A-F:]+ 0A " /proc/net/tcp /proc/net/tcp6'   # mong đợi: 2 dòng LISTEN
+```
+
+Nếu bind lỗi, báo Claude: cách sửa dự kiến là đặt `dfs.namenode.rpc-bind-host=0.0.0.0` / `spark.driver.bindAddress=0.0.0.0` (cần controller quyết, chưa làm).
 
 ## Kết quả kiểm tra điều kiện Docker
 

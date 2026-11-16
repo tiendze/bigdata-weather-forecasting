@@ -60,6 +60,14 @@ def test_every_service_uses_host_network_and_env_file(path):
         assert svc["image"] == "bdwf-node:0.1", name
 
 
+@pytest.mark.parametrize("path", [NODE1, WORKER], ids=lambda p: p.name)
+def test_datanode_and_worker_restart_unless_stopped(path):
+    # Worker bỏ cuộc sau ~16 lần đăng ký master lỗi (Ruling 13): phải tự chạy lại.
+    svcs = _load(path)["services"]
+    for name in ("datanode", "spark-worker"):
+        assert svcs[name]["restart"] == "unless-stopped", name
+
+
 def test_node1_services():
     svcs = _load(NODE1)["services"]
     assert set(svcs) == {"namenode", "datanode", "spark-master", "spark-worker", "history", "tools", "monitor"}
@@ -193,4 +201,5 @@ def test_teammate_guide_and_save_image_exist():
                    "print_versions.sh", "9870", "8080"):
         assert needle in guide, needle
     assert len(guide.splitlines()) <= 80  # <= 1 trang
+    assert "bdwf.bundle" in guide and "git clone -b phase-05-cluster-3-nodes" in guide
     assert "docker save" in (REPO / "infra" / "scripts" / "save-image.ps1").read_text(encoding="utf-8-sig")

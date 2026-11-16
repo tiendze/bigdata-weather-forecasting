@@ -33,6 +33,7 @@ services:
   datanode:
     <<: *node
     container_name: bdwf-datanode
+    restart: unless-stopped
     command: ["datanode"]
     depends_on: [namenode]
     volumes:
@@ -48,6 +49,7 @@ services:
   spark-worker:
     <<: *node
     container_name: bdwf-spark-worker
+    restart: unless-stopped  # Worker bỏ cuộc sau ~16 lần đăng ký lỗi; tự chạy lại khi master/NameNode lên chậm
     command: ["spark-worker"]
     depends_on: [spark-master]
 

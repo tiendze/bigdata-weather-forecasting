@@ -23,6 +23,7 @@ services:
   datanode:
     <<: *node
     container_name: bdwf-datanode
+    restart: unless-stopped
     command: ["datanode"]
     volumes:
       - ../conf:/opt/bdwf/conf:ro
@@ -32,6 +33,7 @@ services:
   spark-worker:
     <<: *node
     container_name: bdwf-spark-worker
+    restart: unless-stopped  # Worker bỏ cuộc sau ~16 lần đăng ký lỗi; tự chạy lại khi master/NameNode lên chậm
     command: ["spark-worker"]
 
   # Đo CPU/RAM/mạng/đĩa của node vào logs/monitor/<node>.csv (FR-EXP-2); collect-monitor.ps1 dùng container này.
