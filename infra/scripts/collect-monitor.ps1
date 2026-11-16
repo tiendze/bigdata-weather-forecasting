@@ -1,0 +1,42 @@
+﻿# Code nhóm viết (không thuộc thuml).
+# collect-monitor.ps1: gom CSV đo CPU/RAM của 3 node về node-1 qua HDFS (FR-EXP-2).
+# Service `monitor` (container bdwf-monitor) ghi /logs/monitor/<node>.csv trên mỗi node.
+#   -Mode put : chạy trên TỪNG node, đẩy /logs/monitor/<node>.csv lên HDFS /monitor/<node>.csv.
+#   -Mode get : chạy trên node-1 (sau khi cả 3 node đã put), kéo /monitor/*.csv về /logs/monitor/
+#               (thư mục logs/monitor của host được mount vào bdwf-monitor).
+# Lệnh sai (docker/hdfs trả mã khác 0) thì script dừng và báo lỗi, không im lặng.
+#
+# Chạy từ gốc repo (PowerShell 5.1 hoặc 7):
+#   powershell -File infra/scripts/collect-monitor.ps1 -Node node-2 -Mode put
+#   powershell -File infra/scripts/collect-monitor.ps1 -Node node-1 -Mode get
+# (File lưu UTF-8 có BOM để PowerShell 5.1 đọc đúng tiếng Việt.)
+param(
+    [Parameter(Mandatory = $true)]
+    [string]$Node,          # node-1 | node-2 | node-3 (tên dùng trong --node của monitor)
+    [Parameter(Mandatory = $true)]
+    [ValidateSet("put", "get")]
+    [string]$Mode,
+    [string]$Container = "bdwf-monitor"
+)
+
+$ErrorActionPreference = "Stop"
+
+function Invoke-Docker {
+    param([string[]]$DockerArgs)
+    Write-Host ("docker " + ($DockerArgs -join " "))
+    & docker @DockerArgs
+    if ($LASTEXITCODE -ne 0) {
+        throw "Lệnh docker thất bại (mã $LASTEXITCODE): docker $($DockerArgs -join ' ')"
+    }
+}
+
+if ($Mode -eq "put") {
+    Invoke-Docker @("exec", $Container, "hdfs", "dfs", "-mkdir", "-p", "/monitor")
+    Invoke-Docker @("exec", $Container, "hdfs", "dfs", "-put", "-f", "/logs/monitor/$Node.csv", "/monitor/$Node.csv")
+    Write-Host "Đã đẩy /logs/monitor/$Node.csv lên HDFS /monitor/$Node.csv"
+}
+else {
+    # docker exec không qua shell nên "/monitor/*.csv" được giữ nguyên và hdfs tự mở rộng glob trên HDFS.
+    Invoke-Docker @("exec", $Container, "hdfs", "dfs", "-get", "-f", "/monitor/*.csv", "/logs/monitor/")
+    Write-Host "Đã kéo /monitor/*.csv về logs/monitor/ (host)"
+}

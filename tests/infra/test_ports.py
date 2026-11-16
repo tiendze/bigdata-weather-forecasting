@@ -3,7 +3,7 @@
 Khóa danh sách cổng mở trên giao diện Tailscale (FR-INF-1, FR-INF-5, NFR-3):
 cổng trong `infra/scripts/open-firewall.ps1` phải đúng bảng ở docs/architecture.md §2.2
 và khớp với cấu hình thật trong infra/ (entrypoint, .env.example, template Spark/Hadoop).
-Ngoài ra kiểm cú pháp 3 script PowerShell bằng Parser của PowerShell (không chạy script).
+Ngoài ra kiểm cú pháp 4 script PowerShell bằng Parser của PowerShell (không chạy script).
 """
 import os
 import re
@@ -18,6 +18,7 @@ SCRIPTS = REPO / "infra" / "scripts"
 FIREWALL = SCRIPTS / "open-firewall.ps1"
 CHECK_NET = SCRIPTS / "check-network.ps1"
 SETUP = SCRIPTS / "setup-node.ps1"
+COLLECT = SCRIPTS / "collect-monitor.ps1"
 
 # Bảng cổng chuẩn: docs/architecture.md §2.2 và infra/README.md mục "Cổng".
 CANONICAL = {7077, 7078, 7079, 8020, 9864, 9866, 9867, 9870, 8080, 8081, 18080}
@@ -104,7 +105,7 @@ def _shells():
     return [s for s in ("pwsh", "powershell") if shutil.which(s)]
 
 
-@pytest.mark.parametrize("script", [FIREWALL, CHECK_NET, SETUP], ids=lambda p: p.name)
+@pytest.mark.parametrize("script", [FIREWALL, CHECK_NET, SETUP, COLLECT], ids=lambda p: p.name)
 def test_powershell_script_parses(script):
     shells = _shells()
     if not shells:
