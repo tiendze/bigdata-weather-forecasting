@@ -174,6 +174,7 @@ Các thiết lập mạng quan trọng:
 
 - Cấu hình Hadoop/Spark dùng **IP hoặc hostname Tailscale** (MagicDNS), không dùng IP wifi vì IP wifi đổi theo mạng.
 - Đặt `spark.driver.host` là IP Tailscale của node-1, nếu không executor có thể nhận được địa chỉ wifi nội bộ không truy cập được.
+- Docker Desktop (`network_mode: host`) không bind được IP Tailscale: "host" của nó là VM riêng (có `192.168.65.x`, `172.17.0.1`, không có `100.x`), nên NameNode/Spark master báo `Cannot assign requested address`. Cụm vì vậy chạy **Docker Engine trong distro WSL Ubuntu với mirrored networking** (distro thấy `100.71.179.51` trên node-1); đo trên node-1 ngày 2026-11-16.
 - Phương án dự phòng khi không nối được: Tailscale cài trong WSL → cuối cùng là nhiều container trên một máy, khi đó báo cáo phải ghi rõ là mô phỏng (FR-INF-5).
 
 Tài liệu: W1, W2 (WSL networking, `.wslconfig`), DK2, DK4 (Docker WSL, host network), T3, T4, T6, T7 (Tailscale), H5 (Hadoop cluster setup), S3, S12 (Spark standalone, configuration).

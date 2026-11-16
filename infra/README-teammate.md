@@ -1,31 +1,49 @@
 # Dựng node-2 / node-3 của cụm (hướng dẫn cho teammate)
 
-Máy của bạn chạy 3 container: DataNode (lưu dữ liệu HDFS), Spark Worker (tính toán), monitor (đo CPU/RAM). NameNode và Spark master ở node-1. Mỗi bước dưới đây chạy trong PowerShell, ở thư mục gốc repo.
+Máy bạn chạy 3 container: DataNode (lưu dữ liệu HDFS), Spark Worker (tính toán), monitor (đo CPU/RAM). NameNode và Spark master ở node-1. Docker chạy **trực tiếp trong Ubuntu (WSL2)**, không dùng Docker Desktop: "host" của Docker Desktop là một VM riêng, không thấy IP Tailscale nên NameNode/Spark không bind được. Lệnh `bash` chạy trong Ubuntu, lệnh `powershell` chạy ở Windows.
 
-1. **Tailscale.** Cài Tailscale, đăng nhập vào tailnet `tail61f4d5.ts.net` (link mời do node-1 gửi). Kiểm tra `tailscale status` thấy node-1.
-2. **Docker Desktop** (WSL2) với *Settings → Resources → Network → Enable host networking* đã bật, rồi khởi động lại Docker Desktop.
-3. **`.wslconfig`**: tạo `%UserProfile%\.wslconfig` (mẫu `infra/wslconfig.example`, giá trị theo bảng dưới), rồi `wsl --shutdown` và mở lại Docker Desktop.
-4. **Kiểm tra máy**: `powershell -File infra/scripts/setup-node.ps1` (không sửa gì, báo PASS/FAIL).
-5. **Mở cổng** (PowerShell quyền Administrator): `powershell -File infra/scripts/open-firewall.ps1`. Chỉ mở cho dải Tailscale.
-6. **Lấy repo và image.** Repo chưa push lên GitHub, nên nhận file `bdwf.bundle` từ node-1 (gửi bằng `tailscale file cp` hoặc USB) rồi: `git clone -b phase-05-cluster-3-nodes bdwf.bundle bigdata-weather-forecasting` (cần cả `infra/` và `src/`). Nếu sau này nhóm push nhánh này lên GitHub thì dùng `git clone`/`git pull` từ đó. Image: nhận file `bdwf-node_0.1.tar` từ node-1 rồi `docker load -i bdwf-node_0.1.tar` (hoặc tự build: `docker build -t bdwf-node:0.1 -f infra/docker/Dockerfile infra/docker`, có thể mất hàng giờ).
-7. **Cấu hình**: `Copy-Item infra/compose/.env.node2.example infra/compose/.env` (node-3 thì `.env.node3.example`). Mở `.env` xem hostname/IP có khớp `tailscale status` không.
-8. **Chạy**, sau khi node-1 báo đã lên: `docker compose -f infra/compose/worker.yaml up -d`
+1. **Tailscale.** Cài Tailscale cho Windows, đăng nhập tailnet `tail61f4d5.ts.net` (link mời do node-1 gửi). `tailscale status` phải thấy node-1.
+2. **Ubuntu + `.wslconfig`.** Cần distro Ubuntu chạy WSL 2 (`wsl --install -d Ubuntu`). Tạo `%UserProfile%\.wslconfig` (mẫu `infra/wslconfig.example`, giá trị theo bảng dưới, giữ `networkingMode=mirrored`), rồi `wsl --shutdown`.
+3. **Thoát Docker Desktop** (khay hệ thống > Quit) và tắt *Settings > General > Start Docker Desktop when you sign in*; tắt luôn *Resources > WSL integration* cho Ubuntu. Docker Desktop không được chạy cùng lúc (tranh cổng).
+4. **Docker Engine trong Ubuntu** (script tiện lợi chính thức của Docker, cài cả plugin compose; cách cài từng bước từ apt ở `infra/README.md`):
+```bash
+curl -fsSL https://get.docker.com | sh
+sudo usermod -aG docker $USER
+grep -q systemd=true /etc/wsl.conf 2>/dev/null || printf '[boot]\nsystemd=true\n' | sudo tee -a /etc/wsl.conf
+```
+   Ở PowerShell chạy `wsl --shutdown`, mở lại Ubuntu, kiểm `docker info`.
+5. **Repo và image.** Repo chưa push, nên nhận từ node-1 hai file `bdwf.bundle` và `bdwf-node_0.1.tar` (`tailscale file cp` hoặc USB), để ở `C:\Users\<tên>`. Trong Ubuntu:
+```bash
+cd /mnt/c/Users/<tên>
+git clone -b phase-05-cluster-3-nodes bdwf.bundle bigdata-weather-forecasting
+docker load -i /mnt/c/Users/<tên>/bdwf-node_0.1.tar
+```
+   (Nếu sau này nhóm push nhánh lên GitHub thì dùng `git clone`/`git pull` từ đó.)
+6. **Kiểm tra máy** (PowerShell, trong thư mục repo `C:\Users\<tên>\bigdata-weather-forecasting`): `powershell -File infra/scripts/setup-node.ps1` (không sửa gì, báo PASS/FAIL). Rồi **mở cổng** (PowerShell Administrator): `powershell -File infra/scripts/open-firewall.ps1`.
+7. **Chạy** sau khi node-1 báo đã lên (trong Ubuntu):
+```bash
+cd /mnt/c/Users/<tên>/bigdata-weather-forecasting
+cp infra/compose/.env.node2.example infra/compose/.env   # node-3: .env.node3.example
+docker compose -f infra/compose/worker.yaml up -d
+```
 
 | Máy | RAM | `.wslconfig` memory / processors | Worker memory / cores |
 |---|---|---|---|
 | node-2 (Ryzen 5 7535HS) | 16 GB | 11GB / 10 | 6g / 8 |
 | node-3 (i7-13650HX) | 24 GB | 18GB / 16 | 12g / 12 |
 
-Phần RAM còn lại (5-6 GB) dành cho Windows; cách tính nằm trong chú thích đầu file `.env.node*.example`.
+Phần RAM còn lại (5-6 GB) dành cho Windows; cách tính nằm ở chú thích đầu file `.env.node*.example`.
+
+**Giữ một cửa sổ Ubuntu mở** suốt lúc chạy thí nghiệm: WSL có thể dừng distro (và các container) khi không còn terminal nào mở (chưa kiểm chứng trên máy thật, sẽ xác nhận khi chạy).
 
 ## Kiểm tra
 
-- `docker ps` thấy `bdwf-datanode`, `bdwf-spark-worker`, `bdwf-monitor` đều `Up`.
-- Từ trình duyệt: NameNode UI `http://laptop-bottb07g.tail61f4d5.ts.net:9870` ghi **3 Live Nodes**; Spark master `http://laptop-bottb07g.tail61f4d5.ts.net:8080` ghi **3 Workers** (mỗi worker đúng cores/memory ở bảng trên).
-- Ghi phiên bản máy (đổi `node-2` thành `node-3` nếu cần), lệnh dùng container tạm, không cần container tools:
+- Trong Ubuntu: `docker ps` thấy `bdwf-datanode`, `bdwf-spark-worker`, `bdwf-monitor` đều `Up`.
+- Trình duyệt: NameNode UI `http://laptop-bottb07g.tail61f4d5.ts.net:9870` ghi **3 Live Nodes**; Spark master `http://laptop-bottb07g.tail61f4d5.ts.net:8080` ghi **3 Workers** (đúng cores/memory ở bảng trên).
+- Ghi phiên bản máy (trong Ubuntu, thư mục gốc repo; node-3 đổi `node-2` thành `node-3`):
 
-```powershell
-docker run --rm --network host -v "${PWD}:/workspace" -w /workspace -e PYTHONPATH=/workspace/src --entrypoint bash bdwf-node:0.1 infra/scripts/print_versions.sh node-2 tailscale-3-node
+```bash
+docker run --rm --network host -v "$PWD:/workspace" -w /workspace -e PYTHONPATH=/workspace/src --entrypoint bash bdwf-node:0.1 infra/scripts/print_versions.sh node-2 tailscale-3-node
 ```
 
 Gửi file `results/env/node-2.json` (hoặc `node-3.json`) cho node-1.
@@ -34,4 +52,4 @@ Gửi file `results/env/node-2.json` (hoặc `node-3.json`) cho node-1.
 
 - Không xóa volume `hdfs-dn` (đang giữ dữ liệu HDFS của máy bạn): không `docker compose down -v`, không `docker volume rm`, không `docker system prune --volumes`. Dừng bình thường: `docker compose -f infra/compose/worker.yaml down`.
 - Không `hdfs namenode -format` hay bất kỳ lệnh format nào; không chạy `worker.yaml` trên node-1.
-- Không đổi cổng, không mở firewall rộng hơn dải Tailscale. Không commit file `.env`.
+- Không bật lại Docker Desktop khi cụm đang chạy. Không đổi cổng, không mở firewall rộng hơn dải Tailscale. Không commit file `.env`.

@@ -5,6 +5,7 @@
 #   -Mode get : chạy trên node-1 (sau khi cả 3 node đã put), kéo /monitor/*.csv về
 #               /logs/monitor/collected/ (thư mục logs/monitor của host được mount vào bdwf-monitor).
 #               Không ghi vào /logs/monitor/ để khỏi đè file node-1.csv mà monitor đang ghi.
+# Docker Engine chạy trong distro WSL2 (-Distro, mặc định Ubuntu) nên mọi lệnh docker đi qua `wsl.exe -d <distro> --exec`.
 # Lệnh sai (docker/hdfs trả mã khác 0) thì script dừng và báo lỗi, không im lặng.
 #
 # Chạy từ gốc repo (PowerShell 5.1 hoặc 7):
@@ -17,17 +18,19 @@ param(
     [Parameter(Mandatory = $true)]
     [ValidateSet("put", "get")]
     [string]$Mode,
-    [string]$Container = "bdwf-monitor"
+    [string]$Container = "bdwf-monitor",
+    [string]$Distro = "Ubuntu"   # distro WSL2 đang chạy Docker Engine (Windows không có docker CLI khi bỏ Docker Desktop)
 )
 
 $ErrorActionPreference = "Stop"
 
+# docker chạy trong distro WSL; --exec = không qua shell của distro nên glob "/monitor/*.csv" giữ nguyên cho hdfs.
 function Invoke-Docker {
     param([string[]]$DockerArgs)
-    Write-Host ("docker " + ($DockerArgs -join " "))
-    & docker @DockerArgs
+    Write-Host ("wsl.exe -d $Distro --exec docker " + ($DockerArgs -join " "))
+    & wsl.exe -d $Distro --exec docker @DockerArgs
     if ($LASTEXITCODE -ne 0) {
-        throw "Lệnh docker thất bại (mã $LASTEXITCODE): docker $($DockerArgs -join ' ')"
+        throw "Lệnh docker thất bại (mã $LASTEXITCODE): wsl.exe -d $Distro --exec docker $($DockerArgs -join ' ')"
     }
 }
 

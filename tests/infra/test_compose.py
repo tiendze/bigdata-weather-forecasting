@@ -217,7 +217,51 @@ def test_no_ascii_control_characters(path):
 
 
 def test_readme_bind_check_captures_stderr():
-    # Hadoop/Spark ghi log ra stderr: thiếu 2>&1 thì Select-String im lặng cả khi bind lỗi.
+    # Hadoop/Spark ghi log ra stderr: thiếu 2>&1 thì Select-String/grep im lặng cả khi bind lỗi.
+    checked = 0
     for line in (REPO / "infra" / "README.md").read_text(encoding="utf-8").splitlines():
-        if "docker logs" in line and "Select-String" in line:
-            assert "2>&1 | Select-String" in line, line
+        if "docker logs" in line and ("Select-String" in line or "grep" in line):
+            assert "2>&1 |" in line, line
+            checked += 1
+    assert checked >= 2  # namenode và spark-master
+
+
+SCRIPTS = REPO / "infra" / "scripts"
+
+
+def _ps(name: str) -> str:
+    return (SCRIPTS / name).read_text(encoding="utf-8-sig")
+
+
+@pytest.mark.parametrize("name", ["collect-monitor.ps1", "save-image.ps1"])
+def test_docker_scripts_call_docker_through_wsl(name):
+    # Windows không còn docker CLI khi bỏ Docker Desktop: docker phải đi qua `wsl.exe -d $Distro`.
+    text = _ps(name)
+    code = "\n".join(ln.split("#", 1)[0] for ln in text.splitlines())
+    assert re.search(r'\$Distro\s*=\s*"Ubuntu"', text)
+    assert re.search(r"wsl\.exe\s+-d\s+\$Distro\s+--exec\s+docker", code)
+    assert not re.search(r"&\s+docker\b", code), "gọi docker trực tiếp trên Windows"
+
+
+def test_save_image_converts_windows_path_with_wslpath():
+    assert "wslpath" in _ps("save-image.ps1")
+
+
+def test_setup_node_checks_wsl_docker_engine_not_docker_desktop():
+    text = _ps("setup-node.ps1")
+    assert re.search(r'\$Distro\s*=\s*"Ubuntu"', text)
+    for needle in ("wsl.exe", "ip', '-4'", "tailscale ip -4", "docker info", "compose", "systemd", "com.docker.backend"):
+        assert needle in text, needle
+    assert "host networking" not in text.replace("Docker Desktop", "")  # không còn kiểm 'Enable host networking'
+
+
+def test_readme_documents_volume_migration_with_labels_and_version_check():
+    readme = (REPO / "infra" / "README.md").read_text(encoding="utf-8")
+    for needle in ("com.docker.compose.project=bdwf", "com.docker.compose.volume=hdfs-nn",
+                   "com.docker.compose.volume=hdfs-dn", "/v/current/VERSION", "C:\\bdwf-backup", "tar czf", "tar xzf",
+                   "processors=8", "wsl --shutdown", "systemd=true", "docker-compose-plugin"):
+        assert needle in readme, needle
+    # image phải build lại TRƯỚC khi sao lưu/up, và kiểm VERSION trước `up`
+    readme = readme[readme.index("## Cụm 3 máy"):]
+    assert readme.index("docker build") < readme.index("tar czf") < readme.index("tar xzf") < readme.index(
+        "/v/current/VERSION") < readme.index("docker compose -f infra/compose/node1.yaml up -d")

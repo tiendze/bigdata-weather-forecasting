@@ -13,7 +13,7 @@ Một image `bdwf-node` chạy mọi vai trò (`namenode`, `datanode`, `spark-ma
 
 ## Điều kiện
 
-1. Docker Desktop (WSL2 backend). `network_mode: host` trên Docker Desktop cần bật: **Settings → Resources → Network → Enable host networking**, rồi khởi động lại Docker Desktop. Kiểm tra: `docker info --format "{{.OperatingSystem}} {{.ServerVersion}}"`.
+1. Docker Desktop (WSL2 backend). `network_mode: host` trên Docker Desktop cần bật: **Settings → Resources → Network → Enable host networking**, rồi khởi động lại Docker Desktop. Kiểm tra: `docker info --format "{{.OperatingSystem}} {{.ServerVersion}}"`. Điều kiện này chỉ áp dụng cho stack một máy trên Docker Desktop; cụm 3 máy dùng Docker Engine trong WSL Ubuntu (mục "Cụm 3 máy" bên dưới).
 2. (Tùy chọn) giới hạn RAM cho WSL2: sao chép `infra/wslconfig.example` thành `%UserProfile%\.wslconfig`, chỉnh `memory=` (chừa 4-6 GB cho Windows), rồi `wsl --shutdown`.
 3. Windows: file `.sh` và `.tmpl` phải giữ LF; repo có `.gitattributes` lo việc này.
 
@@ -97,40 +97,96 @@ Cụm thật dùng cùng image và template, chỉ khác file compose và `.env`
 | node-1 | `infra/compose/node1.yaml` | `.env.node1.example` | namenode, datanode, spark-master, spark-worker, history, tools, monitor |
 | node-2, node-3 | `infra/compose/worker.yaml` | `.env.node2.example`, `.env.node3.example` | datanode, spark-worker, monitor |
 
-Mỗi máy sao chép `.env.nodeN.example` thành `infra/compose/.env`. Hướng dẫn cho teammate nằm ở [`README-teammate.md`](README-teammate.md); `save-image.ps1` xuất image thành file `.tar` để `docker load` trên máy kia.
+Mỗi máy sao chép `.env.nodeN.example` thành `infra/compose/.env`. Hướng dẫn cho teammate nằm ở [`README-teammate.md`](README-teammate.md).
 
-**Chuyển node-1 từ single-node sang cụm (giữ dữ liệu HDFS Phase 2-4).** `node1.yaml` dùng cùng project `bdwf` và cùng volume `hdfs-nn`, `hdfs-dn` với `single-node.yaml`; NameNode chỉ format khi chưa có `/hdfs/nn/current/VERSION`. **Không bao giờ dùng `down -v`.** Làm đúng thứ tự:
+**Docker Engine chạy trong WSL Ubuntu, không dùng Docker Desktop.** Đo trên node-1 ngày 2026-11-16: với Docker Desktop, `network_mode: host` là mạng của VM Docker Desktop (có `192.168.65.x`, `172.17.0.1`, không có `100.x`), nên NameNode/Spark master báo `BindException: Cannot assign requested address` khi bind vào hostname Tailscale. Trong distro Ubuntu có mirrored networking, `ip -4 addr` thấy `inet 100.71.179.51/32` (interface `eth2`). Vì vậy cả 3 máy chạy Docker Engine trong Ubuntu; Docker Desktop **không được chạy** cùng lúc (tranh cổng). Mọi lệnh `docker`/`docker compose` bên dưới chạy **trong Ubuntu**, từ repo ở `/mnt/c/...`. Ba script PowerShell (`setup-node.ps1`, `collect-monitor.ps1`, `save-image.ps1`) có tham số `-Distro` (mặc định `Ubuntu`) và gọi docker qua `wsl.exe -d <distro> --exec`.
 
-1. `.wslconfig` của node-1 cần `memory=11GB` và **`processors=8`** (hiện là 6; worker 6 nhân cần chỗ cho NameNode/DataNode/driver). Sửa `%UserProfile%\.wslconfig`, chạy `wsl --shutdown`, mở lại Docker Desktop.
-2. Build lại image **trước khi `up`** (`entrypoint.sh` nằm trong image; image cũ làm `bdwf-monitor` thoát mã 2). Lớp nặng đã cache, chỉ lớp cuối build lại.
-3. Dừng stack một máy, chép `.env`, chạy `node1.yaml`.
+### Chuẩn bị mỗi máy (một lần)
 
-```powershell
-docker build -t bdwf-node:0.1 -f infra/docker/Dockerfile infra/docker 2>&1 | Tee-Object logs/p5_build.log
-docker compose -f infra/compose/single-node.yaml down
-Copy-Item infra/compose/.env.node1.example infra/compose/.env
-docker compose -f infra/compose/node1.yaml up -d
+1. **Cài Docker Engine + compose plugin trong Ubuntu** (kho apt chính thức của Docker; cách nhanh hơn là `curl -fsSL https://get.docker.com | sh`, script tiện lợi, đủ cho môi trường học tập):
+
+```bash
+sudo apt-get update
+sudo apt-get install -y ca-certificates curl
+sudo install -m 0755 -d /etc/apt/keyrings
+sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+sudo chmod a+r /etc/apt/keyrings/docker.asc
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "${UBUNTU_CODENAME:-$VERSION_CODENAME}") stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+sudo apt-get update
+sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+sudo usermod -aG docker $USER
 ```
 
-Chia sẻ repo và image cho teammate khi chưa push (chạy trên node-1, thư mục gốc repo):
+2. **Bật systemd** để `dockerd` tự chạy khi distro khởi động: `/etc/wsl.conf` phải có `[boot]` và `systemd=true` (`printf '[boot]\nsystemd=true\n' | sudo tee -a /etc/wsl.conf` nếu chưa có). Rồi ở PowerShell `wsl --shutdown`, mở lại Ubuntu (đóng và mở lại shell cũng áp dụng nhóm `docker`). Kiểm: `docker info` và `docker compose version`. Không có systemd thì tự chạy `sudo service docker start` mỗi lần mở distro.
+3. **Thoát Docker Desktop** (khay hệ thống > Quit Docker Desktop), tắt *Settings > General > Start Docker Desktop when you sign in to Windows* và *Settings > Resources > WSL integration* cho Ubuntu (tránh lệnh `docker` trong Ubuntu trỏ nhầm sang Docker Desktop).
+4. **Kiểm tra** (PowerShell, gốc repo, không sửa gì): `powershell -File infra/scripts/setup-node.ps1`. Script xác nhận distro là WSL 2, IP `100.x` trong Ubuntu bằng `tailscale ip -4`, `docker info` + compose chạy trong Ubuntu, systemd là PID 1, Docker Desktop không chạy.
+5. **Giữ một cửa sổ Ubuntu mở** suốt lúc chạy thí nghiệm: WSL có thể dừng distro (và các container) khi không còn terminal nào mở. Chưa kiểm chứng trên máy thật, sẽ xác nhận khi chạy.
+
+### Chuyển node-1 từ Docker Desktop sang Docker Engine (giữ dữ liệu HDFS Phase 2-4)
+
+Dữ liệu Phase 2-4 nằm trong volume `bdwf_hdfs-nn`, `bdwf_hdfs-dn` của Docker Desktop. Sao lưu rồi khôi phục vào Docker Engine; **không format lại NameNode và không bao giờ dùng `down -v`**. Entrypoint chỉ format khi `/hdfs/nn/current/VERSION` chưa có, nên phải kiểm file này trước khi `up`.
+
+0. `.wslconfig` của node-1: `memory=11GB`, **`processors=8`** (hiện là 6; worker 6 nhân cần chỗ cho NameNode/DataNode/driver), giữ `networkingMode=mirrored`; chạy `wsl --shutdown` sau khi sao lưu xong ở bước i, không phải trước (Docker Desktop cần chạy để sao lưu).
+1. **(i) Trên Docker Desktop, trước khi chuyển** (PowerShell, gốc repo). Build lại image với entrypoint mới (lớp nặng đã cache; image cũ làm `bdwf-monitor` thoát mã 2), dừng mọi container bdwf, nén từng volume ở chế độ chỉ đọc vào `C:\bdwf-backup` (ngoài OneDrive), lưu image:
+
+```powershell
+Copy-Item -Force infra/compose/.env.node1.example infra/compose/.env
+docker build -t bdwf-node:0.1 -f infra/docker/Dockerfile infra/docker 2>&1 | Tee-Object logs/p5_build.log
+docker compose -f infra/compose/node1.yaml down
+docker ps --filter name=bdwf-          # mong đợi: không còn container
+New-Item -ItemType Directory -Force C:\bdwf-backup | Out-Null
+docker run --rm -v bdwf_hdfs-nn:/v:ro -v C:\bdwf-backup:/b --entrypoint bash bdwf-node:0.1 -c "tar czf /b/hdfs-nn.tgz -C /v ."
+docker run --rm -v bdwf_hdfs-dn:/v:ro -v C:\bdwf-backup:/b --entrypoint bash bdwf-node:0.1 -c "tar czf /b/hdfs-dn.tgz -C /v ."
+docker save -o C:\bdwf-backup\bdwf-node_0.1.tar bdwf-node:0.1
+Get-ChildItem C:\bdwf-backup | Select-Object Name, @{n='MB'; e={[math]::Round($_.Length / 1MB, 1)}}
+```
+
+2. **Chuyển sang Ubuntu.** Sửa `.wslconfig` (bước 0), `wsl --shutdown`, thoát Docker Desktop và làm phần "Chuẩn bị mỗi máy" ở trên.
+3. **(ii) Trong Ubuntu: nạp image, tạo volume kèm nhãn compose, khôi phục.** Nhãn `com.docker.compose.project` / `com.docker.compose.volume` để compose nhận volume là của mình (volume tạo bằng `docker volume create` trơn có thể làm compose cảnh báo "was not created by Docker Compose"):
+
+```bash
+docker load -i /mnt/c/bdwf-backup/bdwf-node_0.1.tar
+docker volume create --label com.docker.compose.project=bdwf --label com.docker.compose.volume=hdfs-nn bdwf_hdfs-nn
+docker volume create --label com.docker.compose.project=bdwf --label com.docker.compose.volume=hdfs-dn bdwf_hdfs-dn
+docker run --rm -v bdwf_hdfs-nn:/v -v /mnt/c/bdwf-backup:/b:ro --entrypoint bash bdwf-node:0.1 -c "tar xzf /b/hdfs-nn.tgz -C /v"
+docker run --rm -v bdwf_hdfs-dn:/v -v /mnt/c/bdwf-backup:/b:ro --entrypoint bash bdwf-node:0.1 -c "tar xzf /b/hdfs-dn.tgz -C /v"
+```
+
+4. **(iii) Kiểm tra TRƯỚC KHI `up`:** `docker run --rm -v bdwf_hdfs-nn:/v --entrypoint ls bdwf-node:0.1 /v/current/VERSION`. Phải in ra `/v/current/VERSION`; nếu báo lỗi thì **dừng**, không `up` (NameNode sẽ format thành cụm trống). Kiểm nhãn: `docker volume inspect bdwf_hdfs-nn --format '{{json .Labels}}'`. Phương án khác nếu compose vẫn cảnh báo: để compose tạo volume trước bằng `docker compose -f infra/compose/node1.yaml up --no-start` (container chưa chạy nên chưa format), rồi khôi phục như trên. Cả hai cách chưa được chạy thử trên máy thật; nếu có cảnh báo thì báo Claude.
+5. **Chạy node-1** (trong Ubuntu; `REPO` là đường dẫn `/mnt/c/...` tới thư mục gốc repo):
+
+```bash
+cd "$REPO"
+docker compose -f infra/compose/node1.yaml up -d
+docker compose -f infra/compose/node1.yaml ps
+```
+
+6. **Kiểm tra bind** của NameNode (8020) và Spark master (7077). Hadoop/Spark ghi log ra stderr nên phải có `2>&1`. Trong Ubuntu có `ss`:
+
+```bash
+docker logs bdwf-namenode --tail 50 2>&1 | grep -E "BindException|Cannot assign"        # mong đợi: không in gì
+docker logs bdwf-spark-master --tail 50 2>&1 | grep -E "BindException|Cannot assign"    # mong đợi: không in gì
+ss -ltn | grep -E ':(8020|7077) '    # mong đợi: 2 dòng LISTEN, địa chỉ 100.71.179.51 hoặc 0.0.0.0/*, không phải 127.0.0.1
+docker exec bdwf-tools hdfs dfsadmin -report | grep "Live datanodes"
+docker exec bdwf-tools hdfs dfs -ls /          # còn dữ liệu cũ
+```
+
+Nếu bind lỗi, báo Claude: cách sửa dự kiến là đặt `dfs.namenode.rpc-bind-host=0.0.0.0` / `spark.driver.bindAddress=0.0.0.0` (cần controller quyết, chưa làm). Giữ volume Docker Desktop và thư mục `C:\bdwf-backup` cho đến khi cụm chạy ổn và đã có bản sao dữ liệu khác.
+
+### Chia sẻ repo và image cho teammate (repo chưa push)
+
+Trên node-1, ở thư mục gốc repo (PowerShell):
 
 ```powershell
 git bundle create $env:USERPROFILE\bdwf.bundle phase-05-cluster-3-nodes
-powershell -File infra/scripts/save-image.ps1
-# gửi từng file: tailscale file cp $env:USERPROFILE\bdwf.bundle <tên-máy>:   (hoặc USB)
+# gửi file: tailscale file cp $env:USERPROFILE\bdwf.bundle <tên-máy>:   (hoặc USB); file image: C:\bdwf-backup\bdwf-node_0.1.tar
 ```
 
-Máy nhận: `git clone -b phase-05-cluster-3-nodes bdwf.bundle bigdata-weather-forecasting` và `docker load -i bdwf-node_0.1.tar` (chi tiết ở `README-teammate.md`).
+Sau khi image đã nằm trong Docker Engine của Ubuntu, có thể xuất lại bằng `powershell -File infra/scripts/save-image.ps1` (`-Out` là đường dẫn Windows, script đổi sang `/mnt/c/...` bằng `wslpath`). Máy nhận làm theo `README-teammate.md`: `git clone -b phase-05-cluster-3-nodes bdwf.bundle bigdata-weather-forecasting` và `docker load -i /mnt/c/.../bdwf-node_0.1.tar` trong Ubuntu.
 
-Sau `up`, kiểm tra NameNode (8020) và Spark master (7077) không lỗi bind. Image không có `ss`/`netstat` (chỉ có `procps`), nên đọc `/proc/net/tcp` (`1F54` = cổng 8020, `1BA5` = 7077, trạng thái `0A` = LISTEN; địa chỉ `00000000` hoặc IP Tailscale là đúng, `0100007F` = chỉ loopback là sai):
+### Ghi phiên bản môi trường (print_versions)
 
-```powershell
-docker logs bdwf-namenode --tail 50 2>&1 | Select-String "BindException|Cannot assign"      # mong đợi: không in gì
-docker logs bdwf-spark-master --tail 50 2>&1 | Select-String "BindException|Cannot assign"  # mong đợi: không in gì
-docker exec bdwf-namenode bash -c 'grep -E ":(1F54|1BA5) [0-9A-F:]+ 0A " /proc/net/tcp /proc/net/tcp6'   # mong đợi: 2 dòng LISTEN
-```
-
-Nếu bind lỗi, báo Claude: cách sửa dự kiến là đặt `dfs.namenode.rpc-bind-host=0.0.0.0` / `spark.driver.bindAddress=0.0.0.0` (cần controller quyết, chưa làm).
+Trong Ubuntu, thư mục gốc repo. node-1: `docker exec -w /workspace bdwf-tools bash infra/scripts/print_versions.sh node-1 tailscale-3-node`. node-2/3 (không có container tools): `docker run --rm --network host -v "$PWD:/workspace" -w /workspace -e PYTHONPATH=/workspace/src --entrypoint bash bdwf-node:0.1 infra/scripts/print_versions.sh node-2 tailscale-3-node`.
 
 ## Kết quả kiểm tra điều kiện Docker
 
