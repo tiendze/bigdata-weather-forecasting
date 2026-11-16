@@ -112,7 +112,7 @@ def run_repeated(fn: Callable[[], dict], n_measured: int = 3) -> dict
 ```
 
 **Tiêu chí kiểm tra:**
-- [ ] Test: `sample_once` có đủ khóa; `summarize_interval` trên CSV tự tạo cho đúng mean/max; `run_repeated` gọi `fn` đúng `n_measured + 1` lần và lần đầu nằm riêng ở `first_run`. **[Claude chạy]**
+- [x] Test: `sample_once` có đủ khóa; `summarize_interval` trên CSV tự tạo cho đúng mean/max; `run_repeated` gọi `fn` đúng `n_measured + 1` lần và lần đầu nằm riêng ở `first_run`. **[Claude chạy]**
 - [ ] Service `monitor` trên 3 node ghi CSV liên tục; script `infra/scripts/collect-monitor.ps1` gom CSV về node-1 (`hdfs dfs -put` từ mỗi node, rồi `-get` ở node-1).
 
 ### Task 6: E1 — PSV vs Parquet
