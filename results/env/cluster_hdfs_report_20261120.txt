@@ -1,0 +1,82 @@
+Configured Capacity: 3243303530496 (2.95 TB)
+Present Capacity: 3047064162304 (2.77 TB)
+DFS Remaining: 3046230999040 (2.77 TB)
+DFS Used: 833163264 (794.57 MB)
+DFS Used%: 0.03%
+Replicated Blocks:
+	Under replicated blocks: 0
+	Blocks with corrupt replicas: 0
+	Missing blocks: 0
+	Missing blocks (with replication factor 1): 0
+	Low redundancy blocks with highest priority to recover: 0
+	Pending deletion blocks: 0
+Erasure Coded Block Groups: 
+	Low redundancy block groups: 0
+	Block groups with corrupt internal blocks: 0
+	Missing block groups: 0
+	Low redundancy blocks with highest priority to recover: 0
+	Pending deletion blocks: 0
+
+-------------------------------------------------
+Live datanodes (3):
+
+Name: 100.111.73.121:9866 (laptop-4s5ik2d8.tail61f4d5.ts.net)
+Hostname: laptop-4s5ik2d8.tail61f4d5.ts.net
+Decommission Status : Normal
+Configured Capacity: 1081101176832 (1006.85 GB)
+DFS Used: 229376 (224 KB)
+Non DFS Used: 8684912640 (8.09 GB)
+DFS Remaining: 1017423679488 (947.55 GB)
+DFS Used%: 0.00%
+DFS Remaining%: 94.11%
+Configured Cache Capacity: 0 (0 B)
+Cache Used: 0 (0 B)
+Cache Remaining: 0 (0 B)
+Cache Used%: 100.00%
+Cache Remaining%: 0.00%
+Xceivers: 0
+Last contact: Fri Nov 20 13:17:17 UTC 2026
+Last Block Report: Fri Nov 20 13:16:47 UTC 2026
+Num of Blocks: 1
+
+
+Name: 100.71.179.51:9866 (laptop-bottb07g.tail61f4d5.ts.net)
+Hostname: laptop-bottb07g.tail61f4d5.ts.net
+Decommission Status : Normal
+Configured Capacity: 1081101176832 (1006.85 GB)
+DFS Used: 832905216 (794.32 MB)
+Non DFS Used: 8979161088 (8.36 GB)
+DFS Remaining: 1016296755200 (946.50 GB)
+DFS Used%: 0.08%
+DFS Remaining%: 94.01%
+Configured Cache Capacity: 0 (0 B)
+Cache Used: 0 (0 B)
+Cache Remaining: 0 (0 B)
+Cache Used%: 100.00%
+Cache Remaining%: 0.00%
+Xceivers: 0
+Last contact: Fri Nov 20 13:17:17 UTC 2026
+Last Block Report: Fri Nov 20 13:16:47 UTC 2026
+Num of Blocks: 3811
+
+
+Name: 100.85.94.89:9866 (teddy.tail61f4d5.ts.net)
+Hostname: teddy.tail61f4d5.ts.net
+Decommission Status : Normal
+Configured Capacity: 1081101176832 (1006.85 GB)
+DFS Used: 28672 (28 KB)
+Non DFS Used: 13598228480 (12.66 GB)
+DFS Remaining: 1012510564352 (942.97 GB)
+DFS Used%: 0.00%
+DFS Remaining%: 93.66%
+Configured Cache Capacity: 0 (0 B)
+Cache Used: 0 (0 B)
+Cache Remaining: 0 (0 B)
+Cache Used%: 100.00%
+Cache Remaining%: 0.00%
+Xceivers: 0
+Last contact: Fri Nov 20 13:17:18 UTC 2026
+Last Block Report: Fri Nov 20 13:16:52 UTC 2026
+Num of Blocks: 0
+
+

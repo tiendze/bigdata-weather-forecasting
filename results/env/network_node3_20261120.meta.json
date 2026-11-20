@@ -1,0 +1,13 @@
+{
+    "timestamp_utc":  "2026-11-20T13:19:44Z",
+    "local_computer":  "TEDDY",
+    "local_tailscale_ip":  "100.85.94.89",
+    "git_commit":  "6581fc3",
+    "peers":  [
+                  "laptop-bottb07g.tail61f4d5.ts.net",
+                  "laptop-4s5ik2d8.tail61f4d5.ts.net"
+              ],
+    "ping_count":  5,
+    "timeout_ms":  1500,
+    "iperf":  false
+}

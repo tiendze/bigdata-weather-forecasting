@@ -5,14 +5,14 @@
   "java": "openjdk version \"11.0.32.1\" 2026-08-18",
   "python": "3.10.12",
   "cpu": "x86_64",
-  "cpu_count": 6,
+  "cpu_count": 8,
   "ram_gb": 10.7,
-  "network": "single-node",
+  "network": "tailscale-3-node",
   "env": {
-    "hostname": "docker-desktop",
+    "hostname": "LAPTOP-BOTTB07G",
     "os": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
     "cpu": "x86_64",
-    "cpu_count": 6,
+    "cpu_count": 8,
     "ram_gb": 10.7,
     "python": "3.10.12",
     "packages": {

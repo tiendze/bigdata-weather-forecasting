@@ -36,8 +36,8 @@
 
 **Tiêu chí kiểm tra:**
 - [x] Test lint/parse: `tests/infra/test_ports.py` kiểm tra danh sách cổng trong `open-firewall.ps1` khớp đúng với `spark-defaults.conf.tmpl`/`hdfs-site.xml.tmpl` (7077, 7078, 7079, 8020, 9864, 9866, 9867, 9870, 8080, 8081, 18080). **[Claude chạy]**
-- [ ] Từ node-1 thấy cổng 9866/8081 của node-2, node-3 mở; từ node-2/3 thấy 8020/7077/7078/7079 của node-1 mở. **[Người dùng chạy]** trên cả 3 máy.
-- [ ] Nếu bước này thất bại sau khi thử cả hai cách (Tailscale trên Windows rồi trong WSL), dừng lại và hỏi người dùng có chuyển sang phương án mô phỏng không.
+- [x] Từ node-1 thấy cổng 9866/8081 của node-2, node-3 mở; từ node-2/3 thấy 8020/7077/7078/7079 của node-1 mở. **[Người dùng chạy]** trên cả 3 máy. *(2026-11-20: `results/env/network_node{1,2,3}_20261120.json`; 7078/7079 chỉ mở khi có driver chạy, đã chứng minh bằng job `pi` có executor trên cả 3 máy.)*
+- [x] Nếu bước này thất bại sau khi thử cả hai cách (Tailscale trên Windows rồi trong WSL), dừng lại và hỏi người dùng có chuyển sang phương án mô phỏng không. *(Không cần mô phỏng: Docker Desktop không bind được IP Tailscale; người dùng chọn Docker Engine trong WSL Ubuntu mirrored, chạy được, xem `infra/README.md`.)*
 
 ### Task 2: Compose cho node-1 / worker và hướng dẫn teammate
 
@@ -51,8 +51,8 @@
 
 **Tiêu chí kiểm tra:**
 - [x] `tests/infra/test_compose.py`: cả hai file compose là YAML hợp lệ, mọi service `network_mode: host`, `worker.yaml` không có namenode/spark-master, mọi giá trị host lấy từ biến. **[Claude chạy]**
-- [ ] NameNode UI (9870) báo **3 Live DataNodes**; Spark master UI (8080) báo **3 workers**, mỗi worker đúng số core/RAM của node. **[Người dùng chạy]**; lưu ảnh chụp vào `results/figures/cluster_ui_*.png`.
-- [ ] `results/env/node-{1,2,3}.json` sinh bằng `print_versions.sh` trên từng máy.
+- [x] NameNode UI (9870) báo **3 Live DataNodes**; Spark master UI (8080) báo **3 workers**, mỗi worker đúng số core/RAM của node. **[Người dùng chạy]**; lưu ảnh chụp vào `results/figures/cluster_ui_*.png`.
+- [x] `results/env/node-{1,2,3}.json` sinh bằng `print_versions.sh` trên từng máy.
 
 ### Task 3: Chứng minh lưu trữ phân tán và hệ số nhân bản
 
