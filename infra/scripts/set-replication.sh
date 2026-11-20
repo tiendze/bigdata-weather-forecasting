@@ -15,10 +15,10 @@ else
 fi
 
 echo "replication=${REPLICATION}"
-echo "start_utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 for p in "${paths[@]}"; do
   # -du -s in "<bytes một bản> <bytes mọi bản sao> <path>"; lấy cột 1 (dữ liệu logic, trước khi nhân bản).
   echo "du_path=${p} bytes=$(hdfs dfs -du -s "$p" | awk '{print $1}')"
 done
+echo "start_utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 hdfs dfs -setrep -w "$REPLICATION" "${paths[@]}"
 echo "end_utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)"

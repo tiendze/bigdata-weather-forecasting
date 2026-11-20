@@ -24,7 +24,9 @@ from bdwf.common.results import write_result
 # "/features/vn_3h/meta.json 7097 bytes, replicated: replication=1, 1 block(s):  OK"
 _FILE = re.compile(r"^/.* \d+ bytes, replicated:")
 # "0. BP-...:blk_1073745600_4776 len=7097 Live_repl=1  [DatanodeInfoWithStorage[IP:9866,DS-...,DISK], ...]"
-_BLOCK = re.compile(r"^\d+\. BP-\S+:blk_\S+ len=\d+ Live_repl=(\d+)\s+\[(.*)\]\s*$")
+# Block lỗi không có Live_repl, ví dụ "0. BP-...:blk_1_1 len=10 MISSING!": vẫn đếm là block, nhân bản 0.
+_BLOCK = re.compile(r"^\d+\. BP-\S+:blk_\S+(.*)$")
+_LIVE_REPL = re.compile(r"Live_repl=(\d+)")
 _DATANODE = re.compile(r"DatanodeInfoWithStorage\[([^:,\]]+):")
 
 
@@ -38,8 +40,9 @@ def parse_fsck(text: str) -> dict:
             continue
         m = _BLOCK.match(line)
         if m:
-            hist[int(m.group(1))] += 1
-            for ip in _DATANODE.findall(m.group(2)):
+            live = _LIVE_REPL.search(m.group(1))
+            hist[int(live.group(1)) if live else 0] += 1
+            for ip in _DATANODE.findall(m.group(1)):
                 per_node[ip] += 1
     return {
         "n_files": n_files,

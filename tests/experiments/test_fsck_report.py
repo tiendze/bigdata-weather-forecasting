@@ -49,6 +49,38 @@ def test_parse_dựng_tay_hai_vị_trí_mỗi_block():
     assert r["blocks_per_datanode"] == {"100.71.179.51": 1, "100.111.73.121": 2, "100.85.94.89": 1}
 
 
+def test_parse_block_missing_tính_là_nhân_bản_0():
+    # DỰNG TAY (không phải output thật): block lỗi Hadoop 3 in "MISSING!" thay cho Live_repl và danh sách vị trí.
+    text = (
+        "/d/a 10 bytes, replicated: replication=2, 1 block(s):  MISSING 1 blocks of total size 10 B\n"
+        "0. BP-1-1.1.1.1-1:blk_1_1 len=10 MISSING!\n"
+        "\n"
+        "/d/b 20 bytes, replicated: replication=2, 1 block(s):  OK\n"
+        "0. BP-1-1.1.1.1-1:blk_2_2 len=20 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-aaa,DISK]]\n"
+    )
+    r = parse_fsck(text)
+    assert r["n_files"] == 2
+    assert r["n_blocks"] == 2
+    assert r["replication_hist"] == {0: 1, 1: 1}
+    assert r["blocks_per_datanode"] == {"100.71.179.51": 1}
+
+
+def test_parse_crlf_giống_lf():
+    text = FIXTURE.read_text(encoding="utf-8")
+    assert parse_fsck(text.replace("\n", "\r\n")) == parse_fsck(text)
+
+
+def test_parse_đường_dẫn_file_có_dấu_cách():
+    # DỰNG TAY: đường dẫn có dấu cách vẫn là một file.
+    text = (
+        "/d/my file.parquet 10 bytes, replicated: replication=1, 1 block(s):  OK\n"
+        "0. BP-1-1.1.1.1-1:blk_1_1 len=10 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-aaa,DISK]]\n"
+    )
+    r = parse_fsck(text)
+    assert r["n_files"] == 1
+    assert r["n_blocks"] == 1
+
+
 def test_parse_không_có_block_trả_về_rỗng():
     r = parse_fsck("/d <dir>\n")
     assert r == {"n_files": 0, "n_blocks": 0, "replication_hist": {}, "blocks_per_datanode": {}}
@@ -81,3 +113,6 @@ def test_set_replication_nội_dung():
     assert "REPLICATION:-2" in text
     for key in ("start_utc=", "end_utc="):
         assert key in text
+    # du chạy trước start_utc để không tính vào thời gian sao chép; start_utc ngay trước setrep.
+    code = "\n".join(ln for ln in text.splitlines() if not ln.lstrip().startswith("#"))
+    assert code.index("hdfs dfs -du -s") < code.index("start_utc=") < code.index("-setrep -w") < code.index("end_utc=")
