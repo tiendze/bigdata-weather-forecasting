@@ -64,8 +64,8 @@
 - Produces: `parse_fsck(text: str) -> dict` → `{"n_files", "n_blocks", "replication_hist": {r: n}, "blocks_per_datanode": {host: n}}`; `write_result("fsck", …)`.
 
 **Tiêu chí kiểm tra:**
-- [ ] Unit test parser trên fixture. **[Claude chạy]**
-- [ ] Sau khi đặt nhân bản và chạy `hdfs balancer` (nếu cần), `fsck` của `/features/vn_3h` cho thấy mọi block có 2 bản sao, nằm trên ≥ 2 node khác nhau; `/raw` của thang E2 có block trên cả 3 node. **[Người dùng chạy]**
+- [x] Unit test parser trên fixture. **[Claude chạy]** *(fixture thật r=1 `tests/fixtures/hdfs/fsck_vn3h_r1.txt` và r=2 `fsck_vn3h_r2.txt`; `tests/experiments/test_fsck_report.py` 10 passed.)*
+- [x] Sau khi đặt nhân bản và chạy `hdfs balancer` (nếu cần), `fsck` của `/features/vn_3h` cho thấy mọi block có 2 bản sao, nằm trên ≥ 2 node khác nhau; `/raw` của thang E2 có block trên cả 3 node. **[Người dùng chạy]** *(2026-11-22: `set-replication.sh` xong 13:44:33→15:10:05 UTC, `results/env/setrep_20261122.txt`; fsck `/features/vn_3h` 10/10 block có 2 bản sao trên 2 IP khác nhau, `/` HEALTHY 3 DataNode, under-replicated 0, `results/fsck/`. Không cần `hdfs balancer`: bản sao thứ hai đã chia cho node-2/node-3. Phần `/raw` của thang E2 kiểm ở Task 4 vì thang chưa có.)*
 - [ ] (Tùy chọn, NFR-4) Tắt DataNode node-3 trong lúc đọc `/features/vn_3h` → job vẫn đọc đủ; ghi lại kết quả.
 
 ### Task 4: Ingest phân tán theo node và thang dữ liệu E2/E3
@@ -113,7 +113,7 @@ def run_repeated(fn: Callable[[], dict], n_measured: int = 3) -> dict
 
 **Tiêu chí kiểm tra:**
 - [x] Test: `sample_once` có đủ khóa; `summarize_interval` trên CSV tự tạo cho đúng mean/max; `run_repeated` gọi `fn` đúng `n_measured + 1` lần và lần đầu nằm riêng ở `first_run`. **[Claude chạy]**
-- [ ] Service `monitor` trên 3 node ghi CSV liên tục; script `infra/scripts/collect-monitor.ps1` gom CSV về node-1 (`hdfs dfs -put` từ mỗi node, rồi `-get` ở node-1).
+- [x] Service `monitor` trên 3 node ghi CSV liên tục; script `infra/scripts/collect-monitor.ps1` gom CSV về node-1 (`hdfs dfs -put` từ mỗi node, rồi `-get` ở node-1). *(2026-11-22: gom đủ `logs/monitor/collected/node-{1,2,3}.csv`. Hạn chế: monitor node-1 không chạy 20/11 15h→22/11 15:25 UTC vì service `monitor` chưa có `restart: unless-stopped`; sửa trước E2/E3. node-3 phải truyền `-Distro` đúng tên bản WSL.)*
 
 ### Task 6: E1 — PSV vs Parquet
 
