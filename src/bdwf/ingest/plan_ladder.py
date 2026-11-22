@@ -19,6 +19,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+from bdwf.common.env import git_commit
 from bdwf.ingest.manifest import read_manifest, write_planned_manifest
 from bdwf.ingest.noaa import RemoteFile, list_files
 
@@ -117,12 +118,17 @@ def main(argv: list[str] | None = None) -> int:
 
     files = list_files(args.year, args.format)
     listed_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
-    levels = plan_ladder(files, targets)
-    largest = levels[level_name(targets[-1])]
-    assignment = assign_nodes(largest, weights, pinned=pinned)
+    try:
+        levels = plan_ladder(files, targets)
+        largest = levels[level_name(targets[-1])]
+        assignment = assign_nodes(largest, weights, pinned=pinned)
+    except ValueError as e:
+        ap.error(str(e))
     in_ladder = sum(1 for f in largest if f.key in pinned)
 
+    commit, dirty = git_commit()
     summary = {
+        "created_at_utc": listed_at, "git_commit": commit, "git_dirty": dirty,
         "source": {"year": args.year, "fmt": args.format, "n_files": len(files),
                    "total_bytes": sum(f.size for f in files), "listed_at_utc": listed_at},
         "gb_definition": "1e9 bytes", "targets_gb": targets, "weights": weights,

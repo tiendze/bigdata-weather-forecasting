@@ -233,3 +233,54 @@ def test_cli_bad_weights_exit_nonzero(tmp_path, monkeypatch):
     monkeypatch.setattr(pl, "list_files", lambda year, fmt, country=None: fake_listing())
     with pytest.raises(SystemExit):
         pl.main(["--year", "2023", "--format", "psv", "--targets", "1", "--weights", "node-1", "--out-dir", str(tmp_path)])
+
+
+def test_cli_summary_has_provenance(tmp_path, monkeypatch):
+    monkeypatch.setattr(pl, "git_commit", lambda: ("abc123", True))
+    _, out, _ = run_cli(tmp_path, monkeypatch)
+    s = json.loads((out / "ladder_summary.json").read_text(encoding="utf-8"))
+    assert s["git_commit"] == "abc123" and s["git_dirty"] is True
+    assert s["created_at_utc"] == s["source"]["listed_at_utc"] and s["created_at_utc"].endswith("+00:00")
+
+
+def test_cli_decreasing_targets_is_clean_error(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(pl, "list_files", lambda year, fmt, country=None: fake_listing())
+    with pytest.raises(SystemExit) as e:
+        pl.main(["--year", "2023", "--format", "psv", "--targets", "5,1", "--weights", "node-1=1", "--out-dir", str(tmp_path)])
+    assert e.value.code == 2 and "targets_gb" in capsys.readouterr().err
+
+
+def test_cli_pin_to_unknown_node_is_clean_error(tmp_path, monkeypatch, capsys):
+    listing = fake_listing()
+    pin = tmp_path / "pin.csv"
+    write_planned_manifest(sorted(listing, key=lambda f: f.key)[:2], pin, "node-9")
+    monkeypatch.setattr(pl, "list_files", lambda year, fmt, country=None: listing)
+    with pytest.raises(SystemExit) as e:
+        pl.main(["--year", "2023", "--format", "psv", "--targets", "0.3", "--weights", "node-1=1,node-2=1",
+                 "--pin", f"node-9={pin}", "--out-dir", str(tmp_path / "o")])
+    assert e.value.code == 2 and "node-9" in capsys.readouterr().err
+
+
+def _assert_empty_levels(out, n_nodes=3):
+    s = json.loads((out / "ladder_summary.json").read_text(encoding="utf-8"))
+    for lv, info in s["levels"].items():
+        assert info["n_files"] == 0 and info["bytes"] == 0
+        assert all(n["n_files"] == 0 and n["bytes"] == 0 for n in info["nodes"].values())
+    for p in out.glob("ladder_*.csv"):
+        assert p.read_text(encoding="utf-8").splitlines() == [",".join(COLUMNS)], p.name
+    assert len(list(out.glob("ladder_*.csv"))) == 3 * n_nodes
+
+
+def test_cli_empty_listing_gives_header_only_manifests(tmp_path, monkeypatch):
+    rc, out, _ = run_cli(tmp_path, monkeypatch, files=[])
+    assert rc == 0
+    assert json.loads((out / "ladder_summary.json").read_text(encoding="utf-8"))["source"]["n_files"] == 0
+    _assert_empty_levels(out)
+
+
+def test_cli_first_file_larger_than_smallest_target_gives_empty_level(tmp_path, monkeypatch):
+    big = make_files([GB], fmt="psv")  # 1 GB > 0.1 GB, 0.3 GB, 0.6 GB
+    rc, out, _ = run_cli(tmp_path, monkeypatch, files=big)
+    assert rc == 0
+    _assert_empty_levels(out)
+    assert json.loads((out / "ladder_summary.json").read_text(encoding="utf-8"))["source"]["total_bytes"] == GB
