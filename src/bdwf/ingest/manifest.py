@@ -25,6 +25,15 @@ def write_manifest(report: IngestReport, path: Path, node: str, raw_root: str = 
     rows = ([(f, "downloaded", now, "") for f in report.downloaded]
             + [(f, "skipped", "", "") for f in report.skipped]
             + [(f, "failed", "", err) for f, err in report.failed])
+    _write_rows(rows, path, node, raw_root)
+
+
+def write_planned_manifest(files: list[RemoteFile], path: Path, node: str, raw_root: str = "/raw/ghcnh") -> None:
+    """Manifest kế hoạch (Phase 5, E2/E3): cùng cột, status `planned`, `node` là node sẽ ingest file đó."""
+    _write_rows([(f, "planned", "", "") for f in files], path, node, raw_root)
+
+
+def _write_rows(rows: list[tuple[RemoteFile, str, str, str]], path: Path, node: str, raw_root: str) -> None:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", encoding="utf-8", newline="") as fh:
