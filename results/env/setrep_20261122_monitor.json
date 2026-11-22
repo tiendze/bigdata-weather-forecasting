@@ -1,0 +1,29 @@
+{
+  "window": {
+    "start_utc": "2026-11-22T13:44:33Z",
+    "end_utc": "2026-11-22T15:10:05Z"
+  },
+  "node-2": {
+    "n_samples": 5110,
+    "n_skipped_rows": 0,
+    "cpu_pct_mean": 0.32565557729941297,
+    "cpu_pct_max": 27.1,
+    "mem_used_gb_max": 1.808769024,
+    "net_sent_mb": 9.128502000000001,
+    "net_recv_mb": 265.828581,
+    "disk_read_mb": null,
+    "disk_write_mb": 324.489216
+  },
+  "node-3": {
+    "n_samples": 5116,
+    "n_skipped_rows": 0,
+    "cpu_pct_mean": 1.1484753713838938,
+    "cpu_pct_max": 33.7,
+    "mem_used_gb_max": 5.862961152,
+    "net_sent_mb": 665.029084,
+    "net_recv_mb": 862.193454,
+    "disk_read_mb": 143.10195199999998,
+    "disk_write_mb": 369.3936640000002
+  },
+  "node-1": "no monitor samples in window (node-1 monitor not running)"
+}

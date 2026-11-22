@@ -1,0 +1,8 @@
+# source: logs/p5/setrep_20261122.log (node-1, docker exec -w /workspace bdwf-tools bash infra/scripts/set-replication.sh)
+# Replication 2 set/Waiting lines omitted (3249 files)
+replication=2
+du_path=/curated bytes=59236062
+du_path=/features bytes=18764815
+du_path=/models bytes=308460053
+start_utc=2026-11-22T13:44:33Z
+end_utc=2026-11-22T15:10:05Z

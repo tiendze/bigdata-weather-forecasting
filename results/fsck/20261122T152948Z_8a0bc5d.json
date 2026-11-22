@@ -1,0 +1,36 @@
+{
+  "experiment": "fsck",
+  "timestamp_utc": "2026-11-22T15:29:48Z",
+  "git_commit": "8a0bc5d1dd0d148ee25bf140f0bdceb864c19c3d",
+  "git_dirty": true,
+  "config": {
+    "hdfs_path": "/features/vn_3h",
+    "source_log": "logs/p5/fsck_vn3h_before.txt"
+  },
+  "env": {
+    "hostname": "LAPTOP-BOTTB07G",
+    "os": "Windows-11-10.0.26300-SP0",
+    "cpu": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+    "cpu_count": 16,
+    "ram_gb": 15.63,
+    "python": "3.12.10",
+    "packages": {
+      "pyspark": "3.5.1",
+      "pandas": "3.0.6",
+      "numpy": "2.5.3"
+    },
+    "gpu": null
+  },
+  "metrics": {
+    "n_files": 13,
+    "n_blocks": 10,
+    "replication_hist": {
+      "1": 10
+    },
+    "blocks_per_datanode": {
+      "100.71.179.51": 10
+    }
+  },
+  "run_index": null,
+  "notes": ""
+}

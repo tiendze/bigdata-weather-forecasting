@@ -1,0 +1,82 @@
+Connecting to namenode via http://laptop-bottb07g.tail61f4d5.ts.net:9870/fsck?ugi=root&files=1&blocks=1&locations=1&path=%2Ffeatures%2Fvn_3h
+FSCK started by root (auth:SIMPLE) from /100.71.179.51 for path /features/vn_3h at Sun Nov 22 15:13:23 UTC 2026
+
+/features/vn_3h <dir>
+/features/vn_3h/coverage.json 2876 bytes, replicated: replication=2, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073745591_4767 len=2876 Live_repl=2  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK], DatanodeInfoWithStorage[100.85.94.89:9866,DS-1701ae19-16df-4f79-9780-218de5f1b14b,DISK]]
+
+/features/vn_3h/grid <dir>
+/features/vn_3h/grid/_SUCCESS 0 bytes, replicated: replication=2, 0 block(s):  OK
+
+/features/vn_3h/grid/part-00000-7f2258f8-a13a-4f84-83e5-4bda3b0abff8-c000.snappy.parquet 2888687 bytes, replicated: replication=2, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073745594_4770 len=2888687 Live_repl=2  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK], DatanodeInfoWithStorage[100.85.94.89:9866,DS-1701ae19-16df-4f79-9780-218de5f1b14b,DISK]]
+
+/features/vn_3h/grid/part-00001-7f2258f8-a13a-4f84-83e5-4bda3b0abff8-c000.snappy.parquet 2397856 bytes, replicated: replication=2, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073745593_4769 len=2397856 Live_repl=2  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK], DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/features/vn_3h/grid/part-00002-7f2258f8-a13a-4f84-83e5-4bda3b0abff8-c000.snappy.parquet 1991954 bytes, replicated: replication=2, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073745592_4768 len=1991954 Live_repl=2  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK], DatanodeInfoWithStorage[100.85.94.89:9866,DS-1701ae19-16df-4f79-9780-218de5f1b14b,DISK]]
+
+/features/vn_3h/grid/part-00003-7f2258f8-a13a-4f84-83e5-4bda3b0abff8-c000.snappy.parquet 2894267 bytes, replicated: replication=2, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073745595_4771 len=2894267 Live_repl=2  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK], DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/features/vn_3h/grid/part-00004-7f2258f8-a13a-4f84-83e5-4bda3b0abff8-c000.snappy.parquet 612630 bytes, replicated: replication=2, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073745596_4772 len=612630 Live_repl=2  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK], DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/features/vn_3h/meta.json 7097 bytes, replicated: replication=2, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073745600_4776 len=7097 Live_repl=2  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK], DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/features/vn_3h/stats.json 25184 bytes, replicated: replication=2, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073745597_4773 len=25184 Live_repl=2  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK], DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/features/vn_3h/wide_mask <dir>
+/features/vn_3h/wide_mask/_SUCCESS 0 bytes, replicated: replication=2, 0 block(s):  OK
+
+/features/vn_3h/wide_mask/part-00000-30d14451-8e70-43c0-a29d-2ae9538dff0d-c000.snappy.parquet 562536 bytes, replicated: replication=2, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073745599_4775 len=562536 Live_repl=2  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK], DatanodeInfoWithStorage[100.85.94.89:9866,DS-1701ae19-16df-4f79-9780-218de5f1b14b,DISK]]
+
+/features/vn_3h/wide_values <dir>
+/features/vn_3h/wide_values/_SUCCESS 0 bytes, replicated: replication=2, 0 block(s):  OK
+
+/features/vn_3h/wide_values/part-00000-a5915b44-5fac-48b7-8461-ebf3bde09526-c000.snappy.parquet 7381728 bytes, replicated: replication=2, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073745598_4774 len=7381728 Live_repl=2  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK], DatanodeInfoWithStorage[100.85.94.89:9866,DS-1701ae19-16df-4f79-9780-218de5f1b14b,DISK]]
+
+
+Status: HEALTHY
+ Number of data-nodes:	3
+ Number of racks:		1
+ Total dirs:			4
+ Total symlinks:		0
+
+Replicated Blocks:
+ Total size:	18764815 B
+ Total files:	13
+ Total blocks (validated):	10 (avg. block size 1876481 B)
+ Minimally replicated blocks:	10 (100.0 %)
+ Over-replicated blocks:	0 (0.0 %)
+ Under-replicated blocks:	0 (0.0 %)
+ Mis-replicated blocks:		0 (0.0 %)
+ Default replication factor:	2
+ Average block replication:	2.0
+ Missing blocks:		0
+ Corrupt blocks:		0
+ Missing replicas:		0 (0.0 %)
+ Blocks queued for replication:	0
+
+Erasure Coded Block Groups:
+ Total size:	0 B
+ Total files:	0
+ Total block groups (validated):	0
+ Minimally erasure-coded block groups:	0
+ Over-erasure-coded block groups:	0
+ Under-erasure-coded block groups:	0
+ Unsatisfactory placement block groups:	0
+ Average block group size:	0.0
+ Missing block groups:		0
+ Corrupt block groups:		0
+ Missing internal blocks:	0
+ Blocks queued for replication:	0
+FSCK ended at Sun Nov 22 15:13:23 UTC 2026 in 12 milliseconds
+
+
+The filesystem under path '/features/vn_3h' is HEALTHY

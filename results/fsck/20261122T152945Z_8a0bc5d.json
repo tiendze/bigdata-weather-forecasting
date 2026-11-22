@@ -1,0 +1,38 @@
+{
+  "experiment": "fsck",
+  "timestamp_utc": "2026-11-22T15:29:45Z",
+  "git_commit": "8a0bc5d1dd0d148ee25bf140f0bdceb864c19c3d",
+  "git_dirty": true,
+  "config": {
+    "hdfs_path": "/models",
+    "source_log": "logs/p5/fsck_models_after.txt"
+  },
+  "env": {
+    "hostname": "LAPTOP-BOTTB07G",
+    "os": "Windows-11-10.0.26300-SP0",
+    "cpu": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+    "cpu_count": 16,
+    "ram_gb": 15.63,
+    "python": "3.12.10",
+    "packages": {
+      "pyspark": "3.5.1",
+      "pandas": "3.0.6",
+      "numpy": "2.5.3"
+    },
+    "gpu": null
+  },
+  "metrics": {
+    "n_files": 36,
+    "n_blocks": 36,
+    "replication_hist": {
+      "2": 36
+    },
+    "blocks_per_datanode": {
+      "100.111.73.121": 21,
+      "100.71.179.51": 36,
+      "100.85.94.89": 15
+    }
+  },
+  "run_index": null,
+  "notes": ""
+}

@@ -4,6 +4,7 @@ Fixture `tests/fixtures/hdfs/fsck_vn3h_r1.txt` là output fsck THẬT (replicati
 Trường hợp 2 vị trí mỗi block chỉ có bản dựng tay (nêu rõ bên dưới); fixture thật sau `setrep 2` thêm sau.
 """
 import json
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -14,6 +15,7 @@ from bdwf.experiments.fsck_report import main, parse_fsck
 
 REPO = Path(__file__).resolve().parents[2]
 FIXTURE = REPO / "tests" / "fixtures" / "hdfs" / "fsck_vn3h_r1.txt"
+FIXTURE_R2 = REPO / "tests" / "fixtures" / "hdfs" / "fsck_vn3h_r2.txt"
 SCRIPT = REPO / "infra" / "scripts" / "set-replication.sh"
 
 
@@ -24,6 +26,22 @@ def test_parse_fixture_thật_replication_1():
     assert r["n_blocks"] == 10
     assert r["replication_hist"] == {1: 10}
     assert r["blocks_per_datanode"] == {"100.71.179.51": 10}
+
+
+def test_parse_fixture_thật_replication_2():
+    # Output THẬT sau set-replication.sh, 3 DataNode; footer: "Total files: 13", "Total blocks (validated): 10".
+    text = FIXTURE_R2.read_text(encoding="utf-8")
+    r = parse_fsck(text)
+    assert r["n_files"] == 13
+    assert r["n_blocks"] == 10
+    assert r["replication_hist"] == {2: 10}
+    assert r["blocks_per_datanode"] == {"100.71.179.51": 10, "100.85.94.89": 5, "100.111.73.121": 5}
+    # Mỗi block có 2 bản sao trên 2 DataNode KHÁC NHAU (tiêu chí Task 3), quét thẳng các dòng block.
+    block_lines = [ln for ln in text.splitlines() if re.match(r"^\d+\. BP-", ln)]
+    assert len(block_lines) == 10
+    for ln in block_lines:
+        ips = re.findall(r"DatanodeInfoWithStorage\[([^:,\]]+):", ln)
+        assert len(ips) == 2 and len(set(ips)) == 2, ln
 
 
 def test_parse_dựng_tay_hai_vị_trí_mỗi_block():
