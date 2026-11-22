@@ -12,7 +12,8 @@ from typing import Callable, Protocol
 
 class HdfsClient(Protocol):
     def list_names(self, hdfs_dir: str) -> set[str]: ...   # tên file trong thư mục; chưa có thư mục -> set()
-    def put(self, local: Path, hdfs_path: str) -> None: ...  # tạo thư mục cha nếu cần
+    # tạo thư mục cha nếu cần; replication=None: dùng mặc định của cụm
+    def put(self, local: Path, hdfs_path: str, replication: int | None = None) -> None: ...
 
 
 def _run(args: list[str]):
@@ -24,6 +25,7 @@ class HdfsCli:
 
     def __init__(self, runner: Callable[[list[str]], object] = _run):
         self._run = runner
+        self._made: set[str] = set()  # mỗi thư mục chỉ `-mkdir -p` một lần (mỗi lệnh `hdfs` tốn một lần khởi động JVM)
 
     def _fail(self, args: list[str], r) -> RuntimeError:
         return RuntimeError(f"{' '.join(args)} -> rc={r.returncode}: {r.stderr.strip()}")
@@ -37,10 +39,16 @@ class HdfsCli:
             raise self._fail(args, r)
         return {posixpath.basename(line.strip()) for line in r.stdout.splitlines() if line.strip()}
 
-    def put(self, local: Path, hdfs_path: str) -> None:
+    def put(self, local: Path, hdfs_path: str, replication: int | None = None) -> None:
         # HDFS tự ghi `<tên>._COPYING_` rồi đổi tên khi xong, nên không có file dở mang tên thật.
-        for args in (["hdfs", "dfs", "-mkdir", "-p", posixpath.dirname(hdfs_path)],
-                     ["hdfs", "dfs", "-put", str(local), hdfs_path]):
+        # Tùy chọn chung `-D` phải đứng TRƯỚC lệnh con `-put`.
+        d = posixpath.dirname(hdfs_path)
+        opt = ["-D", f"dfs.replication={replication}"] if replication is not None else []
+        steps = [] if d in self._made else [["hdfs", "dfs", "-mkdir", "-p", d]]
+        steps.append(["hdfs", "dfs", *opt, "-put", str(local), hdfs_path])
+        for args in steps:
             r = self._run(args)
             if r.returncode != 0:
                 raise self._fail(args, r)
+            if "-mkdir" in args:
+                self._made.add(d)

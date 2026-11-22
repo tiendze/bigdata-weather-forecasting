@@ -78,11 +78,23 @@ def test_node1_services():
     assert svcs["monitor"]["container_name"] == "bdwf-monitor"
 
 
-def test_worker_has_only_datanode_worker_monitor():
+def test_worker_has_only_datanode_worker_monitor_and_optional_tools():
     svcs = _load(WORKER)["services"]
-    assert set(svcs) == {"datanode", "spark-worker", "monitor"}
-    for banned in ("namenode", "spark-master", "history", "tools"):
+    assert set(svcs) == {"datanode", "spark-worker", "monitor", "tools"}
+    for banned in ("namenode", "spark-master", "history"):
         assert banned not in svcs
+    # tools không lên khi `up -d` thường (Ruling 26): chỉ khi `--profile tools`; cùng cấu hình với tools của node1.yaml
+    tools, node1_tools = svcs["tools"], _load(NODE1)["services"]["tools"]
+    assert tools["profiles"] == ["tools"]
+    for key in ("container_name", "command", "working_dir", "environment", "volumes"):
+        assert tools[key] == node1_tools[key], key
+    for name in ("datanode", "spark-worker", "monitor"):
+        assert "profiles" not in svcs[name], name
+
+
+@pytest.mark.parametrize("path", [NODE1, WORKER], ids=lambda p: p.name)
+def test_monitor_restarts_unless_stopped(path):
+    assert _load(path)["services"]["monitor"]["restart"] == "unless-stopped"
 
 
 def test_volumes_match_single_node_so_hdfs_data_is_reused():
@@ -198,7 +210,9 @@ def test_print_versions_has_network_label_argument():
 def test_teammate_guide_and_save_image_exist():
     guide = (REPO / "infra" / "README-teammate.md").read_text(encoding="utf-8")
     for needle in ("hdfs-dn", "docker load", "worker.yaml", "setup-node.ps1", "open-firewall.ps1",
-                   "print_versions.sh", "9870", "8080"):
+                   "print_versions.sh", "9870", "8080",
+                   "--profile tools up -d tools", "bdwf.ingest.ghcnh_ingest", "--replication 1",
+                   "ladder_<mức>_node-N.csv", "ingested_<mức>_node-N.csv"):
         assert needle in guide, needle
     assert len(guide.splitlines()) <= 80  # <= 1 trang
     assert "bdwf.bundle" in guide and "git clone -b phase-05-cluster-3-nodes" in guide

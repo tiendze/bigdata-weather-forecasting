@@ -48,6 +48,17 @@ docker run --rm --network host -v "$PWD:/workspace" -w /workspace -e PYTHONPATH=
 
 Gửi file `results/env/node-2.json` (hoặc `node-3.json`) cho node-1.
 
+## Ingest phần dữ liệu của node (E2/E3)
+
+Node-1 chia file NOAA cho từng node rồi báo bạn `git pull` (hoặc nhận bundle mới) để có `results/manifests/ladder_<mức>_node-N.csv` (`<mức>` = mức GB, lớn nhất chứa cả các mức nhỏ). Trong Ubuntu, thư mục gốc repo (node-3 đổi `node-2` thành `node-3`; `<mức>` do node-1 báo):
+
+```bash
+docker compose -f infra/compose/worker.yaml --profile tools up -d tools
+docker exec -w /workspace bdwf-tools python -m bdwf.ingest.ghcnh_ingest --manifest-in results/manifests/ladder_<mức>_node-2.csv --replication 1 --node node-2 --manifest results/manifests/ingested_<mức>_node-2.csv
+```
+
+Mẫu tên: `ladder_<mức>_node-N.csv` (đầu vào), `ingested_<mức>_node-N.csv` (kết quả, gửi lại node-1). Lệnh chạy lâu; bị ngắt thì chạy lại đúng lệnh đó, file đã có trong HDFS được bỏ qua.
+
 ## KHÔNG được làm
 
 - Không xóa volume `hdfs-dn` (đang giữ dữ liệu HDFS của máy bạn): không `docker compose down -v`, không `docker volume rm`, không `docker system prune --volumes`. Dừng bình thường: `docker compose -f infra/compose/worker.yaml down`.

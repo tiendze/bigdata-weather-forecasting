@@ -49,3 +49,29 @@ def test_put_failure_raises():
     cli, _ = make([res(), res(rc=1, err="put: boom")])
     with pytest.raises(RuntimeError, match="boom"):
         cli.put(Path("/tmp/a.part"), "/raw/a/b.parquet")
+
+
+def test_put_with_replication_passes_generic_option_before_subcommand():
+    cli, calls = make([res(), res()])
+    cli.put(Path("/tmp/a.part"), "/raw/ghcnh/psv/year=2023/a.psv", replication=1)
+    assert calls == [["hdfs", "dfs", "-mkdir", "-p", "/raw/ghcnh/psv/year=2023"],
+                     ["hdfs", "dfs", "-D", "dfs.replication=1", "-put", str(Path("/tmp/a.part")),
+                      "/raw/ghcnh/psv/year=2023/a.psv"]]
+
+
+def test_mkdir_runs_once_per_directory():
+    cli, calls = make([res(), res(), res(), res(), res()])
+    cli.put(Path("/tmp/a.part"), "/raw/x/year=2023/a.psv")
+    cli.put(Path("/tmp/b.part"), "/raw/x/year=2023/b.psv")
+    cli.put(Path("/tmp/c.part"), "/raw/x/year=2024/c.psv")
+    assert [c[2:5] for c in calls if "-mkdir" in c] == [["-mkdir", "-p", "/raw/x/year=2023"],
+                                                         ["-mkdir", "-p", "/raw/x/year=2024"]]
+    assert sum("-put" in c for c in calls) == 3
+
+
+def test_failed_mkdir_is_retried_next_time():
+    cli, calls = make([res(rc=1, err="mkdir: boom"), res(), res()])
+    with pytest.raises(RuntimeError, match="boom"):
+        cli.put(Path("/tmp/a.part"), "/raw/x/a.psv")
+    cli.put(Path("/tmp/a.part"), "/raw/x/a.psv")
+    assert sum("-mkdir" in c for c in calls) == 2

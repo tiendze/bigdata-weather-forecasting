@@ -75,6 +75,7 @@ services:
   monitor:
     <<: *node
     container_name: bdwf-monitor
+    restart: unless-stopped  # monitor từng chết sau khi máy khởi động lại, mất số đo
     command: ["monitor"]
     environment:
       PYTHONPATH: /opt/bdwf/src

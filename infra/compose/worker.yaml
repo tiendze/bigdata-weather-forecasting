@@ -1,7 +1,7 @@
 # Node phụ (node-2, node-3) của cụm 3 máy (FR-INF-2): DataNode, Spark Worker, monitor.
 # Chạy từ thư mục gốc repo, sau khi sao chép .env.node2.example (hoặc .env.node3.example) thành infra/compose/.env:
 #   docker compose -f infra/compose/worker.yaml up -d
-# Không có NameNode, Spark master, History, tools: chúng chỉ chạy ở node-1 (node1.yaml).
+# Không có NameNode, Spark master, History: chỉ chạy ở node-1 (node1.yaml). `tools` chỉ lên khi gọi `--profile tools` (ingest).
 # Volume hdfs-dn giữ dữ liệu HDFS của node này: KHÔNG xóa (`down -v`, `docker volume rm`, `docker system prune --volumes`).
 # Mọi giá trị host lấy từ .env (NODE*_FQDN, NODE*_IP, NODE_HOST...), không viết cứng IP/hostname ở đây.
 name: bdwf
@@ -40,6 +40,7 @@ services:
   monitor:
     <<: *node
     container_name: bdwf-monitor
+    restart: unless-stopped  # monitor từng chết sau khi máy khởi động lại, mất số đo
     command: ["monitor"]
     environment:
       PYTHONPATH: /opt/bdwf/src
@@ -48,6 +49,20 @@ services:
       - ../scripts:/opt/bdwf/scripts:ro
       - ../../src:/opt/bdwf/src:ro
       - ../../logs/monitor:/logs/monitor
+
+  # Chỉ để ingest phần file của node này (Phase 5 Task 4): không chạy mặc định, bật bằng `--profile tools`.
+  tools:
+    <<: *node
+    container_name: bdwf-tools
+    profiles: ["tools"]
+    command: ["tools"]
+    working_dir: /workspace
+    environment:
+      PYTHONPATH: /workspace/src
+    volumes:
+      - ../conf:/opt/bdwf/conf:ro
+      - ../scripts:/opt/bdwf/scripts:ro
+      - ../..:/workspace
 
 volumes:
   hdfs-dn:

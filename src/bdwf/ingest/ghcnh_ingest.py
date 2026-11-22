@@ -4,6 +4,7 @@ Tải file NOAA GHCNh rồi đưa vào HDFS: chạy lại được (bỏ qua fil
 không để file dở trong HDFS, ghi manifest CSV (FR-ING-1, FR-ING-3, FR-ING-4).
 
     python -m bdwf.ingest.ghcnh_ingest --years 2023 --format parquet --country VM --node node-1
+    python -m bdwf.ingest.ghcnh_ingest --manifest-in results/manifests/ladder_80_node-2.csv --replication 1 --node node-2
 """
 from __future__ import annotations
 
@@ -44,10 +45,10 @@ def http_download(url: str, dest: Path) -> None:
 
 def ingest(files: list[RemoteFile], hdfs: HdfsClient, download: Callable[[str, Path], None],
            tmp_dir: Path, *, raw_root: str = "/raw/ghcnh", retries: int = 3,
-           sleep: Callable[[float], None] = time.sleep) -> IngestReport:
+           sleep: Callable[[float], None] = time.sleep, replication: int | None = None) -> IngestReport:
     """Mỗi file: bỏ qua nếu đã có trong HDFS; không thì tải vào `tmp_dir/<tên>.part`, so kích thước
     với `RemoteFile.size`, `hdfs.put`, xóa file tạm. Lỗi thì thử lại tối đa `retries` lần, chờ 2**i giây;
-    hết lượt thì ghi vào `failed` (không raise)."""
+    hết lượt thì ghi vào `failed` (không raise). `replication` (nếu có) áp cho file ghi vào HDFS, E2/E3 dùng 1."""
     tmp_dir = Path(tmp_dir)
     tmp_dir.mkdir(parents=True, exist_ok=True)
     report = IngestReport()
@@ -68,7 +69,7 @@ def ingest(files: list[RemoteFile], hdfs: HdfsClient, download: Callable[[str, P
                 got = part.stat().st_size
                 if got != f.size:
                     raise OSError(f"size mismatch: tải {got} byte, NOAA báo {f.size}")
-                hdfs.put(part, hdfs_path)
+                hdfs.put(part, hdfs_path, replication=replication)
                 err = ""
                 break
             except Exception as e:
@@ -89,33 +90,44 @@ def ingest(files: list[RemoteFile], hdfs: HdfsClient, download: Callable[[str, P
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Ingest NOAA GHCNh vào HDFS")
-    ap.add_argument("--years", required=True, help='"2023" | "2010-2025" | "2019,2023"')
-    ap.add_argument("--format", required=True, choices=["parquet", "psv"])
+    ap.add_argument("--years", default=None, help='"2023" | "2010-2025" | "2019,2023" (bắt buộc nếu không có --manifest-in)')
+    ap.add_argument("--format", default=None, choices=["parquet", "psv"],
+                    help="bắt buộc nếu không có --manifest-in")
     ap.add_argument("--country", default=None, help="tiền tố mã trạm, ví dụ VM (Việt Nam)")
     ap.add_argument("--node", required=True, help="tên node ghi vào manifest")
     ap.add_argument("--max-files", type=int, default=None)
     ap.add_argument("--manifest-in", type=Path, default=None,
-                    help="đọc danh sách file từ manifest thay vì liệt kê NOAA")
+                    help="đọc danh sách file từ manifest thay vì liệt kê NOAA (không cần --years/--format)")
+    ap.add_argument("--replication", type=int, default=None,
+                    help="số bản sao cho file ghi vào HDFS (mặc định: theo cụm; E2/E3 dùng 1)")
     ap.add_argument("--manifest", type=Path, default=None,
-                    help="đường dẫn manifest ghi ra (mặc định results/manifests/<country|ALL>_<years>_<fmt>.csv)")
+                    help="đường dẫn manifest ghi ra (mặc định results/manifests/<country|ALL>_<years>_<fmt>.csv; "
+                         "với --manifest-in: results/manifests/ingested_<tên manifest bỏ 'ladder_'>.csv)")
     args = ap.parse_args(argv)
     for stream in (sys.stdout, sys.stderr):  # stdout bị pipe trên Windows mặc định cp1252
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8")
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
-    years = parse_years(args.years)
     if args.manifest_in:
         files = read_manifest(args.manifest_in)
     else:
-        files = [f for y in years for f in list_files(y, args.format, args.country)]
+        if not args.years or not args.format:
+            ap.error("cần --years và --format khi không có --manifest-in")
+        files = [f for y in parse_years(args.years) for f in list_files(y, args.format, args.country)]
     if args.max_files is not None:
         files = files[: args.max_files]
-    log.info("cần xử lý %d file (%s, %s, %s)", len(files), args.years, args.format, args.country or "ALL")
+    log.info("cần xử lý %d file (%s)", len(files),
+             args.manifest_in or f"{args.years}, {args.format}, {args.country or 'ALL'}")
 
     with tempfile.TemporaryDirectory(prefix="bdwf_ingest_") as tmp:
-        report = ingest(files, HdfsCli(), http_download, Path(tmp))
-    out = args.manifest or Path(f"results/manifests/{args.country or 'ALL'}_{args.years}_{args.format}.csv")
+        report = ingest(files, HdfsCli(), http_download, Path(tmp), replication=args.replication)
+    if args.manifest:
+        out = args.manifest
+    elif args.manifest_in:
+        out = Path("results/manifests") / f"ingested_{args.manifest_in.stem.removeprefix('ladder_')}.csv"
+    else:
+        out = Path(f"results/manifests/{args.country or 'ALL'}_{args.years}_{args.format}.csv")
     write_manifest(report, out, args.node)
     for f, err in report.failed:
         print(f"FAILED {f.key}: {err}", file=sys.stderr)

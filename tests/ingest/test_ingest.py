@@ -1,6 +1,8 @@
 """Test ingest chạy lại được, không để file dở trong HDFS (FR-ING-1, FR-ING-3)."""
 import posixpath
 
+import pytest
+
 from bdwf.ingest.ghcnh_ingest import ingest
 from bdwf.ingest.noaa import hdfs_path_for, parse_key
 
@@ -18,12 +20,14 @@ class FakeHdfs:
         for p in existing or []:
             self.dirs.setdefault(posixpath.dirname(p), {})[posixpath.basename(p)] = b"x"
         self.list_calls = 0
+        self.replications = []
 
     def list_names(self, hdfs_dir):
         self.list_calls += 1
         return set(self.dirs.get(hdfs_dir, {}))
 
-    def put(self, local, hdfs_path):
+    def put(self, local, hdfs_path, replication=None):
+        self.replications.append(replication)
         self.dirs.setdefault(posixpath.dirname(hdfs_path), {})[posixpath.basename(hdfs_path)] = local.read_bytes()
 
 
@@ -120,7 +124,7 @@ def test_lists_each_distinct_dir(tmp_path):
 
 def test_put_failure_is_failed_and_tmp_cleaned(tmp_path):
     class BadPut(FakeHdfs):
-        def put(self, local, hdfs_path):
+        def put(self, local, hdfs_path, replication=None):
             raise RuntimeError("hdfs down")
 
     r = run([A], BadPut(), ok_download, tmp_path, retries=1)
@@ -140,3 +144,51 @@ def test_cli_summary_line_and_default_manifest(tmp_path, monkeypatch, capsys):
     assert (tmp_path / "results/manifests/VM_2023_parquet.csv").exists()
     g.main(["--years", "2023", "--format", "parquet", "--country", "VM", "--node", "node-1"])
     assert "downloaded=0 skipped=2 failed=0" in capsys.readouterr().out
+
+
+def test_replication_is_passed_to_put(tmp_path):
+    hdfs = FakeHdfs()
+    run([A, B], hdfs, ok_download, tmp_path, replication=1)
+    assert hdfs.replications == [1, 1]
+    hdfs = FakeHdfs()
+    run([A], hdfs, ok_download, tmp_path)
+    assert hdfs.replications == [None]  # mặc định: để cụm quyết định
+
+
+def _cli_env(tmp_path, monkeypatch, hdfs):
+    from bdwf.ingest import ghcnh_ingest as g
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(g, "HdfsCli", lambda: hdfs)
+    monkeypatch.setattr(g, "http_download", ok_download)
+    monkeypatch.setattr(g, "list_files", lambda *a, **k: pytest.fail("không được liệt kê NOAA khi có --manifest-in"))
+    return g
+
+
+def test_cli_manifest_in_with_replication_without_years(tmp_path, monkeypatch, capsys):
+    from bdwf.ingest.manifest import write_planned_manifest
+
+    write_planned_manifest([A, B], tmp_path / "results/manifests/ladder_5_node-2.csv", "node-2")
+    hdfs = FakeHdfs([A_PATH])
+    g = _cli_env(tmp_path, monkeypatch, hdfs)
+    rc = g.main(["--manifest-in", "results/manifests/ladder_5_node-2.csv", "--replication", "1", "--node", "node-2"])
+    assert rc == 0 and "downloaded=1 skipped=1 failed=0" in capsys.readouterr().out
+    assert hdfs.replications == [1]
+    assert (tmp_path / "results/manifests/ingested_5_node-2.csv").exists()  # mặc định: bỏ `ladder_`, thêm `ingested_`
+
+
+def test_cli_manifest_in_respects_explicit_manifest_out(tmp_path, monkeypatch):
+    from bdwf.ingest.manifest import write_planned_manifest
+
+    write_planned_manifest([A], tmp_path / "in.csv", "node-1")
+    g = _cli_env(tmp_path, monkeypatch, FakeHdfs())
+    assert g.main(["--manifest-in", "in.csv", "--node", "node-1", "--manifest", "out/x.csv"]) == 0
+    assert (tmp_path / "out/x.csv").exists()
+
+
+def test_cli_without_manifest_in_still_requires_years_and_format(tmp_path, monkeypatch):
+    g = _cli_env(tmp_path, monkeypatch, FakeHdfs())
+    with pytest.raises(SystemExit):
+        g.main(["--node", "node-1"])
+    with pytest.raises(SystemExit):
+        g.main(["--years", "2023", "--node", "node-1"])
