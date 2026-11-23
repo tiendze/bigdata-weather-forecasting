@@ -173,6 +173,32 @@ def test_close_survives_failed_dedupe_rewrite(tmp_path, monkeypatch, caplog):
     assert [r["key"] for r in rows_of(tmp_path / "o.csv")].count(A.key) <= 1
 
 
+def test_writer_serialises_overlapping_records(tmp_path, spy_lock):
+    w = ManifestWriter(tmp_path / "o.csv", "node-1")
+    w._lock = spy_lock()
+    second, inside, peak, guard = spy_lock.contended, [0], [0], threading.Lock()
+    real = w._csv
+
+    class SlowCsv:
+        def writerow(self, row):
+            with guard:
+                inside[0] += 1
+                peak[0] = max(peak[0], inside[0])
+                if inside[0] == 2:
+                    second.set()  # sai: hai luồng cùng ghi
+            assert second.wait(5)  # giữ chỗ tới khi luồng kia thật sự đang ở trong `record`
+            real.writerow(row)
+            with guard:
+                inside[0] -= 1
+
+    w._csv = SlowCsv()
+    threads = [threading.Thread(target=w.record, args=(f, "downloaded")) for f in (A, B)]
+    [t.start() for t in threads]
+    [t.join(10) for t in threads]
+    w.close()
+    assert peak[0] == 1 and sorted(r["key"] for r in rows_of(tmp_path / "o.csv")) == [A.key, B.key]
+
+
 def test_writer_record_is_thread_safe_one_intact_line_per_file(tmp_path):
     files = [parse_key(f"hourly/access/by-year/2023/psv/GHCNh_ST{i:05d}_2023.psv", 10 + i) for i in range(200)]
     w = ManifestWriter(tmp_path / "o.csv", "node-1")

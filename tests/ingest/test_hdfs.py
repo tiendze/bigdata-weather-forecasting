@@ -92,6 +92,16 @@ def test_file_exists_on_mkdir_is_not_treated_as_existing_target():
     assert not isinstance(e.value, HdfsFileExists)
 
 
+def test_hdfs_command_is_detached_from_terminal_ctrl_c(monkeypatch):
+    # Ctrl+C ở terminal gửi SIGINT cho cả nhóm tiến trình: `hdfs dfs -put` đang chạy không được chết theo
+    from bdwf.ingest import hdfs as h
+
+    seen = {}
+    monkeypatch.setattr(h.subprocess, "run", lambda args, **kw: seen.update(kw) or res())
+    HdfsCli().list_names("/raw")
+    assert seen["start_new_session"] is True
+
+
 def test_concurrent_puts_to_one_dir_mkdir_once_and_after_mkdir_finished():
     lock, calls = threading.Lock(), []
     mkdir_started, other_started, mkdir_done = threading.Event(), threading.Event(), threading.Event()

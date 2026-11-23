@@ -1,5 +1,8 @@
 """Test ingest chạy lại được, không để file dở trong HDFS (FR-ING-1, FR-ING-3)."""
+import logging
 import posixpath
+import signal
+import sys
 import threading
 from types import SimpleNamespace
 
@@ -162,7 +165,7 @@ def test_replication_is_passed_to_put(tmp_path):
 
 
 @pytest.fixture(autouse=True)
-def _isolated_env(monkeypatch):
+def _isolated_env(monkeypatch, tmp_path):
     # không phụ thuộc môi trường máy dev; không chờ thật khi gặp khóa file
     from types import SimpleNamespace
 
@@ -170,6 +173,8 @@ def _isolated_env(monkeypatch):
 
     monkeypatch.delenv("NODE_NAME", raising=False)
     monkeypatch.setattr(mf, "time", SimpleNamespace(sleep=lambda s: None))
+    # không đụng khóa thật: test chạy được cả khi container đang ingest
+    monkeypatch.setattr(ghi, "LOCK_FILE", tmp_path / "ingest.lock")
 
 
 def _cli_env(tmp_path, monkeypatch, hdfs):
@@ -390,6 +395,19 @@ def test_default_backoff_survives_a_one_minute_outage(tmp_path):
     assert sum(waits) >= 60 and waits == sorted(waits)
 
 
+def test_http_403_is_retried_like_throttling(tmp_path):
+    waits, calls = [], []
+
+    def throttled(url, dest):
+        calls.append(url)
+        if len(calls) < 3:
+            raise requests.HTTPError("403", response=SimpleNamespace(status_code=403))
+        ok_download(url, dest)
+
+    assert ingest([A], FakeHdfs(), throttled, tmp_path / "tmp", sleep=waits.append).downloaded == [A]
+    assert len(calls) == 3 and waits == [1, 2]
+
+
 def test_permanent_http_error_is_not_retried(tmp_path):
     waits, calls = [], []
 
@@ -414,6 +432,9 @@ def test_server_error_is_still_retried(tmp_path):
 
 
 # ---------- workers ----------
+
+_real_wait = ghi.wait
+REAL_LOCK_FILE = ghi.LOCK_FILE  # trước khi fixture thay
 
 def many(n):
     return [parse_key(f"hourly/access/by-year/2023/psv/GHCNh_ST{i:05d}_2023.psv", 100 + i) for i in range(n)]
@@ -446,21 +467,35 @@ def test_workers_really_overlap(tmp_path):
     assert len(r.downloaded) == 2 and r.failed == []
 
 
-def test_at_most_n_files_in_flight(tmp_path):
+def test_at_most_n_files_in_flight(tmp_path, monkeypatch):
     files = many(20)
-    lock, now, peak = threading.Lock(), [0], [0]
+    lock, now, peak, started, submitted = threading.Lock(), [0], [0], [0], []
+    first_three = threading.Barrier(3, timeout=5)  # cận dưới: ba file đầu phải đang tải CÙNG LÚC
+    main_waiting = threading.Event()               # ba file đầu giữ chỗ tới khi luồng chính ngừng nhận thêm
     base = sized_download(files)
 
     def download(url, dest):
         with lock:
             now[0] += 1
             peak[0] = max(peak[0], now[0])
+            started[0] += 1
+            first = started[0] <= 3
+        if first:
+            first_three.wait()
+            assert main_waiting.wait(5)
         base(url, dest)
         with lock:
             now[0] -= 1
 
-    r = run(files, FakeHdfs(), download, tmp_path, workers=3)
-    assert len(r.downloaded) == 20 and peak[0] <= 3
+    def spy_wait(pending, **kw):
+        submitted.append(len(pending))
+        main_waiting.set()
+        return _real_wait(pending, **kw)
+
+    monkeypatch.setattr(ghi, "wait", spy_wait)
+    r = run(files, FakeHdfs(), download, tmp_path, workers=3, retries=1)
+    assert len(r.downloaded) == 20 and peak[0] == 3
+    assert max(submitted) == 3  # không nhận trước file nào ngoài 3 file đang dở
 
 
 def test_50_files_4_workers_no_lost_or_duplicate_rows(tmp_path):
@@ -494,18 +529,26 @@ def test_each_worker_uses_its_own_part_file(tmp_path):
     assert len(set(seen)) == 8 and all(n.endswith(".part") for n in seen)
 
 
-def test_worker_exception_surfaces_and_stops_submitting(tmp_path):
+def test_worker_exception_surfaces_and_stops_submitting(tmp_path, monkeypatch):
     files = many(50)
-    processed = []
+    events, _ = spy_stop(monkeypatch)
+    processed, base, stopped_when_logged = [], sized_download(files), []
+
+    def download(url, dest):
+        if not url.endswith(tuple(f.key for f in files[:3])):  # file sau ba file đầu: chờ tới khi có lệnh dừng
+            assert threading.Event.wait(events[0], 5)
+        base(url, dest)
 
     def boom(f, status, err):
         processed.append(f.key)
         if len(processed) == 3:
             raise RuntimeError("ghi manifest hỏng")
 
+    monkeypatch.setattr(ghi.log, "exception", lambda *a: stopped_when_logged.append(events[0].is_set()))
     with pytest.raises(RuntimeError, match="manifest hỏng"):
-        run(files, FakeHdfs(), sized_download(files), tmp_path, workers=2, on_result=boom)
-    assert len(processed) < 50
+        run(files, FakeHdfs(), download, tmp_path, workers=2, on_result=boom)
+    assert 3 <= len(processed) <= 4
+    assert stopped_when_logged == [True]  # dừng ngay trong luồng lỗi, trước cả khi luồng chính biết
     assert not any((tmp_path / "tmp").iterdir())
 
 
@@ -543,6 +586,346 @@ def test_keyboard_interrupt_lets_in_flight_finish_keeps_rows_and_reraises(tmp_pa
     assert len(rows) == 2 and all(st == "downloaded" for _, st in rows)  # file đang tải được hoàn tất, file sau không bắt đầu
     assert not any((tmp_path / "tmp").iterdir())
     monkeypatch.setattr(ghi, "wait", real_wait)
+
+
+def spy_stop(monkeypatch, on_wait=lambda: None):
+    """Bắt sự kiện `stop` của ingest; `stop.wait(t)` (backoff mặc định) ghi lại t và báo `on_wait`, trần 2 s thật."""
+    events, waits = [], []
+
+    class SpyEvent(threading.Event):
+        def __init__(self):
+            super().__init__()
+            events.append(self)
+
+        def wait(self, timeout=None):
+            waits.append(timeout)
+            on_wait()
+            return super().wait(2)
+
+    fake = SimpleNamespace(**{n: getattr(threading, n) for n in ("Lock", "current_thread", "main_thread")}, Event=SpyEvent)
+    monkeypatch.setattr(ghi, "threading", fake)
+    return events, waits
+
+
+def test_worker_in_backoff_wakes_on_stop_without_another_download(tmp_path, monkeypatch):
+    files = many(2)
+    in_backoff = threading.Event()
+    _, waits = spy_stop(monkeypatch, in_backoff.set)  # backoff MẶC ĐỊNH (không tiêm sleep)
+    base = sized_download(files)
+    calls, results = [], []
+
+    def download(url, dest):
+        calls.append(url)
+        if url.endswith(files[0].key):
+            raise OSError("mạng rớt")
+        assert in_backoff.wait(5)
+        base(url, dest)
+
+    def on_result(f, status, err):
+        results.append((f.key, status))
+        if f == files[1]:
+            raise RuntimeError("ghi manifest hỏng")  # file CUỐI lỗi -> stop phải được đặt ngay
+
+    with pytest.raises(RuntimeError, match="manifest hỏng"):
+        ingest(files, FakeHdfs(), download, tmp_path / "tmp", workers=2, retries=2, on_result=on_result)
+    assert waits == [1]
+    assert [u.endswith(files[0].key) for u in calls].count(True) == 1  # tỉnh dậy là thôi, không tải lại
+    assert (files[0].key, "failed") in results  # đã thử và lỗi: có dòng failed để lần sau thử lại
+
+
+def test_injected_sleep_also_rechecks_stop(tmp_path, monkeypatch):
+    files = many(2)
+    events, _ = spy_stop(monkeypatch)
+    in_backoff = threading.Event()
+    calls, stopped = [], []
+
+    def download(url, dest):
+        calls.append(url)
+        raise OSError("mạng rớt")
+
+    def sleep(_):
+        in_backoff.set()
+        stopped.append(threading.Event.wait(events[0], 2))
+
+    def interrupted_wait(*a, **k):
+        assert in_backoff.wait(5)
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(ghi, "wait", interrupted_wait)
+    with pytest.raises(KeyboardInterrupt):
+        ingest(files[:1], FakeHdfs(), download, tmp_path / "tmp", workers=2, retries=3, sleep=sleep)
+    assert len(calls) == 1 and stopped == [True]
+
+
+def test_stop_before_a_file_starts_means_no_download_and_no_row(tmp_path, monkeypatch):
+    files = many(2)
+    listing, release = threading.Event(), threading.Event()
+    rows = []
+
+    class SlowList(FakeHdfs):
+        def list_names(self, hdfs_dir):
+            listing.set()
+            assert release.wait(5)
+            return super().list_names(hdfs_dir)
+
+    def interrupted_wait(*a, **k):
+        assert listing.wait(5)  # hai file đã nhận nhưng chưa file nào bắt đầu tải
+        signal.raise_signal(signal.SIGINT)
+        release.set()
+        return _real_wait(*a, **k)
+
+    monkeypatch.setattr(ghi, "wait", interrupted_wait)
+    with pytest.raises(KeyboardInterrupt):
+        run(files, SlowList(), lambda *a: pytest.fail("không được tải"), tmp_path, workers=2,
+            on_result=lambda f, st, err: rows.append((f.key, st, err)))
+    assert rows == []
+
+
+def test_second_interrupt_cannot_close_writer_while_workers_run(tmp_path, monkeypatch, caplog):
+    from bdwf.ingest.manifest import write_planned_manifest
+
+    files = many(3) + [A]  # A ở thư mục HDFS khác
+    write_planned_manifest(files, tmp_path / "ladder_1_node-1.csv", "node-1")
+    hdfs = FakeHdfs()
+    g = _cli_env(tmp_path, monkeypatch, hdfs)
+    in_flight, release = threading.Barrier(3, timeout=5), threading.Event()  # 2 luồng + luồng chính
+    base, survived = sized_download(files), []
+    previous = signal.getsignal(signal.SIGINT)
+
+    def download(url, dest):
+        if survived:
+            pytest.fail("đã ngắt mà vẫn bắt đầu tải file mới")
+        in_flight.wait()
+        assert release.wait(5)
+        base(url, dest)
+
+    def interrupted_wait(*a, **k):
+        if not survived:
+            in_flight.wait()
+            try:
+                for _ in range(3):  # Ctrl+C thật, nhiều lần: không lần nào được ném khỏi chỗ chờ
+                    signal.raise_signal(signal.SIGINT)
+                    survived.append(1)
+            finally:
+                release.set()
+        return _real_wait(*a, **k)
+
+    monkeypatch.setattr(g, "http_download", download)
+    monkeypatch.setattr(g, "wait", interrupted_wait)
+    with caplog.at_level(logging.WARNING, logger=ghi.__name__), pytest.raises(KeyboardInterrupt):
+        g.main(["--manifest-in", "ladder_1_node-1.csv", "--node", "node-1", "--workers", "2"])
+    assert len(survived) == 3
+    rows = _read_rows(tmp_path / "results/manifests/ingested_1_node-1.csv")
+    assert sorted((x["key"], x["status"]) for x in rows) == [(f.key, "downloaded") for f in files[:2]]
+    assert len(hdfs.dirs[posixpath.dirname(hdfs_path_for(files[0]))]) == 2  # mỗi file trong HDFS đều có dòng
+    assert hdfs.list_calls == 1  # sau khi ngắt không nhận file mới (không liệt kê thư mục của A)
+    assert [r.getMessage() for r in caplog.records if "2 file đang dở" in r.getMessage()]
+    assert signal.getsignal(signal.SIGINT) == previous
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows không ngắt được luồng chính đang chờ lock")
+def test_real_sigints_from_outside_while_main_waits(tmp_path, monkeypatch):
+    files = many(2)
+    handled, both = threading.Semaphore(0), threading.Barrier(2, timeout=5)
+    base, rows = sized_download(files), []
+    real_signal, main_id = signal.signal, threading.main_thread().ident
+
+    def spy_signal(sig, handler):
+        def wrapped(*a):
+            handler(*a)
+            handled.release()
+        return real_signal(sig, wrapped if handler is not previous else handler)
+
+    previous = signal.getsignal(signal.SIGINT)
+    monkeypatch.setattr(ghi.signal, "signal", spy_signal)
+
+    def download(url, dest):
+        if both.wait() == 0:
+            for _ in range(3):
+                signal.pthread_kill(main_id, signal.SIGINT)
+                assert handled.acquire(timeout=5)
+        base(url, dest)
+
+    with pytest.raises(KeyboardInterrupt):
+        run(files, FakeHdfs(), download, tmp_path, workers=2, retries=1,
+            on_result=lambda f, st, err: rows.append(st))
+    assert rows == ["downloaded", "downloaded"]
+
+
+def test_error_is_not_masked_by_interrupt_while_draining(tmp_path, monkeypatch):
+    # lỗi trước, Ctrl+C lúc đang chờ file dở: vẫn nổi lỗi gốc, file dở vẫn được ghi
+    files = many(2)
+    failed, rows = threading.Event(), []
+    base = sized_download(files)
+    Pool = ghi.ThreadPoolExecutor
+
+    class InterruptedPool(Pool):
+        def shutdown(self, *a, **k):
+            signal.raise_signal(signal.SIGINT)
+            signal.raise_signal(signal.SIGINT)
+            failed.set()  # file thứ hai chỉ xong SAU hai lần Ctrl+C
+            return super().shutdown(*a, **k)
+
+    def download(url, dest):
+        if url.endswith(files[1].key):
+            assert failed.wait(5)
+        base(url, dest)
+
+    def on_result(f, status, err):
+        rows.append((f.key, status))
+        if f == files[0]:
+            raise RuntimeError("ghi manifest hỏng")
+
+    monkeypatch.setattr(ghi, "ThreadPoolExecutor", InterruptedPool)
+    with pytest.raises(RuntimeError, match="manifest hỏng"):
+        run(files, FakeHdfs(), download, tmp_path, workers=2, on_result=on_result)
+    assert rows == [(f.key, "downloaded") for f in files]
+
+
+def test_exception_only_in_last_file_surfaces(tmp_path):
+    files = many(5)
+
+    def boom(f, status, err):
+        if f == files[-1]:
+            raise RuntimeError("file cuối hỏng")
+
+    with pytest.raises(RuntimeError, match="file cuối hỏng"):
+        run(files, FakeHdfs(), sized_download(files), tmp_path, workers=2, on_result=boom)
+
+
+def test_every_worker_exception_is_logged(tmp_path, caplog):
+    files = many(2)
+    both = threading.Barrier(2, timeout=5)
+    base = sized_download(files)
+
+    def download(url, dest):
+        both.wait()
+        base(url, dest)
+
+    def boom(f, status, err):
+        raise RuntimeError(f"hỏng {f.station}")
+
+    with caplog.at_level(logging.ERROR, logger=ghi.__name__), pytest.raises(RuntimeError):
+        run(files, FakeHdfs(), download, tmp_path, workers=2, retries=1, on_result=boom)
+    logged = " ".join(str(r.exc_info[1]) for r in caplog.records if r.levelno == logging.ERROR)
+    assert all(f"hỏng {f.station}" in logged for f in files)
+
+
+@pytest.mark.parametrize("workers", [1, 2])
+def test_duplicate_keys_are_processed_once(tmp_path, workers):
+    downloads, lock = [], threading.Lock()
+
+    def counting(url, dest):
+        with lock:
+            downloads.append(url.rsplit("/", 1)[1])
+        ok_download(url, dest)
+
+    r = run([A, B, A, A, B], FakeHdfs(), counting, tmp_path, workers=workers)
+    assert sorted(downloads) == sorted([A_NAME, B_NAME])
+    assert sorted(f.key for f in r.downloaded) == [A.key, B.key] and r.skipped == [] and r.failed == []
+
+
+def test_slow_listing_is_done_once_for_two_workers(tmp_path, monkeypatch, spy_lock):
+    second = spy_lock.contended  # luồng hai đang chờ lock (đúng) hoặc tự gọi list_names (sai)
+
+    class SlowList(FakeHdfs):
+        def list_names(self, hdfs_dir):
+            names = super().list_names(hdfs_dir)
+            if self.list_calls > 1:
+                second.set()
+            assert second.wait(5)
+            return names
+
+    fake = SimpleNamespace(**{n: getattr(threading, n) for n in ("Event", "current_thread", "main_thread")}, Lock=spy_lock)
+    monkeypatch.setattr(ghi, "threading", fake)
+    hdfs = SlowList([A_PATH, B_PATH])
+    r = run([A, B], hdfs, lambda *a: pytest.fail("không được tải"), tmp_path, workers=2)
+    assert hdfs.list_calls == 1
+    assert sorted(f.key for f in r.skipped) == [A.key, B.key]
+
+
+# ---------- mỗi container một tiến trình ingest ----------
+
+class FakeFcntl:
+    LOCK_EX, LOCK_NB = 2, 4
+
+    def __init__(self, held=False):
+        self.held, self.calls = held, []
+
+    def flock(self, fh, flags):
+        self.calls.append((fh, flags))
+        if self.held:
+            raise BlockingIOError(11, "Resource temporarily unavailable")
+
+
+def test_cli_refuses_when_another_ingest_is_running(tmp_path, monkeypatch, capsys):
+    from bdwf.ingest.manifest import write_planned_manifest
+
+    write_planned_manifest([A], tmp_path / "ladder_1_node-1.csv", "node-1")
+    hdfs, fcntl = FakeHdfs(), FakeFcntl(held=True)
+    g = _cli_env(tmp_path, monkeypatch, hdfs)
+    monkeypatch.setattr(g, "fcntl", fcntl)
+    with pytest.raises(SystemExit) as e:
+        g.main(["--manifest-in", "ladder_1_node-1.csv", "--node", "node-1"])
+    err = capsys.readouterr().err
+    assert e.value.code == 2 and "ingest khác đang chạy" in err and "ps " in err
+    assert hdfs.list_calls == 0 and not (tmp_path / "results/manifests").exists()
+
+
+def test_cli_holds_exclusive_lock_for_the_whole_run(tmp_path, monkeypatch):
+    from bdwf.ingest.manifest import write_planned_manifest
+
+    write_planned_manifest([A], tmp_path / "ladder_1_node-1.csv", "node-1")
+    fcntl = FakeFcntl()
+    g = _cli_env(tmp_path, monkeypatch, FakeHdfs())
+    monkeypatch.setattr(g, "fcntl", fcntl)
+    held = []
+
+    class Writer(g.ManifestWriter):
+        def __init__(self, *a):
+            held.append([not fh.closed for fh, _ in fcntl.calls])  # đã giữ khóa trước khi mở manifest
+            super().__init__(*a)
+
+        def close(self):
+            super().close()
+            held.append([not fh.closed for fh, _ in fcntl.calls])  # vẫn giữ tới khi đóng manifest
+
+    monkeypatch.setattr(g, "ManifestWriter", Writer)
+    assert g.main(["--manifest-in", "ladder_1_node-1.csv", "--node", "node-1"]) == 0
+    (fh, flags), = fcntl.calls
+    assert flags == fcntl.LOCK_EX | fcntl.LOCK_NB and fh.name == str(tmp_path / "ingest.lock")
+    assert held == [[True], [True]] and fh.closed  # nhả khi xong
+
+
+def test_cli_without_fcntl_skips_the_lock(tmp_path, monkeypatch):
+    from bdwf.ingest.manifest import write_planned_manifest
+
+    write_planned_manifest([A], tmp_path / "ladder_1_node-1.csv", "node-1")
+    g = _cli_env(tmp_path, monkeypatch, FakeHdfs())
+    monkeypatch.setattr(g, "fcntl", None)
+    assert g.main(["--manifest-in", "ladder_1_node-1.csv", "--node", "node-1"]) == 0
+    assert not (tmp_path / "ingest.lock").exists()
+
+
+def test_cli_real_flock_refused_while_held_then_freed(tmp_path, monkeypatch, capsys):
+    fcntl = pytest.importorskip("fcntl")
+    from bdwf.ingest.manifest import write_planned_manifest
+
+    write_planned_manifest([A], tmp_path / "ladder_1_node-1.csv", "node-1")
+    g = _cli_env(tmp_path, monkeypatch, FakeHdfs())
+    argv = ["--manifest-in", "ladder_1_node-1.csv", "--node", "node-1"]
+    with open(tmp_path / "ingest.lock", "a") as other:  # mô tả file khác = như tiến trình khác
+        fcntl.flock(other, fcntl.LOCK_EX)
+        with pytest.raises(SystemExit) as e:
+            g.main(argv)
+        assert e.value.code == 2
+    assert g.main(argv) == 0 and g.main(argv) == 0
+
+
+def test_lock_file_is_fixed_in_system_temp_dir():
+    import tempfile
+
+    assert REAL_LOCK_FILE == ghi.Path(tempfile.gettempdir()) / "bdwf_ingest.lock"
 
 
 def test_cli_workers_option(tmp_path, monkeypatch, capsys):

@@ -22,7 +22,8 @@ class HdfsClient(Protocol):
 
 
 def _run(args: list[str]):
-    return subprocess.run(args, capture_output=True, text=True)
+    # phiên riêng: Ctrl+C ở terminal (docker exec -it) không giết lệnh `hdfs` đang chạy dở
+    return subprocess.run(args, capture_output=True, text=True, start_new_session=True)
 
 
 class HdfsCli:

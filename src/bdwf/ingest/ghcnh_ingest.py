@@ -12,22 +12,30 @@ import argparse
 import logging
 import os
 import posixpath
+import signal
 import sys
 import tempfile
 import threading
-import time
-from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+from concurrent.futures import FIRST_COMPLETED, FIRST_EXCEPTION, ThreadPoolExecutor, wait
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
 import requests
 
+try:
+    import fcntl
+except ImportError:  # Windows không có; ingest thật chỉ chạy trong container Linux
+    fcntl = None
+
 from bdwf.ingest.hdfs import HdfsCli, HdfsClient, HdfsFileExists
 from bdwf.ingest.manifest import ManifestWriter, planned_nodes, read_manifest
 from bdwf.ingest.noaa import NOAA_BASE, RemoteFile, hdfs_path_for, list_files, parse_years
 
 log = logging.getLogger(__name__)
+
+LOCK_FILE = Path(tempfile.gettempdir()) / "bdwf_ingest.lock"
 
 
 @dataclass
@@ -47,32 +55,53 @@ def http_download(url: str, dest: Path) -> None:
 
 
 def _permanent(e: Exception) -> bool:
-    """HTTP 403/404 (S3 trả 403 cho key không có): thử lại cũng vô ích."""
-    return isinstance(e, requests.HTTPError) and getattr(e.response, "status_code", None) in (403, 404)
+    """HTTP 404: thử lại cũng vô ích. 403 vẫn thử lại (có thể do bị chặn/giới hạn tốc độ tạm thời)."""
+    return isinstance(e, requests.HTTPError) and getattr(e.response, "status_code", None) == 404
+
+
+@contextmanager
+def _on_sigint(handler: Callable):
+    """Thay hành vi Ctrl+C trong khối `with` (Python chỉ cho đặt ở luồng chính; luồng khác thì bỏ qua)."""
+    if threading.current_thread() is not threading.main_thread():
+        yield
+        return
+    previous = signal.signal(signal.SIGINT, handler)
+    try:
+        yield
+    finally:
+        signal.signal(signal.SIGINT, previous)
 
 
 def ingest(files: list[RemoteFile], hdfs: HdfsClient, download: Callable[[str, Path], None],
            tmp_dir: Path, *, raw_root: str = "/raw/ghcnh", retries: int = 7,
-           sleep: Callable[[float], None] = time.sleep, replication: int | None = None,
+           sleep: Callable[[float], object] | None = None, replication: int | None = None,
            on_result: Callable[[RemoteFile, str, str], None] = lambda f, status, err: None,
            workers: int = 1) -> IngestReport:
     """Mỗi file: bỏ qua nếu đã có trong HDFS; không thì tải vào `tmp_dir/<tên>.part`, so kích thước
     với `RemoteFile.size`, `hdfs.put`, xóa file tạm. Lỗi thì thử lại tối đa `retries` lần, chờ 2**i giây
-    (mặc định 7 lần: 1+2+4+8+16+32 = 63 s, đủ qua một đợt mất DNS ~1 phút; HTTP 403/404 không thử lại);
+    (mặc định 7 lần: 1+2+4+8+16+32 = 63 s, đủ qua một đợt mất DNS ~1 phút; HTTP 404 không thử lại);
     hết lượt thì ghi vào `failed` (không raise). `replication` (nếu có) áp cho file ghi vào HDFS, E2/E3 dùng 1.
     `hdfs.put` báo đích đã có (`HdfsFileExists`, tiến trình khác vừa ghi) thì tính là skipped, không thử lại.
     `on_result(file, status, err)` được gọi ngay khi từng file xong (status: downloaded | skipped | failed).
     `workers` > 1: nhiều file xử lý song song bằng thread pool (việc chủ yếu chờ mạng/`hdfs`), tối đa `workers` file
-    đang dở cùng lúc, mỗi file một `.part` riêng (tên file đã gồm năm/định dạng/trạm). Ngắt (KeyboardInterrupt) hay
-    lỗi bất ngờ trong một luồng: ngừng nhận file mới, file đang dở chạy nốt rồi ném lại lỗi (các dòng đã ghi vẫn giữ)."""
+    đang dở cùng lúc, mỗi file một `.part` riêng (tên file đã gồm năm/định dạng/trạm). Ctrl+C hay lỗi bất ngờ
+    trong một luồng: ngừng nhận file mới, luồng đang chờ thử lại thì thôi (file đó `failed`), file đang tải/put chạy nốt,
+    rồi mới ném KeyboardInterrupt/lỗi. Ctrl+C thêm trong lúc đó không có tác dụng, nên khi hàm này kết thúc
+    không còn luồng nào gọi `on_result`. `sleep` mặc định là chờ ngắt được (`stop.wait`).
+    Key trùng trong `files` chỉ xử lý một lần."""
     if workers < 1:
         raise ValueError(f"workers phải >= 1: {workers}")
     tmp_dir = Path(tmp_dir)
     tmp_dir.mkdir(parents=True, exist_ok=True)
+    unique = list({f.key: f for f in files}.values())  # hai luồng cùng một key sẽ ghi chung một `.part`
+    if len(unique) < len(files):
+        log.warning("bỏ %d dòng trùng key", len(files) - len(unique))
+    files = unique
     report = IngestReport()
     existing: dict[str, set[str]] = {}  # mỗi thư mục HDFS chỉ liệt kê một lần
     lock = threading.Lock()  # báo cáo, `existing`, `on_result`
     stop = threading.Event()
+    sleep = sleep or stop.wait
 
     def finish(f: RemoteFile, status: str, err: str = "") -> None:
         with lock:
@@ -95,6 +124,12 @@ def ingest(files: list[RemoteFile], hdfs: HdfsClient, download: Callable[[str, P
         part = tmp_dir / f"{name}.part"
         err, raced = "retries < 1", False
         for i in range(retries):
+            if i:
+                sleep(2 ** (i - 1))
+            if stop.is_set():
+                if i == 0:
+                    return  # chưa bắt đầu: không ghi dòng nào
+                break
             try:
                 download(f"{NOAA_BASE}/{f.key}", part)
                 got = part.stat().st_size
@@ -113,10 +148,6 @@ def ingest(files: list[RemoteFile], hdfs: HdfsClient, download: Callable[[str, P
                     break
             finally:
                 part.unlink(missing_ok=True)
-            if stop.is_set():
-                break
-            if i + 1 < retries:
-                sleep(2 ** i)
         if err:
             finish(f, "failed", err)
             return
@@ -129,21 +160,61 @@ def ingest(files: list[RemoteFile], hdfs: HdfsClient, download: Callable[[str, P
         for f in files:
             one(f)
         return report
-    with ThreadPoolExecutor(workers, thread_name_prefix="ingest") as pool:
-        pending: set = set()
+
+    pending: set = set()
+    stopping: list[str] = []
+
+    def request_stop(reason: str) -> None:
+        if stopping:  # chỉ lần đầu: Ctrl+C có thể chen giữa `stop.set()`, mà Event.set không gọi lồng được
+            return
+        stopping.append(reason)
+        stop.set()
+        log.warning("%s: không nhận file mới, chờ %d file đang dở (Ctrl+C thêm không có tác dụng; buộc dừng: kill -9 %d)",
+                    reason, sum(not fut.done() for fut in pending), os.getpid())
+
+    def logged(f: RemoteFile) -> None:
+        try:
+            one(f)
+        except BaseException:  # luồng chính chỉ ném lại một lỗi: mọi lỗi đều phải có trong log
+            stop.set()  # các luồng khác ngừng ngay, không đợi luồng chính thấy lỗi
+            log.exception("lỗi bất ngờ khi xử lý %s", f.key)
+            raise
+
+    # Handler chỉ đặt cờ, không ném KeyboardInterrupt: Ctrl+C không thể thoát khỏi pool khi luồng còn chạy.
+    with (_on_sigint(lambda signum, frame: request_stop("Ctrl+C")),
+          ThreadPoolExecutor(workers, thread_name_prefix="ingest") as pool):
         try:
             for f in files:
                 if len(pending) >= workers:  # không tải trước: tối đa `workers` file đang dở
                     done, pending = wait(pending, return_when=FIRST_COMPLETED)
                     for fut in done:
                         fut.result()  # lỗi bất ngờ trong luồng thì ném ra ở đây
-                pending.add(pool.submit(one, f))
-            for fut in wait(pending)[0]:
+                if stop.is_set():
+                    break
+                pending.add(pool.submit(logged, f))
+            for fut in wait(pending, return_when=FIRST_EXCEPTION)[0]:
                 fut.result()
-        except BaseException:
-            stop.set()  # thoát `with` sẽ chờ các file đang dở chạy nốt
+        except BaseException as e:
+            request_stop(type(e).__name__)  # thoát `with` sẽ chờ các file đang dở chạy nốt
             raise
+    if stopping:
+        raise KeyboardInterrupt
     return report
+
+
+@contextmanager
+def _single_instance(error: Callable[[str], None]):
+    """Khóa độc quyền suốt khối `with`. Hệ điều hành tự nhả khi tiến trình chết nên không có khóa mồ côi."""
+    if fcntl is None:
+        yield
+        return
+    with open(LOCK_FILE, "a") as fh:
+        try:
+            fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            error(f"một tiến trình ingest khác đang chạy trong container này (giữ khóa {LOCK_FILE}): "
+                  "chờ nó xong; kiểm bằng `ps aux | grep ghcnh_ingest`")
+        yield
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -168,7 +239,11 @@ def main(argv: list[str] | None = None) -> int:
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8")
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    with _single_instance(ap.error):  # tiến trình trong `docker exec` có thể còn sống sau khi client bị Ctrl+C
+        return _ingest_cli(ap, args)
 
+
+def _ingest_cli(ap: argparse.ArgumentParser, args: argparse.Namespace) -> int:
     node_env = os.environ.get("NODE_NAME")  # container nhận từ infra/compose/.env; chạy thường thì không có
     if node_env and node_env != args.node:
         ap.error(f"--node {args.node!r} nhưng máy này là NODE_NAME={node_env!r}: chạy nhầm máy "

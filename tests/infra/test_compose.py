@@ -214,6 +214,7 @@ def test_teammate_guide_and_save_image_exist():
                    "--profile tools up -d tools", "bdwf.ingest.ghcnh_ingest", "--replication 1", "--workers 4",
                    "ladder_<mức>_node-N.csv", "ingested_<mức>_node-N.csv"):
         assert needle in guide, needle
+    assert "docker exec -it -w /workspace bdwf-tools python -m bdwf.ingest" in guide  # -it: Ctrl+C tới được Python
     assert len(guide.splitlines()) <= 80  # <= 1 trang
     assert "bdwf.bundle" in guide and "git clone -b phase-05-cluster-3-nodes" in guide
     assert "docker save" in (REPO / "infra" / "scripts" / "save-image.ps1").read_text(encoding="utf-8-sig")
