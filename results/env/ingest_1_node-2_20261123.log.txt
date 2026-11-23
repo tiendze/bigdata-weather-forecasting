@@ -1,0 +1,128 @@
+start_utc=2026-11-23T06:16:57Z
+2026-11-23 06:16:58,098 INFO cần xử lý 110 file (results/manifests/ladder_1_node-2.csv)
+2026-11-23 06:17:31,922 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_ACW00011647_2023.psv
+2026-11-23 06:18:35,548 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AEI0000OMAL_2023.psv
+2026-11-23 06:20:11,954 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AEI0000OMFJ_2023.psv
+2026-11-23 06:20:23,751 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AFM00038957_2023.psv
+2026-11-23 06:21:51,871 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AFW00000472_2023.psv
+2026-11-23 06:22:43,352 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AGI0000DAAP_2023.psv
+2026-11-23 06:23:15,720 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AGI0000DAAS_2023.psv
+2026-11-23 06:24:29,726 WARNING GHCNh_AGI0000DAAY_2023.psv lần 1/3 lỗi: ConnectionError: HTTPSConnectionPool(host='www.ncei.noaa.gov', port=443): Read timed out.
+2026-11-23 06:24:40,359 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AGI0000DAAY_2023.psv
+2026-11-23 06:28:01,646 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AGI0000DABC_2023.psv
+2026-11-23 06:28:13,425 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AGI0000DAFH_2023.psv
+2026-11-23 06:28:29,672 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AGI0000DAOB_2023.psv
+2026-11-23 06:28:39,722 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AGI0000DAOL_2023.psv
+2026-11-23 06:29:01,414 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AGI0000DAOO_2023.psv
+2026-11-23 06:29:45,799 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AGI0000DATG_2023.psv
+2026-11-23 06:30:15,267 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AGI0000DATM_2023.psv
+2026-11-23 06:30:35,948 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AGI0000DAUE_2023.psv
+2026-11-23 06:30:48,635 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AGI0000DAUI_2023.psv
+2026-11-23 06:31:04,310 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AGI0000DAUT_2023.psv
+2026-11-23 06:31:21,721 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AGM00060368_2023.psv
+2026-11-23 06:31:31,741 WARNING GHCNh_AGM00060369_2023.psv lần 1/3 lỗi: ConnectionError: HTTPSConnectionPool(host='www.ncei.noaa.gov', port=443): Max retries exceeded with url: /oa/global-historical-climatology-network/hourly/access/by-year/2023/psv/GHCNh_AGM00060369_2023.psv (Caused by NameResolutionError("HTTPSConnection(host='www.ncei.noaa.gov', port=443): Failed to resolve 'www.ncei.noaa.gov' ([Errno -3] Temporary failure in name resolution)"))
+2026-11-23 06:32:00,664 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AGM00060369_2023.psv
+2026-11-23 06:32:08,166 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AGM00060370_2023.psv
+2026-11-23 06:32:20,771 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AGM00060371_2023.psv
+2026-11-23 06:32:27,437 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AGM00060373_2023.psv
+2026-11-23 06:32:34,982 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AGM00060374_2023.psv
+2026-11-23 06:32:42,202 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AGM00060379_2023.psv
+2026-11-23 06:32:47,708 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AGM00060387_2023.psv
+2026-11-23 06:32:55,908 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AGM00060394_2023.psv
+2026-11-23 06:33:03,785 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AGM00060403_2023.psv
+2026-11-23 06:33:13,120 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AGM00060417_2023.psv
+2026-11-23 06:33:23,787 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AGM00060423_2023.psv
+2026-11-23 06:33:30,891 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AGM00060444_2023.psv
+2026-11-23 06:33:38,306 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AGM00060452_2023.psv
+2026-11-23 06:33:45,514 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AGM00060471_2023.psv
+2026-11-23 06:33:53,972 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AGM00060476_2023.psv
+2026-11-23 06:34:10,161 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AGM00060517_2023.psv
+2026-11-23 06:34:32,896 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AGM00060520_2023.psv
+2026-11-23 06:34:39,189 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AGM00060540_2023.psv
+2026-11-23 06:34:47,105 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AGM00060557_2023.psv
+2026-11-23 06:35:07,807 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AGM00060585_2023.psv
+2026-11-23 06:35:17,825 WARNING GHCNh_AGM00060612_2023.psv lần 1/3 lỗi: ConnectionError: HTTPSConnectionPool(host='www.ncei.noaa.gov', port=443): Max retries exceeded with url: /oa/global-historical-climatology-network/hourly/access/by-year/2023/psv/GHCNh_AGM00060612_2023.psv (Caused by NameResolutionError("HTTPSConnection(host='www.ncei.noaa.gov', port=443): Failed to resolve 'www.ncei.noaa.gov' ([Errno -3] Temporary failure in name resolution)"))
+2026-11-23 06:35:37,315 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AGM00060612_2023.psv
+2026-11-23 06:35:49,685 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AGM00060621_2023.psv
+2026-11-23 06:35:59,062 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AGM00060650_2023.psv
+2026-11-23 06:36:11,593 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AGM00060672_2023.psv
+2026-11-23 06:36:29,267 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AGM00060675_2023.psv
+2026-11-23 06:36:35,975 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AGM00060681_2023.psv
+2026-11-23 06:36:41,706 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AGM00060682_2023.psv
+2026-11-23 06:36:51,695 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AGM00060685_2023.psv
+2026-11-23 06:36:58,809 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AGM00060693_2023.psv
+2026-11-23 06:37:12,294 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AGM00060694_2023.psv
+2026-11-23 06:37:32,314 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AGU060559-1_2023.psv
+2026-11-23 06:37:44,402 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AGU060581-1_2023.psv
+2026-11-23 06:38:20,389 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AJI0000UBBG_2023.psv
+2026-11-23 06:39:16,424 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AJI0000UBBQ_2023.psv
+2026-11-23 06:39:28,208 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AJM00037575_2023.psv
+2026-11-23 06:39:36,714 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AJM00037735_2023.psv
+2026-11-23 06:39:45,541 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AJM00037749_2023.psv
+2026-11-23 06:40:19,342 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AJM00037756_2023.psv
+2026-11-23 06:41:13,109 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_ALI0000LATI_2023.psv
+2026-11-23 06:41:20,026 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_ALM00013624_2023.psv
+2026-11-23 06:41:32,652 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_ALM00013629_2023.psv
+2026-11-23 06:41:40,691 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AMM00037609_2023.psv
+2026-11-23 06:42:30,172 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AMM00037618_2023.psv
+2026-11-23 06:42:46,466 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AMM00037704_2023.psv
+2026-11-23 06:42:52,183 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AMM00037781_2023.psv
+2026-11-23 06:43:09,207 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AMM00037785_2023.psv
+2026-11-23 06:43:31,434 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AMM00037792_2023.psv
+2026-11-23 06:43:41,231 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AMM00037801_2023.psv
+2026-11-23 06:44:01,616 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AMM00037880_2023.psv
+2026-11-23 06:44:19,357 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AMM00037897_2023.psv
+2026-11-23 06:44:29,444 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AMU037717-1_2023.psv
+2026-11-23 06:44:47,526 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AMU037772-1_2023.psv
+2026-11-23 06:44:53,810 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AOI0000FNDU_2023.psv
+2026-11-23 06:45:16,277 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AOI0000FNGI_2023.psv
+2026-11-23 06:45:30,714 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AOI0000FNKU_2023.psv
+2026-11-23 06:45:40,734 WARNING GHCNh_AOI0000FNLU_2023.psv lần 1/3 lỗi: ConnectionError: HTTPSConnectionPool(host='www.ncei.noaa.gov', port=443): Max retries exceeded with url: /oa/global-historical-climatology-network/hourly/access/by-year/2023/psv/GHCNh_AOI0000FNLU_2023.psv (Caused by NameResolutionError("HTTPSConnection(host='www.ncei.noaa.gov', port=443): Failed to resolve 'www.ncei.noaa.gov' ([Errno -3] Temporary failure in name resolution)"))
+2026-11-23 06:45:51,754 WARNING GHCNh_AOI0000FNLU_2023.psv lần 2/3 lỗi: ConnectionError: HTTPSConnectionPool(host='www.ncei.noaa.gov', port=443): Max retries exceeded with url: /oa/global-historical-climatology-network/hourly/access/by-year/2023/psv/GHCNh_AOI0000FNLU_2023.psv (Caused by NameResolutionError("HTTPSConnection(host='www.ncei.noaa.gov', port=443): Failed to resolve 'www.ncei.noaa.gov' ([Errno -3] Temporary failure in name resolution)"))
+2026-11-23 06:46:03,779 WARNING GHCNh_AOI0000FNLU_2023.psv lần 3/3 lỗi: ConnectionError: HTTPSConnectionPool(host='www.ncei.noaa.gov', port=443): Max retries exceeded with url: /oa/global-historical-climatology-network/hourly/access/by-year/2023/psv/GHCNh_AOI0000FNLU_2023.psv (Caused by NameResolutionError("HTTPSConnection(host='www.ncei.noaa.gov', port=443): Failed to resolve 'www.ncei.noaa.gov' ([Errno -3] Temporary failure in name resolution)"))
+2026-11-23 06:46:22,058 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AOI0000FNUG_2023.psv
+2026-11-23 06:46:29,835 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AOM00066240_2023.psv
+2026-11-23 06:47:21,951 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_AQC00914594_2023.psv
+2026-11-23 06:47:34,132 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_ARI0000SAAG_2023.psv
+2026-11-23 06:48:11,449 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_ARI0000SAAR_2023.psv
+2026-11-23 06:49:04,486 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_ARI0000SABE_2023.psv
+2026-11-23 06:49:26,695 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_ARI0000SACI_2023.psv
+2026-11-23 06:49:41,218 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_ARI0000SADF_2023.psv
+2026-11-23 06:49:51,237 WARNING GHCNh_ARI0000SADM_2023.psv lần 1/3 lỗi: ConnectionError: HTTPSConnectionPool(host='www.ncei.noaa.gov', port=443): Max retries exceeded with url: /oa/global-historical-climatology-network/hourly/access/by-year/2023/psv/GHCNh_ARI0000SADM_2023.psv (Caused by NameResolutionError("HTTPSConnection(host='www.ncei.noaa.gov', port=443): Failed to resolve 'www.ncei.noaa.gov' ([Errno -3] Temporary failure in name resolution)"))
+2026-11-23 06:50:02,259 WARNING GHCNh_ARI0000SADM_2023.psv lần 2/3 lỗi: ConnectionError: HTTPSConnectionPool(host='www.ncei.noaa.gov', port=443): Max retries exceeded with url: /oa/global-historical-climatology-network/hourly/access/by-year/2023/psv/GHCNh_ARI0000SADM_2023.psv (Caused by NameResolutionError("HTTPSConnection(host='www.ncei.noaa.gov', port=443): Failed to resolve 'www.ncei.noaa.gov' ([Errno -3] Temporary failure in name resolution)"))
+2026-11-23 06:50:57,583 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_ARI0000SADM_2023.psv
+2026-11-23 06:51:30,432 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_ARI0000SAME_2023.psv
+2026-11-23 06:52:00,538 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_ARI0000SAMI_2023.psv
+2026-11-23 06:52:06,659 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_ARI0000SAMS_2023.psv
+2026-11-23 06:52:14,046 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_ARI0000SAMU_2023.psv
+2026-11-23 06:52:57,931 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_ARI0000SANC_2023.psv
+2026-11-23 06:53:07,952 WARNING GHCNh_ARI0000SANI_2023.psv lần 1/3 lỗi: ConnectionError: HTTPSConnectionPool(host='www.ncei.noaa.gov', port=443): Max retries exceeded with url: /oa/global-historical-climatology-network/hourly/access/by-year/2023/psv/GHCNh_ARI0000SANI_2023.psv (Caused by NameResolutionError("HTTPSConnection(host='www.ncei.noaa.gov', port=443): Failed to resolve 'www.ncei.noaa.gov' ([Errno -3] Temporary failure in name resolution)"))
+2026-11-23 06:53:18,973 WARNING GHCNh_ARI0000SANI_2023.psv lần 2/3 lỗi: ConnectionError: HTTPSConnectionPool(host='www.ncei.noaa.gov', port=443): Max retries exceeded with url: /oa/global-historical-climatology-network/hourly/access/by-year/2023/psv/GHCNh_ARI0000SANI_2023.psv (Caused by NameResolutionError("HTTPSConnection(host='www.ncei.noaa.gov', port=443): Failed to resolve 'www.ncei.noaa.gov' ([Errno -3] Temporary failure in name resolution)"))
+2026-11-23 06:53:40,237 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_ARI0000SANI_2023.psv
+2026-11-23 06:53:52,204 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_ARI0000SANL_2023.psv
+2026-11-23 06:54:26,822 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_ARI0000SANW_2023.psv
+2026-11-23 06:55:10,634 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_ARI0000SAOD_2023.psv
+2026-11-23 06:56:17,390 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_ARI0000SAOM_2023.psv
+2026-11-23 06:56:59,797 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_ARI0000SAOU_2023.psv
+2026-11-23 06:57:30,204 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_ARI0000SARL_2023.psv
+2026-11-23 06:57:53,615 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_ARI0000SARM_2023.psv
+2026-11-23 07:00:09,390 WARNING GHCNh_ARI0000SASO_2023.psv lần 1/3 lỗi: ConnectionError: HTTPSConnectionPool(host='www.ncei.noaa.gov', port=443): Read timed out.
+2026-11-23 07:00:44,437 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_ARI0000SASO_2023.psv
+2026-11-23 07:00:51,610 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_ARI0000SASR_2023.psv
+2026-11-23 07:01:03,898 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_ARI0000SATI_2023.psv
+2026-11-23 07:01:38,703 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_ARI0000SATR_2023.psv
+2026-11-23 07:01:52,640 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_ARI0000SAVE_2023.psv
+2026-11-23 07:02:11,526 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_ARI0000SAVV_2023.psv
+2026-11-23 07:02:24,150 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_ARI0000SAWE_2023.psv
+2026-11-23 07:02:31,482 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_ARI0000SAWR_2023.psv
+2026-11-23 07:02:39,322 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_ARI0000SAWU_2023.psv
+2026-11-23 07:02:45,266 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_ARI0000SAZA_2023.psv
+2026-11-23 07:03:02,666 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_ARI0000SAZB_2023.psv
+2026-11-23 07:04:18,963 WARNING GHCNh_ARI0000SAZE_2023.psv lần 1/3 lỗi: ConnectionError: HTTPSConnectionPool(host='www.ncei.noaa.gov', port=443): Read timed out.
+2026-11-23 07:04:34,563 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_ARI0000SAZE_2023.psv
+2026-11-23 07:05:03,302 INFO đã nạp /raw/ghcnh/psv/year=2023/GHCNh_ARI0000SAZG_2023.psv
+FAILED hourly/access/by-year/2023/psv/GHCNh_AOI0000FNLU_2023.psv: ConnectionError: HTTPSConnectionPool(host='www.ncei.noaa.gov', port=443): Max retries exceeded with url: /oa/global-historical-climatology-network/hourly/access/by-year/2023/psv/GHCNh_AOI0000FNLU_2023.psv (Caused by NameResolutionError("HTTPSConnection(host='www.ncei.noaa.gov', port=443): Failed to resolve 'www.ncei.noaa.gov' ([Errno -3] Temporary failure in name resolution)"))
+manifest=results/manifests/ingested_1_node-2.csv
+downloaded=109 skipped=0 failed=1
+rc=1
+end_utc=2026-11-23T07:05:03Z
