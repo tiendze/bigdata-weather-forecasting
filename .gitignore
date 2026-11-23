@@ -163,6 +163,8 @@ venv.bak/
 # results/env/ chứa bằng chứng phiên bản node (NFR-1, FR-EXP-4): phải được commit
 !results/env/
 !results/env/*.json
+# file tạm khi ManifestWriter ghi lại manifest (os.replace); bị ngắt giữa chừng thì còn sót
+results/manifests/*.tmp
 
 # Spyder project settings
 .spyderproject

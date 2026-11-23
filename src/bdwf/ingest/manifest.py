@@ -6,7 +6,9 @@ Phase 5 đọc lại bằng `read_manifest` để chia file theo node.
 from __future__ import annotations
 
 import csv
+import logging
 import os
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -15,6 +17,11 @@ from bdwf.ingest.noaa import RemoteFile, hdfs_path_for, parse_key
 
 if TYPE_CHECKING:
     from bdwf.ingest.ghcnh_ingest import IngestReport
+
+log = logging.getLogger(__name__)
+
+# Chờ giữa các lần thử khi mở manifest bị PermissionError (OneDrive/antivirus giữ khóa tạm thời): tổng 14 s
+LOCK_WAITS = (2, 3, 4, 5)
 
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -56,8 +63,19 @@ class ManifestWriter:
     trước bỏ đi vì file sẽ được xét lại. Dòng cuối dở dang/file hỏng được bỏ qua, không làm chết lần chạy lại.
     Mỗi key đúng một dòng: `record` cho key đã có dòng `downloaded` thì thay dòng đó (ghi lại file khi `close`)."""
 
-    def __init__(self, path: Path, node: str, raw_root: str = "/raw/ghcnh"):
+    def __init__(self, path: Path, node: str, raw_root: str = "/raw/ghcnh", sleep=None):
         self.path, self.node, self.raw_root = Path(path), node, raw_root
+        for wait in (*LOCK_WAITS, None):  # chỉ PermissionError mới thử lại; lỗi khác (đĩa đầy...) báo ngay
+            try:
+                self._open()
+                return
+            except PermissionError as e:
+                if wait is None:
+                    raise
+                log.warning("manifest %s bị khóa (%s), thử lại sau %s s", self.path, e, wait)
+                (sleep or time.sleep)(wait)
+
+    def _open(self) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with open(self.path, "a", encoding="utf-8"):
             pass
@@ -103,7 +121,10 @@ class ManifestWriter:
     def close(self) -> None:
         self._fh.close()
         if self._replaced:
-            self._rewrite()
+            try:
+                self._rewrite()
+            except OSError as e:  # các dòng đã nằm trên đĩa; lần khởi động sau tự khử trùng. Không che lỗi gốc/kết quả
+                log.warning("không ghi lại được %s để khử trùng key (%s); lần chạy sau sẽ tự khử", self.path, e)
             self._replaced = False
 
 

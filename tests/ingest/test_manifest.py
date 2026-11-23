@@ -1,5 +1,7 @@
 """Test manifest CSV (FR-ING-4)."""
+import builtins
 import csv
+import logging
 
 import pytest
 
@@ -100,7 +102,7 @@ def test_writer_survives_garbage_previous_file(tmp_path):
 def test_writer_fails_fast_when_path_unwritable(tmp_path):
     (tmp_path / "o.csv").mkdir()  # đường dẫn trỏ vào một thư mục: mở để ghi luôn lỗi
     with pytest.raises(OSError):
-        ManifestWriter(tmp_path / "o.csv", "node-1")
+        ManifestWriter(tmp_path / "o.csv", "node-1", sleep=lambda s: None)
 
 
 def test_planned_nodes_only_from_planned_rows(tmp_path):
@@ -108,3 +110,63 @@ def test_planned_nodes_only_from_planned_rows(tmp_path):
     write_manifest(IngestReport([B], [], []), tmp_path / "d.csv", node="node-1")
     assert planned_nodes(tmp_path / "p.csv") == {"node-2"}
     assert planned_nodes(tmp_path / "d.csv") == set()
+
+
+def _lock_open(monkeypatch, fail_times, exc=PermissionError(13, "Permission denied")):
+    """`open` của module manifest ném `exc` `fail_times` lần đầu mở file ghi manifest (OneDrive giữ khóa tạm thời)."""
+    state = {"left": fail_times}
+    real = builtins.open
+
+    def fake(file, mode="r", *a, **k):
+        if state["left"] > 0 and str(file).endswith("o.csv") and "a" in mode:
+            state["left"] -= 1
+            raise exc
+        return real(file, mode, *a, **k)
+
+    monkeypatch.setattr(mf, "open", fake, raising=False)
+    return state
+
+
+def test_writer_retries_permission_error_then_succeeds(tmp_path, monkeypatch, caplog):
+    waits = []
+    state = _lock_open(monkeypatch, 3)
+    with caplog.at_level(logging.WARNING, logger="bdwf.ingest.manifest"):
+        w = ManifestWriter(tmp_path / "o.csv", "node-1", sleep=waits.append)
+    w.record(A, "downloaded")
+    w.close()
+    assert state["left"] == 0 and len(waits) == 3 and 10 <= sum(mf.LOCK_WAITS) <= 15
+    assert sum("o.csv" in r.getMessage() for r in caplog.records if r.levelno == logging.WARNING) == 3
+    assert [r["key"] for r in rows_of(tmp_path / "o.csv")] == [A.key]
+
+
+def test_writer_gives_up_after_all_retries(tmp_path, monkeypatch):
+    waits = []
+    _lock_open(monkeypatch, 99)
+    with pytest.raises(PermissionError):
+        ManifestWriter(tmp_path / "o.csv", "node-1", sleep=waits.append)
+    assert waits == list(mf.LOCK_WAITS)
+
+
+def test_writer_does_not_retry_other_oserrors(tmp_path, monkeypatch):
+    waits = []
+    _lock_open(monkeypatch, 99, exc=OSError(28, "No space left on device"))
+    with pytest.raises(OSError, match="No space"):
+        ManifestWriter(tmp_path / "o.csv", "node-1", sleep=waits.append)
+    assert waits == []
+
+
+def test_close_survives_failed_dedupe_rewrite(tmp_path, monkeypatch, caplog):
+    w = ManifestWriter(tmp_path / "o.csv", "node-1")
+    w.record(A, "downloaded")
+    w.close()
+    w = ManifestWriter(tmp_path / "o.csv", "node-1")
+    w.record(A, "failed", "gone")  # thay dòng cũ -> close phải ghi lại file
+    monkeypatch.setattr(mf.os, "replace", lambda *a: (_ for _ in ()).throw(PermissionError(13, "locked")))
+    with caplog.at_level(logging.WARNING, logger="bdwf.ingest.manifest"):
+        w.close()  # không được ném
+    assert any("o.csv" in r.getMessage() for r in caplog.records)
+    monkeypatch.undo()
+    # dòng đã nằm trên đĩa (trùng key); lần khởi động sau tự khử trùng
+    w = ManifestWriter(tmp_path / "o.csv", "node-1")
+    w.close()
+    assert [r["key"] for r in rows_of(tmp_path / "o.csv")].count(A.key) <= 1

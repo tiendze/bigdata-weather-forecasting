@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import logging
+import os
 import posixpath
 import sys
 import tempfile
@@ -118,6 +119,10 @@ def main(argv: list[str] | None = None) -> int:
             stream.reconfigure(encoding="utf-8")
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
+    node_env = os.environ.get("NODE_NAME")  # container nhận từ infra/compose/.env; chạy thường thì không có
+    if node_env and node_env != args.node:
+        ap.error(f"--node {args.node!r} nhưng máy này là NODE_NAME={node_env!r}: chạy nhầm máy "
+                 f"(file sẽ nằm trên DataNode của {node_env})")
     if not args.manifest_in and (not args.years or not args.format):
         ap.error("cần --years và --format khi không có --manifest-in")
     if args.manifest_in:

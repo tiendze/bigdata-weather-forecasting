@@ -279,3 +279,11 @@ def test_readme_documents_volume_migration_with_labels_and_version_check():
     readme = readme[readme.index("## Cụm 3 máy"):]
     assert readme.index("docker build") < readme.index("tar czf") < readme.index("tar xzf") < readme.index(
         "/v/current/VERSION") < readme.index("docker compose -f infra/compose/node1.yaml up -d")
+
+
+@pytest.mark.parametrize("path", [NODE1, WORKER], ids=lambda p: p.name)
+def test_tools_container_gets_node_name_from_env_file(path):
+    # ghcnh_ingest so NODE_NAME với --node để không chạy nhầm máy: tools phải nhận .env và không ghi đè NODE_NAME
+    tools = _load(path)["services"]["tools"]
+    assert tools["env_file"] == ".env"
+    assert "NODE_NAME" not in (tools.get("environment") or {})

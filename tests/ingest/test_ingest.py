@@ -156,6 +156,17 @@ def test_replication_is_passed_to_put(tmp_path):
     assert hdfs.replications == [None]  # mặc định: để cụm quyết định
 
 
+@pytest.fixture(autouse=True)
+def _isolated_env(monkeypatch):
+    # không phụ thuộc môi trường máy dev; không chờ thật khi gặp khóa file
+    from types import SimpleNamespace
+
+    from bdwf.ingest import manifest as mf
+
+    monkeypatch.delenv("NODE_NAME", raising=False)
+    monkeypatch.setattr(mf, "time", SimpleNamespace(sleep=lambda s: None))
+
+
 def _cli_env(tmp_path, monkeypatch, hdfs):
     from bdwf.ingest import ghcnh_ingest as g
 
@@ -334,3 +345,28 @@ def test_cli_non_planned_manifest_in_ignores_node_check(tmp_path, monkeypatch, c
     g = _cli_env(tmp_path, monkeypatch, FakeHdfs())
     assert g.main(["--manifest-in", "VM_2023.csv", "--node", "node-2"]) == 0
     assert "downloaded=2" in capsys.readouterr().out
+
+
+def test_cli_refuses_to_run_on_the_wrong_machine(tmp_path, monkeypatch, capsys):
+    from bdwf.ingest.manifest import write_planned_manifest
+
+    write_planned_manifest([A], tmp_path / "ladder_1_node-2.csv", "node-2")
+    hdfs = FakeHdfs()
+    g = _cli_env(tmp_path, monkeypatch, hdfs)
+    monkeypatch.setenv("NODE_NAME", "node-3")  # container của node-3 nhận NODE_NAME từ .env
+    with pytest.raises(SystemExit) as e:
+        g.main(["--manifest-in", "ladder_1_node-2.csv", "--node", "node-2"])
+    assert e.value.code == 2
+    err = capsys.readouterr().err
+    assert "node-3" in err and "node-2" in err
+    assert hdfs.list_calls == 0 and not (tmp_path / "results/manifests").exists()
+
+
+def test_cli_node_name_env_matching_or_empty_is_fine(tmp_path, monkeypatch):
+    from bdwf.ingest.manifest import write_planned_manifest
+
+    write_planned_manifest([A], tmp_path / "ladder_1_node-2.csv", "node-2")
+    g = _cli_env(tmp_path, monkeypatch, FakeHdfs())
+    for value in ("node-2", ""):
+        monkeypatch.setenv("NODE_NAME", value)
+        assert g.main(["--manifest-in", "ladder_1_node-2.csv", "--node", "node-2"]) == 0
