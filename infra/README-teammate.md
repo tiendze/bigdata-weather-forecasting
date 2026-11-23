@@ -54,7 +54,7 @@ Node-1 chia file NOAA cho từng node rồi báo bạn `git pull` (hoặc nhận
 
 ```bash
 docker compose -f infra/compose/worker.yaml --profile tools up -d tools
-docker exec -w /workspace bdwf-tools python -m bdwf.ingest.ghcnh_ingest --manifest-in results/manifests/ladder_<mức>_node-2.csv --replication 1 --node node-2 --manifest results/manifests/ingested_<mức>_node-2.csv
+docker exec -w /workspace bdwf-tools python -m bdwf.ingest.ghcnh_ingest --manifest-in results/manifests/ladder_<mức>_node-2.csv --replication 1 --workers 4 --node node-2 --manifest results/manifests/ingested_<mức>_node-2.csv
 ```
 
 Mẫu tên: `ladder_<mức>_node-N.csv` (đầu vào), `ingested_<mức>_node-N.csv` (kết quả, gửi lại node-1). Lệnh chạy lâu; bị ngắt thì chạy lại đúng lệnh đó, file đã có trong HDFS được bỏ qua.

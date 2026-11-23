@@ -4,7 +4,7 @@ Tải file NOAA GHCNh rồi đưa vào HDFS: chạy lại được (bỏ qua fil
 không để file dở trong HDFS, ghi manifest CSV (FR-ING-1, FR-ING-3, FR-ING-4).
 
     python -m bdwf.ingest.ghcnh_ingest --years 2023 --format parquet --country VM --node node-1
-    python -m bdwf.ingest.ghcnh_ingest --manifest-in results/manifests/ladder_80_node-2.csv --replication 1 --node node-2
+    python -m bdwf.ingest.ghcnh_ingest --manifest-in results/manifests/ladder_80_node-2.csv --replication 1 --workers 4 --node node-2
 """
 from __future__ import annotations
 
@@ -14,7 +14,9 @@ import os
 import posixpath
 import sys
 import tempfile
+import threading
 import time
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
@@ -44,28 +46,52 @@ def http_download(url: str, dest: Path) -> None:
                 fh.write(chunk)
 
 
+def _permanent(e: Exception) -> bool:
+    """HTTP 403/404 (S3 trả 403 cho key không có): thử lại cũng vô ích."""
+    return isinstance(e, requests.HTTPError) and getattr(e.response, "status_code", None) in (403, 404)
+
+
 def ingest(files: list[RemoteFile], hdfs: HdfsClient, download: Callable[[str, Path], None],
-           tmp_dir: Path, *, raw_root: str = "/raw/ghcnh", retries: int = 3,
+           tmp_dir: Path, *, raw_root: str = "/raw/ghcnh", retries: int = 7,
            sleep: Callable[[float], None] = time.sleep, replication: int | None = None,
-           on_result: Callable[[RemoteFile, str, str], None] = lambda f, status, err: None) -> IngestReport:
+           on_result: Callable[[RemoteFile, str, str], None] = lambda f, status, err: None,
+           workers: int = 1) -> IngestReport:
     """Mỗi file: bỏ qua nếu đã có trong HDFS; không thì tải vào `tmp_dir/<tên>.part`, so kích thước
-    với `RemoteFile.size`, `hdfs.put`, xóa file tạm. Lỗi thì thử lại tối đa `retries` lần, chờ 2**i giây;
+    với `RemoteFile.size`, `hdfs.put`, xóa file tạm. Lỗi thì thử lại tối đa `retries` lần, chờ 2**i giây
+    (mặc định 7 lần: 1+2+4+8+16+32 = 63 s, đủ qua một đợt mất DNS ~1 phút; HTTP 403/404 không thử lại);
     hết lượt thì ghi vào `failed` (không raise). `replication` (nếu có) áp cho file ghi vào HDFS, E2/E3 dùng 1.
     `hdfs.put` báo đích đã có (`HdfsFileExists`, tiến trình khác vừa ghi) thì tính là skipped, không thử lại.
-    `on_result(file, status, err)` được gọi ngay khi từng file xong (status: downloaded | skipped | failed)."""
+    `on_result(file, status, err)` được gọi ngay khi từng file xong (status: downloaded | skipped | failed).
+    `workers` > 1: nhiều file xử lý song song bằng thread pool (việc chủ yếu chờ mạng/`hdfs`), tối đa `workers` file
+    đang dở cùng lúc, mỗi file một `.part` riêng (tên file đã gồm năm/định dạng/trạm). Ngắt (KeyboardInterrupt) hay
+    lỗi bất ngờ trong một luồng: ngừng nhận file mới, file đang dở chạy nốt rồi ném lại lỗi (các dòng đã ghi vẫn giữ)."""
+    if workers < 1:
+        raise ValueError(f"workers phải >= 1: {workers}")
     tmp_dir = Path(tmp_dir)
     tmp_dir.mkdir(parents=True, exist_ok=True)
     report = IngestReport()
     existing: dict[str, set[str]] = {}  # mỗi thư mục HDFS chỉ liệt kê một lần
-    for f in files:
+    lock = threading.Lock()  # báo cáo, `existing`, `on_result`
+    stop = threading.Event()
+
+    def finish(f: RemoteFile, status: str, err: str = "") -> None:
+        with lock:
+            if status == "failed":
+                report.failed.append((f, err))
+            else:
+                (report.skipped if status == "skipped" else report.downloaded).append(f)
+            on_result(f, status, err)
+
+    def one(f: RemoteFile) -> None:
         hdfs_path = hdfs_path_for(f, raw_root)
         d, name = posixpath.dirname(hdfs_path), posixpath.basename(hdfs_path)
-        if d not in existing:
-            existing[d] = set(hdfs.list_names(d))
-        if name in existing[d]:
-            report.skipped.append(f)
-            on_result(f, "skipped", "")
-            continue
+        with lock:
+            if d not in existing:
+                existing[d] = set(hdfs.list_names(d))
+            already = name in existing[d]
+        if already:
+            finish(f, "skipped")
+            return
         part = tmp_dir / f"{name}.part"
         err, raced = "retries < 1", False
         for i in range(retries):
@@ -83,18 +109,40 @@ def ingest(files: list[RemoteFile], hdfs: HdfsClient, download: Callable[[str, P
             except Exception as e:
                 err = f"{type(e).__name__}: {e}"
                 log.warning("%s lần %d/%d lỗi: %s", name, i + 1, retries, err)
+                if _permanent(e):
+                    break
             finally:
                 part.unlink(missing_ok=True)
+            if stop.is_set():
+                break
             if i + 1 < retries:
                 sleep(2 ** i)
         if err:
-            report.failed.append((f, err))
-            on_result(f, "failed", err)
-        else:
+            finish(f, "failed", err)
+            return
+        with lock:
             existing[d].add(name)
-            (report.skipped if raced else report.downloaded).append(f)
-            on_result(f, "skipped" if raced else "downloaded", "")
-            log.info("%s %s", "đã có sẵn (bỏ qua)" if raced else "đã nạp", hdfs_path)
+        finish(f, "skipped" if raced else "downloaded")
+        log.info("%s %s", "đã có sẵn (bỏ qua)" if raced else "đã nạp", hdfs_path)
+
+    if workers == 1:
+        for f in files:
+            one(f)
+        return report
+    with ThreadPoolExecutor(workers, thread_name_prefix="ingest") as pool:
+        pending: set = set()
+        try:
+            for f in files:
+                if len(pending) >= workers:  # không tải trước: tối đa `workers` file đang dở
+                    done, pending = wait(pending, return_when=FIRST_COMPLETED)
+                    for fut in done:
+                        fut.result()  # lỗi bất ngờ trong luồng thì ném ra ở đây
+                pending.add(pool.submit(one, f))
+            for fut in wait(pending)[0]:
+                fut.result()
+        except BaseException:
+            stop.set()  # thoát `with` sẽ chờ các file đang dở chạy nốt
+            raise
     return report
 
 
@@ -110,6 +158,8 @@ def main(argv: list[str] | None = None) -> int:
                     help="đọc danh sách file từ manifest thay vì liệt kê NOAA (không cần --years/--format)")
     ap.add_argument("--replication", type=int, default=None,
                     help="số bản sao cho file ghi vào HDFS (mặc định: theo cụm; E2/E3 dùng 1)")
+    ap.add_argument("--workers", type=int, default=1,
+                    help="số file xử lý song song (mặc định 1 = tuần tự); mạng chậm/chi phí cố định mỗi file lớn thì tăng (4)")
     ap.add_argument("--manifest", type=Path, default=None,
                     help="đường dẫn manifest ghi ra (mặc định results/manifests/<country|ALL>_<years>_<fmt>.csv; "
                          "với --manifest-in: results/manifests/ingested_<tên manifest bỏ 'ladder_'>.csv)")
@@ -123,6 +173,8 @@ def main(argv: list[str] | None = None) -> int:
     if node_env and node_env != args.node:
         ap.error(f"--node {args.node!r} nhưng máy này là NODE_NAME={node_env!r}: chạy nhầm máy "
                  f"(file sẽ nằm trên DataNode của {node_env})")
+    if args.workers < 1:
+        ap.error("--workers phải >= 1")
     if not args.manifest_in and (not args.years or not args.format):
         ap.error("cần --years và --format khi không có --manifest-in")
     if args.manifest_in:
@@ -149,7 +201,7 @@ def main(argv: list[str] | None = None) -> int:
                  args.manifest_in or f"{args.years}, {args.format}, {args.country or 'ALL'}")
         with tempfile.TemporaryDirectory(prefix="bdwf_ingest_") as tmp:
             report = ingest(files, HdfsCli(), http_download, Path(tmp), replication=args.replication,
-                            on_result=writer.record)
+                            on_result=writer.record, workers=args.workers)
     finally:
         writer.close()
     for f, err in report.failed:

@@ -1,4 +1,5 @@
 """Test dựng lệnh `hdfs dfs` của HdfsCli bằng runner giả (không cần Hadoop)."""
+import threading
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -89,3 +90,35 @@ def test_file_exists_on_mkdir_is_not_treated_as_existing_target():
     with pytest.raises(RuntimeError) as e:
         cli.put(Path("/tmp/a.part"), "/raw/a/b.psv")
     assert not isinstance(e.value, HdfsFileExists)
+
+
+def test_concurrent_puts_to_one_dir_mkdir_once_and_after_mkdir_finished():
+    lock, calls = threading.Lock(), []
+    mkdir_started, other_started, mkdir_done = threading.Event(), threading.Event(), threading.Event()
+
+    def runner(args):
+        if "-mkdir" in args:
+            mkdir_started.set()
+            assert other_started.wait(5)  # luồng thứ hai đã sắp put khi mkdir còn đang chạy
+            with lock:
+                calls.append("mkdir")
+            mkdir_done.set()
+        else:
+            with lock:
+                calls.append("put" if mkdir_done.is_set() else "put-before-mkdir")
+        return res()
+
+    cli = HdfsCli(runner=runner)
+    t1 = threading.Thread(target=cli.put, args=(Path("/tmp/a.part"), "/raw/x/year=2023/a.psv"))
+    t1.start()
+    assert mkdir_started.wait(5)
+
+    def second():
+        other_started.set()
+        cli.put(Path("/tmp/b.part"), "/raw/x/year=2023/b.psv")
+
+    t2 = threading.Thread(target=second)
+    t2.start()
+    t1.join(10)
+    t2.join(10)
+    assert calls == ["mkdir", "put", "put"]

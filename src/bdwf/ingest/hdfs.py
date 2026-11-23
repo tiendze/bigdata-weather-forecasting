@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import posixpath
 import subprocess
+import threading
 from pathlib import Path
 from typing import Callable, Protocol
 
@@ -30,6 +31,7 @@ class HdfsCli:
     def __init__(self, runner: Callable[[list[str]], object] = _run):
         self._run = runner
         self._made: set[str] = set()  # mỗi thư mục chỉ `-mkdir -p` một lần (mỗi lệnh `hdfs` tốn một lần khởi động JVM)
+        self._lock = threading.Lock()  # nhiều luồng ingest dùng chung: không put trước khi mkdir xong, không mkdir lặp
 
     def _fail(self, args: list[str], r) -> RuntimeError:
         return RuntimeError(f"{' '.join(args)} -> rc={r.returncode}: {r.stderr.strip()}")
@@ -48,13 +50,16 @@ class HdfsCli:
         # Tùy chọn chung `-D` phải đứng TRƯỚC lệnh con `-put`.
         d = posixpath.dirname(hdfs_path)
         opt = ["-D", f"dfs.replication={replication}"] if replication is not None else []
-        steps = [] if d in self._made else [["hdfs", "dfs", "-mkdir", "-p", d]]
-        steps.append(["hdfs", "dfs", *opt, "-put", str(local), hdfs_path])
-        for args in steps:
-            r = self._run(args)
-            if r.returncode != 0:
-                if "-put" in args and "File exists" in r.stderr:
-                    raise HdfsFileExists(self._fail(args, r).args[0])
-                raise self._fail(args, r)
-            if "-mkdir" in args:
+        with self._lock:
+            if d not in self._made:
+                args = ["hdfs", "dfs", "-mkdir", "-p", d]
+                r = self._run(args)
+                if r.returncode != 0:
+                    raise self._fail(args, r)
                 self._made.add(d)
+        args = ["hdfs", "dfs", *opt, "-put", str(local), hdfs_path]
+        r = self._run(args)
+        if r.returncode != 0:
+            if "File exists" in r.stderr:
+                raise HdfsFileExists(self._fail(args, r).args[0])
+            raise self._fail(args, r)

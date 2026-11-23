@@ -1,9 +1,14 @@
 """Test ingest chạy lại được, không để file dở trong HDFS (FR-ING-1, FR-ING-3)."""
 import posixpath
+import threading
+from types import SimpleNamespace
 
 import pytest
 
 from bdwf.ingest.ghcnh_ingest import ingest
+import requests
+
+from bdwf.ingest import ghcnh_ingest as ghi
 from bdwf.ingest.hdfs import HdfsFileExists
 from bdwf.ingest.noaa import hdfs_path_for, parse_key
 
@@ -370,3 +375,195 @@ def test_cli_node_name_env_matching_or_empty_is_fine(tmp_path, monkeypatch):
     for value in ("node-2", ""):
         monkeypatch.setenv("NODE_NAME", value)
         assert g.main(["--manifest-in", "ladder_1_node-2.csv", "--node", "node-2"]) == 0
+
+
+# ---------- backoff mặc định ----------
+
+def test_default_backoff_survives_a_one_minute_outage(tmp_path):
+    waits = []
+
+    def dns_down(url, dest):
+        raise requests.ConnectionError("Failed to resolve 'www.ncei.noaa.gov'")
+
+    r = ingest([A], FakeHdfs(), dns_down, tmp_path / "tmp", sleep=waits.append)
+    assert [f.key for f, _ in r.failed] == [A.key]
+    assert sum(waits) >= 60 and waits == sorted(waits)
+
+
+def test_permanent_http_error_is_not_retried(tmp_path):
+    waits, calls = [], []
+
+    def not_found(url, dest):
+        calls.append(url)
+        raise requests.HTTPError("404", response=SimpleNamespace(status_code=404))
+
+    r = ingest([A], FakeHdfs(), not_found, tmp_path / "tmp", sleep=waits.append)
+    assert len(calls) == 1 and waits == [] and "404" in r.failed[0][1]
+
+
+def test_server_error_is_still_retried(tmp_path):
+    calls = []
+
+    def flaky(url, dest):
+        calls.append(url)
+        if len(calls) < 3:
+            raise requests.HTTPError("503", response=SimpleNamespace(status_code=503))
+        ok_download(url, dest)
+
+    assert ingest([A], FakeHdfs(), flaky, tmp_path / "tmp", sleep=no_sleep).downloaded == [A]
+
+
+# ---------- workers ----------
+
+def many(n):
+    return [parse_key(f"hourly/access/by-year/2023/psv/GHCNh_ST{i:05d}_2023.psv", 100 + i) for i in range(n)]
+
+
+def sized_download(files):
+    size = {f"{ghi.NOAA_BASE}/{f.key}": f.size for f in files}
+
+    def download(url, dest):
+        dest.write_bytes(b"x" * size[url])
+
+    return download
+
+
+def test_workers_validation(tmp_path):
+    with pytest.raises(ValueError):
+        ingest([A], FakeHdfs(), ok_download, tmp_path / "tmp", workers=0)
+
+
+def test_workers_really_overlap(tmp_path):
+    files = many(2)
+    barrier = threading.Barrier(2, timeout=10)  # chỉ qua được nếu hai file tải CÙNG LÚC
+    base = sized_download(files)
+
+    def download(url, dest):
+        barrier.wait()
+        base(url, dest)
+
+    r = run(files, FakeHdfs(), download, tmp_path, workers=2, retries=1)
+    assert len(r.downloaded) == 2 and r.failed == []
+
+
+def test_at_most_n_files_in_flight(tmp_path):
+    files = many(20)
+    lock, now, peak = threading.Lock(), [0], [0]
+    base = sized_download(files)
+
+    def download(url, dest):
+        with lock:
+            now[0] += 1
+            peak[0] = max(peak[0], now[0])
+        base(url, dest)
+        with lock:
+            now[0] -= 1
+
+    r = run(files, FakeHdfs(), download, tmp_path, workers=3)
+    assert len(r.downloaded) == 20 and peak[0] <= 3
+
+
+def test_50_files_4_workers_no_lost_or_duplicate_rows(tmp_path):
+    from bdwf.ingest.manifest import ManifestWriter
+
+    files = many(50)
+    hdfs = FakeHdfs([hdfs_path_for(files[7])])  # một file đã có sẵn -> skipped
+    w = ManifestWriter(tmp_path / "o.csv", "node-1")
+    r = run(files, hdfs, sized_download(files), tmp_path, workers=4, on_result=w.record, replication=1)
+    w.close()
+    rows = _read_rows(tmp_path / "o.csv")
+    assert sorted(x["key"] for x in rows) == sorted(f.key for f in files)  # đủ, không trùng
+    assert sum(x["status"] == "skipped" for x in rows) == 1 and sum(x["status"] == "downloaded" for x in rows) == 49
+    assert len(r.downloaded) == 49 and len(r.skipped) == 1 and r.failed == []
+    assert hdfs.list_calls == 1  # mỗi thư mục chỉ liệt kê một lần dù nhiều luồng
+    assert len(hdfs.dirs[DIR.replace("parquet", "psv")]) == 50
+    assert not any((tmp_path / "tmp").iterdir())  # mỗi file một .part riêng, đều đã xóa
+
+
+def test_each_worker_uses_its_own_part_file(tmp_path):
+    files = many(8)
+    seen, lock = [], threading.Lock()
+    base = sized_download(files)
+
+    def download(url, dest):
+        with lock:
+            seen.append(dest.name)
+        base(url, dest)
+
+    run(files, FakeHdfs(), download, tmp_path, workers=4)
+    assert len(set(seen)) == 8 and all(n.endswith(".part") for n in seen)
+
+
+def test_worker_exception_surfaces_and_stops_submitting(tmp_path):
+    files = many(50)
+    processed = []
+
+    def boom(f, status, err):
+        processed.append(f.key)
+        if len(processed) == 3:
+            raise RuntimeError("ghi manifest hỏng")
+
+    with pytest.raises(RuntimeError, match="manifest hỏng"):
+        run(files, FakeHdfs(), sized_download(files), tmp_path, workers=2, on_result=boom)
+    assert len(processed) < 50
+    assert not any((tmp_path / "tmp").iterdir())
+
+
+def test_worker_hdfs_listing_error_surfaces(tmp_path):
+    class BadList(FakeHdfs):
+        def list_names(self, hdfs_dir):
+            raise RuntimeError("namenode down")
+
+    with pytest.raises(RuntimeError, match="namenode down"):
+        run(many(4), BadList(), ok_download, tmp_path, workers=2)
+
+
+def test_keyboard_interrupt_lets_in_flight_finish_keeps_rows_and_reraises(tmp_path, monkeypatch):
+    files = many(6)
+    release = threading.Event()
+    in_flight = threading.Barrier(3, timeout=10)  # 2 luồng + luồng chính
+    base = sized_download(files)
+    rows = []
+
+    def download(url, dest):
+        in_flight.wait()
+        assert release.wait(10)
+        base(url, dest)
+
+    real_wait = ghi.wait
+
+    def interrupted_wait(*a, **k):
+        in_flight.wait()  # cả hai file đang tải dở
+        release.set()
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(ghi, "wait", interrupted_wait)
+    with pytest.raises(KeyboardInterrupt):
+        run(files, FakeHdfs(), download, tmp_path, workers=2, on_result=lambda f, st, err: rows.append((f.key, st)))
+    assert len(rows) == 2 and all(st == "downloaded" for _, st in rows)  # file đang tải được hoàn tất, file sau không bắt đầu
+    assert not any((tmp_path / "tmp").iterdir())
+    monkeypatch.setattr(ghi, "wait", real_wait)
+
+
+def test_cli_workers_option(tmp_path, monkeypatch, capsys):
+    from bdwf.ingest.manifest import write_planned_manifest
+
+    files = many(10)
+    write_planned_manifest(files, tmp_path / "ladder_1_node-1.csv", "node-1")
+    hdfs = FakeHdfs()
+    g = _cli_env(tmp_path, monkeypatch, hdfs)
+    monkeypatch.setattr(g, "http_download", sized_download(files))
+    assert g.main(["--manifest-in", "ladder_1_node-1.csv", "--node", "node-1", "--workers", "4"]) == 0
+    assert "downloaded=10 skipped=0 failed=0" in capsys.readouterr().out
+    assert len(_read_rows(tmp_path / "results/manifests/ingested_1_node-1.csv")) == 10
+
+
+def test_cli_workers_below_one_is_clean_error(tmp_path, monkeypatch, capsys):
+    from bdwf.ingest.manifest import write_planned_manifest
+
+    write_planned_manifest([A], tmp_path / "ladder_1_node-1.csv", "node-1")
+    g = _cli_env(tmp_path, monkeypatch, FakeHdfs())
+    with pytest.raises(SystemExit) as e:
+        g.main(["--manifest-in", "ladder_1_node-1.csv", "--node", "node-1", "--workers", "0"])
+    assert e.value.code == 2 and "--workers" in capsys.readouterr().err
+    assert not (tmp_path / "results/manifests").exists()

@@ -2,12 +2,13 @@
 import builtins
 import csv
 import logging
+import threading
 
 import pytest
 
 from bdwf.ingest.ghcnh_ingest import IngestReport
 from bdwf.ingest import manifest as mf
-from bdwf.ingest.manifest import (ManifestWriter, planned_nodes, read_manifest,
+from bdwf.ingest.manifest import (COLUMNS, ManifestWriter, planned_nodes, read_manifest,
                                    write_manifest, write_planned_manifest)
 from bdwf.ingest.noaa import parse_key
 
@@ -170,3 +171,22 @@ def test_close_survives_failed_dedupe_rewrite(tmp_path, monkeypatch, caplog):
     w = ManifestWriter(tmp_path / "o.csv", "node-1")
     w.close()
     assert [r["key"] for r in rows_of(tmp_path / "o.csv")].count(A.key) <= 1
+
+
+def test_writer_record_is_thread_safe_one_intact_line_per_file(tmp_path):
+    files = [parse_key(f"hourly/access/by-year/2023/psv/GHCNh_ST{i:05d}_2023.psv", 10 + i) for i in range(200)]
+    w = ManifestWriter(tmp_path / "o.csv", "node-1")
+    start = threading.Barrier(4)
+
+    def work(chunk):
+        start.wait()
+        for f in chunk:
+            w.record(f, "downloaded")
+
+    threads = [threading.Thread(target=work, args=(files[i::4],)) for i in range(4)]
+    [t.start() for t in threads]
+    [t.join(30) for t in threads]
+    w.close()
+    rows = rows_of(tmp_path / "o.csv")
+    assert sorted(r["key"] for r in rows) == sorted(f.key for f in files)
+    assert all(len(r) == len(COLUMNS) and r["status"] == "downloaded" for r in rows)

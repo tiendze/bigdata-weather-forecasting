@@ -8,6 +8,7 @@ from __future__ import annotations
 import csv
 import logging
 import os
+import threading
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -79,6 +80,7 @@ class ManifestWriter:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with open(self.path, "a", encoding="utf-8"):
             pass
+        self._lock = threading.Lock()  # `record` được gọi từ nhiều luồng ingest
         self._rows = self._load_downloaded()
         self._replaced = False
         self._rewrite()
@@ -113,10 +115,11 @@ class ManifestWriter:
             return  # đã ghi `downloaded` ở lần trước: giữ dòng cũ
         row = [f.key, hdfs_path_for(f, self.raw_root), f.size, status,
                _now() if status == "downloaded" else "", self.node, err]
-        self._replaced |= f.key in self._rows
-        self._rows[f.key] = row
-        self._csv.writerow(row)
-        self._fh.flush()
+        with self._lock:
+            self._replaced |= f.key in self._rows
+            self._rows[f.key] = row
+            self._csv.writerow(row)
+            self._fh.flush()
 
     def close(self) -> None:
         self._fh.close()
