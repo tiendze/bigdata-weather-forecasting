@@ -10,6 +10,10 @@ from pathlib import Path
 from typing import Callable, Protocol
 
 
+class HdfsFileExists(RuntimeError):
+    """`put` bị từ chối vì đích đã có (tiến trình khác vừa ghi). Không bao giờ ghi đè file HDFS."""
+
+
 class HdfsClient(Protocol):
     def list_names(self, hdfs_dir: str) -> set[str]: ...   # tên file trong thư mục; chưa có thư mục -> set()
     # tạo thư mục cha nếu cần; replication=None: dùng mặc định của cụm
@@ -49,6 +53,8 @@ class HdfsCli:
         for args in steps:
             r = self._run(args)
             if r.returncode != 0:
+                if "-put" in args and "File exists" in r.stderr:
+                    raise HdfsFileExists(self._fail(args, r).args[0])
                 raise self._fail(args, r)
             if "-mkdir" in args:
                 self._made.add(d)

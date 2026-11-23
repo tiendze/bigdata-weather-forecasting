@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from bdwf.ingest.hdfs import HdfsCli
+from bdwf.ingest.hdfs import HdfsCli, HdfsFileExists
 
 
 def make(results):
@@ -75,3 +75,17 @@ def test_failed_mkdir_is_retried_next_time():
         cli.put(Path("/tmp/a.part"), "/raw/x/a.psv")
     cli.put(Path("/tmp/a.part"), "/raw/x/a.psv")
     assert sum("-mkdir" in c for c in calls) == 2
+
+
+def test_put_onto_existing_file_raises_dedicated_exception():
+    cli, _ = make([res(), res(rc=1, err="put: `/raw/a/b.psv': File exists")])
+    with pytest.raises(HdfsFileExists):
+        cli.put(Path("/tmp/a.part"), "/raw/a/b.psv")
+    assert issubclass(HdfsFileExists, RuntimeError)
+
+
+def test_file_exists_on_mkdir_is_not_treated_as_existing_target():
+    cli, _ = make([res(rc=1, err="mkdir: `/raw/a': File exists")])
+    with pytest.raises(RuntimeError) as e:
+        cli.put(Path("/tmp/a.part"), "/raw/a/b.psv")
+    assert not isinstance(e.value, HdfsFileExists)

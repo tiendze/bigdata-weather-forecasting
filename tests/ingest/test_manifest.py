@@ -1,8 +1,12 @@
 """Test manifest CSV (FR-ING-4)."""
 import csv
 
+import pytest
+
 from bdwf.ingest.ghcnh_ingest import IngestReport
-from bdwf.ingest.manifest import read_manifest, write_manifest
+from bdwf.ingest import manifest as mf
+from bdwf.ingest.manifest import (ManifestWriter, planned_nodes, read_manifest,
+                                   write_manifest, write_planned_manifest)
 from bdwf.ingest.noaa import parse_key
 
 A = parse_key("hourly/access/by-year/2023/parquet/GHCNh_VMM00048820_2023.parquet", 10)
@@ -24,3 +28,83 @@ def test_manifest_roundtrip(tmp_path):
 def test_manifest_creates_parent_dir(tmp_path):
     write_manifest(IngestReport([A], [], []), tmp_path / "a" / "b" / "m.csv", node="node-1")
     assert (tmp_path / "a" / "b" / "m.csv").exists()
+
+
+def rows_of(path):
+    return list(csv.DictReader(open(path, encoding="utf-8")))
+
+
+def test_writer_flushes_each_row_with_its_own_time(tmp_path, monkeypatch):
+    times = iter(["T1", "T2"])
+    monkeypatch.setattr(mf, "_now", lambda: next(times))
+    w = ManifestWriter(tmp_path / "o.csv", "node-1")
+    w.record(A, "downloaded")
+    assert [(r["key"], r["fetched_at_utc"]) for r in rows_of(tmp_path / "o.csv")] == [(A.key, "T1")]  # chưa close
+    w.record(B, "downloaded")
+    w.record(C, "failed", "boom")
+    w.close()
+    rows = rows_of(tmp_path / "o.csv")
+    assert [(r["status"], r["fetched_at_utc"], r["node"], r["error"]) for r in rows] == [
+        ("downloaded", "T1", "node-1", ""), ("downloaded", "T2", "node-1", ""), ("failed", "", "node-1", "boom")]
+    assert read_manifest(tmp_path / "o.csv") == [A, B, C]
+
+
+def test_writer_resume_keeps_earlier_downloaded_rows_and_has_no_duplicates(tmp_path, monkeypatch):
+    times = iter(["T1", "T2", "T3"])
+    monkeypatch.setattr(mf, "_now", lambda: next(times))
+    w = ManifestWriter(tmp_path / "o.csv", "node-1")
+    w.record(A, "downloaded")
+    w.record(B, "failed", "boom")
+    w.close()
+    w = ManifestWriter(tmp_path / "o.csv", "node-9")  # tên node khác: dòng cũ giữ nguyên
+    w.record(A, "skipped")      # giờ đã có trong HDFS: giữ dòng downloaded cũ
+    w.record(B, "downloaded")   # thất bại lần trước, nay tải được
+    w.record(C, "skipped")
+    w.close()
+    rows = rows_of(tmp_path / "o.csv")
+    assert [(r["key"], r["status"], r["fetched_at_utc"], r["node"]) for r in rows] == [
+        (A.key, "downloaded", "T1", "node-1"), (B.key, "downloaded", "T2", "node-9"), (C.key, "skipped", "", "node-9")]
+
+
+def test_writer_replaced_row_leaves_no_duplicate_key(tmp_path):
+    w = ManifestWriter(tmp_path / "o.csv", "node-1")
+    w.record(A, "downloaded")
+    w.close()
+    w = ManifestWriter(tmp_path / "o.csv", "node-1")
+    w.record(A, "failed", "gone")  # từng downloaded nhưng nay tải lại hỏng
+    w.close()
+    assert [(r["key"], r["status"]) for r in rows_of(tmp_path / "o.csv")] == [(A.key, "failed")]
+
+
+def test_writer_survives_torn_last_line(tmp_path):
+    w = ManifestWriter(tmp_path / "o.csv", "node-1")
+    w.record(A, "downloaded")
+    w.record(B, "downloaded")
+    w.close()
+    text = (tmp_path / "o.csv").read_text(encoding="utf-8")
+    (tmp_path / "o.csv").write_text(text[: text.rindex(",node-1") - 5], encoding="utf-8")  # cắt dở dòng cuối
+    w = ManifestWriter(tmp_path / "o.csv", "node-1")
+    w.record(B, "downloaded")
+    w.close()
+    assert [(r["key"], r["status"]) for r in rows_of(tmp_path / "o.csv")] == [(A.key, "downloaded"), (B.key, "downloaded")]
+
+
+def test_writer_survives_garbage_previous_file(tmp_path):
+    (tmp_path / "o.csv").write_bytes(b"\xff\xfe\x00garbage\x00\nnot,a,manifest\n")
+    w = ManifestWriter(tmp_path / "o.csv", "node-1")
+    w.record(A, "downloaded")
+    w.close()
+    assert [r["key"] for r in rows_of(tmp_path / "o.csv")] == [A.key]
+
+
+def test_writer_fails_fast_when_path_unwritable(tmp_path):
+    (tmp_path / "o.csv").mkdir()  # đường dẫn trỏ vào một thư mục: mở để ghi luôn lỗi
+    with pytest.raises(OSError):
+        ManifestWriter(tmp_path / "o.csv", "node-1")
+
+
+def test_planned_nodes_only_from_planned_rows(tmp_path):
+    write_planned_manifest([A], tmp_path / "p.csv", "node-2")
+    write_manifest(IngestReport([B], [], []), tmp_path / "d.csv", node="node-1")
+    assert planned_nodes(tmp_path / "p.csv") == {"node-2"}
+    assert planned_nodes(tmp_path / "d.csv") == set()

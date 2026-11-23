@@ -4,6 +4,7 @@ import posixpath
 import pytest
 
 from bdwf.ingest.ghcnh_ingest import ingest
+from bdwf.ingest.hdfs import HdfsFileExists
 from bdwf.ingest.noaa import hdfs_path_for, parse_key
 
 A = parse_key("hourly/access/by-year/2023/parquet/GHCNh_VMM00048820_2023.parquet", 10)
@@ -192,3 +193,144 @@ def test_cli_without_manifest_in_still_requires_years_and_format(tmp_path, monke
         g.main(["--node", "node-1"])
     with pytest.raises(SystemExit):
         g.main(["--years", "2023", "--node", "node-1"])
+
+
+def test_put_onto_existing_file_is_skipped_without_retry_or_redownload(tmp_path):
+    class Raced(FakeHdfs):  # file xuất hiện sau lần liệt kê đầu (tiến trình khác vừa ghi)
+        def put(self, local, hdfs_path, replication=None):
+            raise HdfsFileExists(f"put: `{hdfs_path}': File exists")
+
+    downloads = []
+    seen = []
+
+    def counting(url, dest):
+        downloads.append(url)
+        ok_download(url, dest)
+
+    r = run([A, B], Raced(), counting, tmp_path, retries=3, on_result=lambda f, st, err: seen.append((f.key, st, err)))
+    assert [f.key for f in r.skipped] == [A.key, B.key] and r.failed == [] and r.downloaded == []
+    assert len(downloads) == 2  # mỗi file tải đúng một lần, không thử lại
+    assert seen == [(A.key, "skipped", ""), (B.key, "skipped", "")]
+    assert not any((tmp_path / "tmp").iterdir())
+
+
+def test_other_put_errors_still_retry(tmp_path):
+    calls = []
+
+    class Flaky(FakeHdfs):
+        def put(self, local, hdfs_path, replication=None):
+            calls.append(hdfs_path)
+            if len(calls) < 3:
+                raise RuntimeError("put: transient")
+            super().put(local, hdfs_path, replication)
+
+    r = run([A], Flaky(), ok_download, tmp_path, retries=3)
+    assert r.downloaded == [A] and len(calls) == 3
+
+
+def test_on_result_reports_each_file_as_it_finishes(tmp_path):
+    seen = []
+
+    def boom(url, dest):
+        if url.endswith(B_NAME):
+            raise OSError("boom")
+        ok_download(url, dest)
+
+    run([A, B], FakeHdfs(), boom, tmp_path, retries=1, on_result=lambda f, st, err: seen.append((f.key, st, err)))
+    assert seen == [(A.key, "downloaded", ""), (B.key, "failed", "OSError: boom")]
+
+
+def _read_rows(path):
+    import csv
+    return list(csv.DictReader(open(path, encoding="utf-8")))
+
+
+def test_cli_fails_fast_before_any_work_when_manifest_unwritable(tmp_path, monkeypatch, capsys):
+    hdfs = FakeHdfs()
+    g = _cli_env(tmp_path, monkeypatch, hdfs)
+    monkeypatch.setattr(g, "http_download", lambda *a: pytest.fail("không được tải khi manifest không ghi được"))
+    (tmp_path / "bad.csv").mkdir()
+    with pytest.raises(SystemExit) as e:
+        g.main(["--years", "2023", "--format", "psv", "--node", "node-1", "--manifest", "bad.csv"])
+    assert e.value.code != 0 and "bad.csv" in capsys.readouterr().err
+    assert hdfs.list_calls == 0
+
+
+def test_cli_fail_fast_does_not_touch_existing_readonly_manifest(tmp_path, monkeypatch, capsys):
+    import os
+    import stat
+
+    from bdwf.ingest.manifest import write_planned_manifest
+
+    write_planned_manifest([A], tmp_path / "in.csv", "node-1")
+    out = tmp_path / "out.csv"
+    out.write_text("keep me", encoding="utf-8")
+    os.chmod(out, stat.S_IREAD)
+    try:
+        if os.access(out, os.W_OK):
+            pytest.skip("chmod không chặn ghi trên hệ thống này (chạy bằng root?)")
+        g = _cli_env(tmp_path, monkeypatch, FakeHdfs())
+        with pytest.raises(SystemExit) as e:
+            g.main(["--manifest-in", "in.csv", "--node", "node-1", "--manifest", "out.csv"])
+        assert e.value.code != 0 and "out.csv" in capsys.readouterr().err
+    finally:
+        os.chmod(out, stat.S_IWRITE | stat.S_IREAD)
+    assert out.read_text(encoding="utf-8") == "keep me"
+
+
+def test_cli_crash_midway_keeps_finished_rows_then_resume_completes(tmp_path, monkeypatch, capsys):
+    from bdwf.ingest import manifest as mf
+    from bdwf.ingest.manifest import write_planned_manifest
+
+    write_planned_manifest([A, B], tmp_path / "ladder_1_node-1.csv", "node-1")
+    hdfs = FakeHdfs()
+    g = _cli_env(tmp_path, monkeypatch, hdfs)
+    times = iter(["T1", "T2", "T3", "T4"])
+    monkeypatch.setattr(mf, "_now", lambda: next(times))
+    out = tmp_path / "results/manifests/ingested_1_node-1.csv"
+    seen_in_flight = []
+
+    def dies_on_b(url, dest):
+        if url.endswith(B_NAME):
+            seen_in_flight.append([r["key"] for r in _read_rows(out)])  # A đã nằm trong file ngay khi B đang tải
+            raise KeyboardInterrupt
+        ok_download(url, dest)
+
+    monkeypatch.setattr(g, "http_download", dies_on_b)
+    with pytest.raises(KeyboardInterrupt):
+        g.main(["--manifest-in", "ladder_1_node-1.csv", "--node", "node-1"])
+    assert seen_in_flight == [[A.key]]
+    assert [(r["key"], r["status"], r["fetched_at_utc"]) for r in _read_rows(out)] == [(A.key, "downloaded", "T1")]
+    assert not any(p.name.endswith(".part") for p in tmp_path.rglob("*"))
+
+    monkeypatch.setattr(g, "http_download", ok_download)
+    capsys.readouterr()
+    assert g.main(["--manifest-in", "ladder_1_node-1.csv", "--node", "node-1"]) == 0
+    assert "downloaded=1 skipped=1 failed=0" in capsys.readouterr().out
+    rows = _read_rows(out)
+    assert [(r["key"], r["status"], r["fetched_at_utc"]) for r in rows] == [
+        (A.key, "downloaded", "T1"), (B.key, "downloaded", "T2")]  # A giữ giờ cũ, không trùng key
+
+
+def test_cli_node_must_match_planned_rows(tmp_path, monkeypatch, capsys):
+    from bdwf.ingest.manifest import write_planned_manifest
+
+    write_planned_manifest([A, B], tmp_path / "ladder_1_node-3.csv", "node-3")
+    hdfs = FakeHdfs()
+    g = _cli_env(tmp_path, monkeypatch, hdfs)
+    with pytest.raises(SystemExit) as e:
+        g.main(["--manifest-in", "ladder_1_node-3.csv", "--node", "node-"])
+    assert e.value.code == 2
+    err = capsys.readouterr().err
+    assert "node-3" in err and "'node-'" in err
+    assert hdfs.list_calls == 0 and not (tmp_path / "results/manifests").exists()
+
+
+def test_cli_non_planned_manifest_in_ignores_node_check(tmp_path, monkeypatch, capsys):
+    from bdwf.ingest.ghcnh_ingest import IngestReport
+    from bdwf.ingest.manifest import write_manifest
+
+    write_manifest(IngestReport([A, B], [], []), tmp_path / "VM_2023.csv", node="node-1")  # manifest Phase 2
+    g = _cli_env(tmp_path, monkeypatch, FakeHdfs())
+    assert g.main(["--manifest-in", "VM_2023.csv", "--node", "node-2"]) == 0
+    assert "downloaded=2" in capsys.readouterr().out

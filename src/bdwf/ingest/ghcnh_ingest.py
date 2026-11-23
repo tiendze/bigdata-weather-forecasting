@@ -20,8 +20,8 @@ from typing import Callable
 
 import requests
 
-from bdwf.ingest.hdfs import HdfsCli, HdfsClient
-from bdwf.ingest.manifest import read_manifest, write_manifest
+from bdwf.ingest.hdfs import HdfsCli, HdfsClient, HdfsFileExists
+from bdwf.ingest.manifest import ManifestWriter, planned_nodes, read_manifest
 from bdwf.ingest.noaa import NOAA_BASE, RemoteFile, hdfs_path_for, list_files, parse_years
 
 log = logging.getLogger(__name__)
@@ -45,10 +45,13 @@ def http_download(url: str, dest: Path) -> None:
 
 def ingest(files: list[RemoteFile], hdfs: HdfsClient, download: Callable[[str, Path], None],
            tmp_dir: Path, *, raw_root: str = "/raw/ghcnh", retries: int = 3,
-           sleep: Callable[[float], None] = time.sleep, replication: int | None = None) -> IngestReport:
+           sleep: Callable[[float], None] = time.sleep, replication: int | None = None,
+           on_result: Callable[[RemoteFile, str, str], None] = lambda f, status, err: None) -> IngestReport:
     """Mỗi file: bỏ qua nếu đã có trong HDFS; không thì tải vào `tmp_dir/<tên>.part`, so kích thước
     với `RemoteFile.size`, `hdfs.put`, xóa file tạm. Lỗi thì thử lại tối đa `retries` lần, chờ 2**i giây;
-    hết lượt thì ghi vào `failed` (không raise). `replication` (nếu có) áp cho file ghi vào HDFS, E2/E3 dùng 1."""
+    hết lượt thì ghi vào `failed` (không raise). `replication` (nếu có) áp cho file ghi vào HDFS, E2/E3 dùng 1.
+    `hdfs.put` báo đích đã có (`HdfsFileExists`, tiến trình khác vừa ghi) thì tính là skipped, không thử lại.
+    `on_result(file, status, err)` được gọi ngay khi từng file xong (status: downloaded | skipped | failed)."""
     tmp_dir = Path(tmp_dir)
     tmp_dir.mkdir(parents=True, exist_ok=True)
     report = IngestReport()
@@ -60,9 +63,10 @@ def ingest(files: list[RemoteFile], hdfs: HdfsClient, download: Callable[[str, P
             existing[d] = set(hdfs.list_names(d))
         if name in existing[d]:
             report.skipped.append(f)
+            on_result(f, "skipped", "")
             continue
         part = tmp_dir / f"{name}.part"
-        err = "retries < 1"
+        err, raced = "retries < 1", False
         for i in range(retries):
             try:
                 download(f"{NOAA_BASE}/{f.key}", part)
@@ -71,6 +75,9 @@ def ingest(files: list[RemoteFile], hdfs: HdfsClient, download: Callable[[str, P
                     raise OSError(f"size mismatch: tải {got} byte, NOAA báo {f.size}")
                 hdfs.put(part, hdfs_path, replication=replication)
                 err = ""
+                break
+            except HdfsFileExists:
+                err, raced = "", True
                 break
             except Exception as e:
                 err = f"{type(e).__name__}: {e}"
@@ -81,10 +88,12 @@ def ingest(files: list[RemoteFile], hdfs: HdfsClient, download: Callable[[str, P
                 sleep(2 ** i)
         if err:
             report.failed.append((f, err))
+            on_result(f, "failed", err)
         else:
             existing[d].add(name)
-            report.downloaded.append(f)
-            log.info("đã nạp %s", hdfs_path)
+            (report.skipped if raced else report.downloaded).append(f)
+            on_result(f, "skipped" if raced else "downloaded", "")
+            log.info("%s %s", "đã có sẵn (bỏ qua)" if raced else "đã nạp", hdfs_path)
     return report
 
 
@@ -109,26 +118,35 @@ def main(argv: list[str] | None = None) -> int:
             stream.reconfigure(encoding="utf-8")
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
+    if not args.manifest_in and (not args.years or not args.format):
+        ap.error("cần --years và --format khi không có --manifest-in")
     if args.manifest_in:
         files = read_manifest(args.manifest_in)
-    else:
-        if not args.years or not args.format:
-            ap.error("cần --years và --format khi không có --manifest-in")
-        files = [f for y in parse_years(args.years) for f in list_files(y, args.format, args.country)]
-    if args.max_files is not None:
-        files = files[: args.max_files]
-    log.info("cần xử lý %d file (%s)", len(files),
-             args.manifest_in or f"{args.years}, {args.format}, {args.country or 'ALL'}")
-
-    with tempfile.TemporaryDirectory(prefix="bdwf_ingest_") as tmp:
-        report = ingest(files, HdfsCli(), http_download, Path(tmp), replication=args.replication)
+        wrong = planned_nodes(args.manifest_in) - {args.node}
+        if wrong:  # manifest kế hoạch của node khác (hoặc gõ nhầm --node): dừng trước khi ghi gì
+            ap.error(f"--node {args.node!r} không khớp node trong {args.manifest_in}: {sorted(wrong)}")
     if args.manifest:
         out = args.manifest
     elif args.manifest_in:
         out = Path("results/manifests") / f"ingested_{args.manifest_in.stem.removeprefix('ladder_')}.csv"
     else:
         out = Path(f"results/manifests/{args.country or 'ALL'}_{args.years}_{args.format}.csv")
-    write_manifest(report, out, args.node)
+    try:  # mở manifest ghi ra TRƯỚC mọi việc liệt kê/tải: ingest nhiều giờ không được chết vì quyền ghi ở dòng cuối
+        writer = ManifestWriter(out, args.node)
+    except OSError as e:
+        ap.error(f"không ghi được manifest {out}: {e}")
+    try:
+        if not args.manifest_in:
+            files = [f for y in parse_years(args.years) for f in list_files(y, args.format, args.country)]
+        if args.max_files is not None:
+            files = files[: args.max_files]
+        log.info("cần xử lý %d file (%s)", len(files),
+                 args.manifest_in or f"{args.years}, {args.format}, {args.country or 'ALL'}")
+        with tempfile.TemporaryDirectory(prefix="bdwf_ingest_") as tmp:
+            report = ingest(files, HdfsCli(), http_download, Path(tmp), replication=args.replication,
+                            on_result=writer.record)
+    finally:
+        writer.close()
     for f, err in report.failed:
         print(f"FAILED {f.key}: {err}", file=sys.stderr)
     print(f"manifest={out}")
