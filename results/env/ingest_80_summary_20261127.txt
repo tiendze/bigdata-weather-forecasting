@@ -1,0 +1,28 @@
+## logs/p5/ingest_80_node-1.log
+start_utc=2026-11-23T11:25:00Z
+2026-11-23 11:25:00,566 INFO cần xử lý 5057 file (results/manifests/ladder_80_node-1.csv)
+downloaded=4630 skipped=427 failed=0
+rc=0
+end_utc=2026-11-23T16:23:55Z
+warnings=0 safe_mode_lines=0
+## logs/p5/ingest_80_node-2.log
+start_utc=2026-11-23T11:27:32Z
+2026-11-23 11:27:32,917 INFO cần xử lý 6585 file (results/manifests/ladder_80_node-2.csv)
+downloaded=5996 skipped=576 failed=13
+rc=1
+end_utc=2026-11-23T19:43:36Z
+warnings=112 safe_mode_lines=118
+## logs/p5/ingest_80_node-2_N_2.log
+start_utc=2026-11-24T00:40:16Z
+2026-11-24 00:40:20,323 INFO cần xử lý 6585 file (results/manifests/ladder_80_node-2.csv)
+downloaded=13 skipped=6572 failed=0
+rc=0
+end_utc=2026-11-24T00:43:37Z
+warnings=0 safe_mode_lines=0
+## logs/p5/ingest_80_node-3.log
+start_utc=2026-11-23T17:44:45Z
+2026-11-23 17:44:46,534 INFO cần xử lý 3129 file (results/manifests/ladder_80_node-3.csv)
+downloaded=241 skipped=2888 failed=0
+rc=0
+end_utc=2026-11-23T17:52:16Z
+warnings=0 safe_mode_lines=0

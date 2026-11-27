@@ -1,0 +1,50 @@
+{
+  "experiment": "ingest_placement",
+  "timestamp_utc": "2026-11-27T07:20:12Z",
+  "git_commit": "fda2b08985278272fc4cc4594b5612a8a1d12c93",
+  "git_dirty": true,
+  "config": {
+    "level": "80",
+    "hdfs_path": "/raw/ghcnh/psv/year=2023",
+    "source_fsck": "logs/p5/fsck_psv2023_80gb.txt",
+    "gb_definition": "1e9 bytes"
+  },
+  "env": {},
+  "metrics": {
+    "fsck_started_utc": "Fri Nov 27 07:18:29 UTC 2026",
+    "fsck_files": 14804,
+    "nodes": {
+      "node-1": {
+        "planned_files": 5057,
+        "planned_bytes": 27707891598,
+        "on_planned_node_size_match": 5057,
+        "manifest_status": {
+          "skipped": 427,
+          "downloaded": 4630
+        }
+      },
+      "node-2": {
+        "planned_files": 6585,
+        "planned_bytes": 35270535558,
+        "on_planned_node_size_match": 6585,
+        "manifest_status": {
+          "downloaded": 6009,
+          "skipped": 576
+        }
+      },
+      "node-3": {
+        "planned_files": 3129,
+        "planned_bytes": 17004776639,
+        "on_planned_node_size_match": 3129,
+        "manifest_status": {
+          "downloaded": 2856,
+          "skipped": 273
+        }
+      }
+    },
+    "hdfs_du_bytes": 80131568981,
+    "note": "du includes 33 VN PSV 2023 files (148365186 B) ingested in Phase 2 on node-1"
+  },
+  "run_index": null,
+  "notes": ""
+}

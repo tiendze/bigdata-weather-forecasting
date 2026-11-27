@@ -65,7 +65,7 @@
 
 **Tiêu chí kiểm tra:**
 - [x] Unit test parser trên fixture. **[Claude chạy]** *(fixture thật r=1 `tests/fixtures/hdfs/fsck_vn3h_r1.txt` và r=2 `fsck_vn3h_r2.txt`; `tests/experiments/test_fsck_report.py` 10 passed.)*
-- [ ] Sau khi đặt nhân bản và chạy `hdfs balancer` (nếu cần), `fsck` của `/features/vn_3h` cho thấy mọi block có 2 bản sao, nằm trên ≥ 2 node khác nhau; `/raw` của thang E2 có block trên cả 3 node. **[Người dùng chạy]** *(2026-11-22: `set-replication.sh` xong 13:44:33→15:10:05 UTC, `results/env/setrep_20261122.txt`; fsck `/features/vn_3h` 10/10 block có 2 bản sao trên 2 IP khác nhau, `/` HEALTHY 3 DataNode, under-replicated 0, `results/fsck/`. Không cần `hdfs balancer`: bản sao thứ hai đã chia cho node-2/node-3. **Còn mở:** phần `/raw` của thang E2, kiểm ở Task 4 vì thang chưa có.)*
+- [x] Sau khi đặt nhân bản và chạy `hdfs balancer` (nếu cần), `fsck` của `/features/vn_3h` cho thấy mọi block có 2 bản sao, nằm trên ≥ 2 node khác nhau; `/raw` của thang E2 có block trên cả 3 node. **[Người dùng chạy]** *(2026-11-22: `set-replication.sh` xong 13:44:33→15:10:05 UTC, `results/env/setrep_20261122.txt`; fsck `/features/vn_3h` 10/10 block có 2 bản sao trên 2 IP khác nhau, `/` HEALTHY 3 DataNode, under-replicated 0, `results/fsck/`. Không cần `hdfs balancer`: bản sao thứ hai đã chia cho node-2/node-3. Phần `/raw` của thang E2: 2026-11-27 fsck 14.804 file r=1 trên cả 3 node (5057/6585/3129 file theo kế hoạch + 33 file VN cũ trên node-1), `results/ingest_placement/`.)*
 - [ ] (Tùy chọn, NFR-4) Tắt DataNode node-3 trong lúc đọc `/features/vn_3h` → job vẫn đọc đủ; ghi lại kết quả.
 
 ### Task 4: Ingest phân tán theo node và thang dữ liệu E2/E3
@@ -88,9 +88,9 @@ def assign_nodes(files: list[RemoteFile], weights: dict[str, float]) -> dict[str
 CLI ingest nhận thêm `--manifest-in results/manifests/ladder_<level>_<node>.csv --replication 1`.
 
 **Tiêu chí kiểm tra:**
-- [ ] Test: mức lồng nhau; tổng mỗi mức ≤ target; `assign_nodes` phủ đủ, không trùng, chênh lệch dung lượng giữa các node ≤ dung lượng một file lớn nhất. **[Claude chạy]**
-- [ ] Thang mặc định (spec §7): ~1 → 5 → 20 → 80 GB PSV (mức lớn được phép dùng Parquet nhiều năm, ghi rõ). Tổng thô ≤ 80–100 GB; danh sách file ghi trong manifest.
-- [ ] Mỗi node chạy ingest phần của mình. **[Người dùng chạy]** trên node-1/2/3. `fsck` cho thấy bản sao đầu tiên nằm trên node đã tải (FR-ING-2).
+- [x] Test: mức lồng nhau; tổng mỗi mức ≤ target; `assign_nodes` phủ đủ, không trùng, chênh lệch dung lượng giữa các node ≤ dung lượng một file lớn nhất. **[Claude chạy]** *(`tests/ingest/test_plan_ladder.py`; toàn bộ `tests/ingest tests/infra tests/common` 224 passed, 2 skipped.)*
+- [x] Thang mặc định (spec §7): ~1 → 5 → 20 → 80 GB PSV (mức lớn được phép dùng Parquet nhiều năm, ghi rõ). Tổng thô ≤ 80–100 GB; danh sách file ghi trong manifest. *(PSV 2023 toàn cầu, không dùng Parquet; mức 1/5/20/80 GB = 250/1275/4728/14771 file, GB = 1e9 byte, tổng 79,98 GB; trọng số node-1/2/3 = 44/56/27; `results/manifests/ladder_*`, `ladder_summary.json`. Các mức là tiền tố theo mã trạm nên lệch địa lý: mức 1 GB chỉ có mã AC→AR, mức 80 GB không có phần sau `US` và không có VN.)*
+- [x] Mỗi node chạy ingest phần của mình. **[Người dùng chạy]** trên node-1/2/3. `fsck` cho thấy bản sao đầu tiên nằm trên node đã tải (FR-ING-2). *(2026-11-23..27: `results/manifests/ingested_{1,5,80}_node-N.csv`, `results/env/ingest_80_summary_20261127.txt`; fsck 80 GB: mọi file nằm đúng node đã tải, đúng dung lượng, HEALTHY, 0 missing; `hdfs dfs -du` = 80131568981 B. Lượt 1 GB node-2 ban đầu bị chạy nhầm trên node-3, đã xóa 110 file và tải lại trên node-2.)*
 
 ### Task 5: Bộ đo CPU/RAM và tiện ích chạy lặp thí nghiệm
 
