@@ -1,0 +1,29 @@
+{
+  "created_at_utc": "2026-11-27T08:06:40+00:00",
+  "git_commit": "ff2964646baee41f7e31e825df9078cad607a789",
+  "git_dirty": false,
+  "format": "parquet",
+  "year": 2023,
+  "source_manifests": [
+    "results\\manifests\\ladder_1_node-1.csv",
+    "results\\manifests\\ladder_1_node-2.csv",
+    "results\\manifests\\ladder_1_node-3.csv"
+  ],
+  "n_files": 250,
+  "total_bytes": 86779046,
+  "nodes": {
+    "node-1": {
+      "n_files": 83,
+      "bytes": 29849832
+    },
+    "node-2": {
+      "n_files": 110,
+      "bytes": 36902848
+    },
+    "node-3": {
+      "n_files": 57,
+      "bytes": 20026366
+    }
+  },
+  "missing_stations": []
+}
