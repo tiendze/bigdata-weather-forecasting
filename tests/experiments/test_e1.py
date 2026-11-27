@@ -88,6 +88,58 @@ def test_main_rejects_unequal_station_sets_before_spark(tmp_path, capsys):
     with pytest.raises(SystemExit) as ex:
         e1.main(["--psv-manifest", str(p), "--parquet-manifest", str(q), "--out-dir", str(tmp_path / "res")])
     assert ex.value.code == 2
-    err = capsys.readouterr().err
-    assert "BBB" in err and "CCC" in err
+    cap = capsys.readouterr()
+    assert "BBB" in cap.err and "CCC" in cap.err
+    assert "thiếu điều kiện mạng" in cap.out          # không có --network-json: cảnh báo rõ ràng
     assert not (tmp_path / "res").exists()            # chưa đo, chưa ghi gì
+
+
+# ---------- nhãn cụm, kiểm tra hai định dạng khớp nhau ----------
+
+def test_cluster_label_never_claims_three_nodes_without_three_hosts():
+    ex = lambda *hosts: [{"host": h, "port": 1} for h in hosts]  # noqa: E731
+    assert e1.cluster_label("local[2]", []) == "local"
+    assert e1.cluster_label("local[2]", ex("a", "b", "c")) == "local"
+    assert e1.cluster_label("spark://m:7077", ex("a", "b", "c")) == "3-node-tailscale"
+    assert e1.cluster_label("spark://m:7077", ex("a", "a", "b", "b", "c")) == "3-node-tailscale"   # nhiều executor / host
+    assert e1.cluster_label("spark://m:7077", ex("a", "b")) == "2-node"
+    assert e1.cluster_label("spark://m:7077", ex("a", "a", "a")) == "1-node"
+    assert e1.cluster_label("spark://m:7077", []) == "no-executors"
+
+
+def _agree():
+    return {"n_rows_psv": 10, "n_rows_parquet": 10, "filter_n_rows_psv": 4, "filter_n_rows_parquet": 4,
+            "filter_n_temp_psv": 3, "filter_n_temp_parquet": 3, "filter_n_date_psv": 4, "filter_n_date_parquet": 4,
+            "filter_temp_sum_psv": 12.5, "filter_temp_sum_parquet": 12.5}
+
+
+def test_formats_disagreements_empty_when_equal():
+    assert e1.formats_disagreements(_agree()) == []
+    m = _agree()
+    m["filter_temp_sum_parquet"] = 12.5 * (1 + 1e-12)                  # lệch do thứ tự cộng: trong dung sai
+    assert e1.formats_disagreements(m) == []
+
+
+@pytest.mark.parametrize("key,val", [("n_rows_parquet", 9), ("filter_n_rows_parquet", 5),
+                                     ("filter_n_temp_parquet", 2), ("filter_n_date_parquet", 3),
+                                     ("filter_temp_sum_parquet", 13.0)])
+def test_formats_disagreements_reports_each_difference(key, val):
+    m = _agree()
+    m[key] = val
+    d = e1.formats_disagreements(m)
+    assert len(d) == 1 and key.replace("_parquet", "") in d[0]
+
+
+def test_write_summary_csv_ignores_non_result_json(tmp_path):
+    d = tmp_path / "E1"
+    d.mkdir()
+    s = {"seconds": {"first_run": 1.0, "mean": 2.0, "std": 0.1, "n_measured": 3}}
+    (d / "20261128T000000Z_a.json").write_text(json.dumps(_record("t1", "a" * 40, s)), encoding="utf-8")
+    (d / "network.json").write_text(json.dumps({"hosts": ["a", "b"], "rtt_ms": 12}), encoding="utf-8")
+    (d / "list.json").write_text(json.dumps([1, 2, 3]), encoding="utf-8")
+    (d / "broken.json").write_text("{không phải json", encoding="utf-8")
+    (d / "other.json").write_text(json.dumps({"experiment": "E2", "metrics": {"summary": s}}), encoding="utf-8")
+    out = e1.write_summary_csv(tmp_path)
+    with open(out, encoding="utf-8", newline="") as fh:
+        assert [r["result_file"] for r in csv.DictReader(fh)] == ["20261128T000000Z_a.json"]
+
