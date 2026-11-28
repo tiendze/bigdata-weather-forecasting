@@ -1,0 +1,892 @@
+Connecting to namenode via http://laptop-bottb07g.tail61f4d5.ts.net:9870/fsck?ugi=root&files=1&blocks=1&locations=1&path=%2Fraw%2Fghcnh%2Fparquet%2Fyear%3D2023
+FSCK started by root (auth:SIMPLE) from /100.71.179.51 for path /raw/ghcnh/parquet/year=2023 at Fri Nov 27 08:58:53 UTC 2026
+
+/raw/ghcnh/parquet/year=2023 <dir>
+/raw/ghcnh/parquet/year=2023/GHCNh_ACL000BARA9_2023.parquet 91714 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760563_19739 len=91714 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ACW00011647_2023.parquet 564087 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760643_19819 len=564087 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AEI0000OMAA_2023.parquet 490467 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760613_19789 len=490467 Live_repl=1  [DatanodeInfoWithStorage[100.85.94.89:9866,DS-1701ae19-16df-4f79-9780-218de5f1b14b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AEI0000OMAD_2023.parquet 469397 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760565_19741 len=469397 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AEI0000OMAL_2023.parquet 511106 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760639_19815 len=511106 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AEI0000OMDB_2023.parquet 517221 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760562_19738 len=517221 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AEI0000OMDW_2023.parquet 397895 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760615_19791 len=397895 Live_repl=1  [DatanodeInfoWithStorage[100.85.94.89:9866,DS-1701ae19-16df-4f79-9780-218de5f1b14b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AEI0000OMFJ_2023.parquet 775087 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760641_19817 len=775087 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AEI0000OMSJ_2023.parquet 482488 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760564_19740 len=482488 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AEU041184-1_2023.parquet 457126 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760566_19742 len=457126 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AEU041244-1_2023.parquet 211616 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760614_19790 len=211616 Live_repl=1  [DatanodeInfoWithStorage[100.85.94.89:9866,DS-1701ae19-16df-4f79-9780-218de5f1b14b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AFM00038957_2023.parquet 217267 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760640_19816 len=217267 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AFW00000472_2023.parquet 658324 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760676_19852 len=658324 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGI0000DAAB_2023.parquet 87098 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760669_19845 len=87098 Live_repl=1  [DatanodeInfoWithStorage[100.85.94.89:9866,DS-1701ae19-16df-4f79-9780-218de5f1b14b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGI0000DAAD_2023.parquet 311071 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760625_19801 len=311071 Live_repl=1  [DatanodeInfoWithStorage[100.85.94.89:9866,DS-1701ae19-16df-4f79-9780-218de5f1b14b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGI0000DAAG_2023.parquet 811345 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760569_19745 len=811345 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGI0000DAAJ_2023.parquet 443617 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760628_19804 len=443617 Live_repl=1  [DatanodeInfoWithStorage[100.85.94.89:9866,DS-1701ae19-16df-4f79-9780-218de5f1b14b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGI0000DAAP_2023.parquet 406999 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760666_19842 len=406999 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGI0000DAAS_2023.parquet 517922 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760667_19843 len=517922 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGI0000DAAT_2023.parquet 770494 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760567_19743 len=770494 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGI0000DAAV_2023.parquet 507405 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760627_19803 len=507405 Live_repl=1  [DatanodeInfoWithStorage[100.85.94.89:9866,DS-1701ae19-16df-4f79-9780-218de5f1b14b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGI0000DAAY_2023.parquet 457689 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760682_19858 len=457689 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGI0000DABC_2023.parquet 734602 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760671_19847 len=734602 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGI0000DABP_2023.parquet 193959 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760642_19818 len=193959 Live_repl=1  [DatanodeInfoWithStorage[100.85.94.89:9866,DS-1701ae19-16df-4f79-9780-218de5f1b14b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGI0000DABS_2023.parquet 495645 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760568_19744 len=495645 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGI0000DABT_2023.parquet 481775 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760638_19814 len=481775 Live_repl=1  [DatanodeInfoWithStorage[100.85.94.89:9866,DS-1701ae19-16df-4f79-9780-218de5f1b14b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGI0000DAEF_2023.parquet 183718 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760570_19746 len=183718 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGI0000DAFH_2023.parquet 318788 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760695_19871 len=318788 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGI0000DAFI_2023.parquet 205210 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760571_19747 len=205210 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGI0000DAOB_2023.parquet 505009 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760674_19850 len=505009 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGI0000DAOF_2023.parquet 431896 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760572_19748 len=431896 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGI0000DAOH_2023.parquet 197605 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760635_19811 len=197605 Live_repl=1  [DatanodeInfoWithStorage[100.85.94.89:9866,DS-1701ae19-16df-4f79-9780-218de5f1b14b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGI0000DAOI_2023.parquet 505533 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760649_19825 len=505533 Live_repl=1  [DatanodeInfoWithStorage[100.85.94.89:9866,DS-1701ae19-16df-4f79-9780-218de5f1b14b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGI0000DAOL_2023.parquet 402342 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760678_19854 len=402342 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGI0000DAON_2023.parquet 708767 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760573_19749 len=708767 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGI0000DAOO_2023.parquet 760837 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760680_19856 len=760837 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGI0000DAOR_2023.parquet 481858 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760652_19828 len=481858 Live_repl=1  [DatanodeInfoWithStorage[100.85.94.89:9866,DS-1701ae19-16df-4f79-9780-218de5f1b14b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGI0000DAOV_2023.parquet 481969 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760574_19750 len=481969 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGI0000DATG_2023.parquet 256706 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760683_19859 len=256706 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGI0000DATM_2023.parquet 311803 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760697_19873 len=311803 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGI0000DAUA_2023.parquet 445179 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760575_19751 len=445179 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGI0000DAUB_2023.parquet 488859 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760677_19853 len=488859 Live_repl=1  [DatanodeInfoWithStorage[100.85.94.89:9866,DS-1701ae19-16df-4f79-9780-218de5f1b14b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGI0000DAUE_2023.parquet 408447 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760686_19862 len=408447 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGI0000DAUI_2023.parquet 421020 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760687_19863 len=421020 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGI0000DAUK_2023.parquet 420101 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760576_19752 len=420101 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGI0000DAUT_2023.parquet 415268 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760700_19876 len=415268 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGI0000DAUU_2023.parquet 435048 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760657_19833 len=435048 Live_repl=1  [DatanodeInfoWithStorage[100.85.94.89:9866,DS-1701ae19-16df-4f79-9780-218de5f1b14b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGI0000DAUZ_2023.parquet 414995 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760577_19753 len=414995 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGM00060368_2023.parquet 165004 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760691_19867 len=165004 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGM00060369_2023.parquet 116552 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760698_19874 len=116552 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGM00060370_2023.parquet 119429 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760702_19878 len=119429 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGM00060371_2023.parquet 117182 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760703_19879 len=117182 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGM00060373_2023.parquet 120423 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760704_19880 len=120423 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGM00060374_2023.parquet 118508 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760705_19881 len=118508 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGM00060376_2023.parquet 119480 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760578_19754 len=119480 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGM00060379_2023.parquet 114819 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760707_19883 len=114819 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGM00060381_2023.parquet 119356 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760579_19755 len=119356 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGM00060387_2023.parquet 93101 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760708_19884 len=93101 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGM00060394_2023.parquet 115737 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760710_19886 len=115737 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGM00060395_2023.parquet 184578 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760580_19756 len=184578 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGM00060403_2023.parquet 196872 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760711_19887 len=196872 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGM00060405_2023.parquet 110416 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760661_19837 len=110416 Live_repl=1  [DatanodeInfoWithStorage[100.85.94.89:9866,DS-1701ae19-16df-4f79-9780-218de5f1b14b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGM00060410_2023.parquet 93614 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760662_19838 len=93614 Live_repl=1  [DatanodeInfoWithStorage[100.85.94.89:9866,DS-1701ae19-16df-4f79-9780-218de5f1b14b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGM00060415_2023.parquet 170918 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760663_19839 len=170918 Live_repl=1  [DatanodeInfoWithStorage[100.85.94.89:9866,DS-1701ae19-16df-4f79-9780-218de5f1b14b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGM00060417_2023.parquet 162752 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760712_19888 len=162752 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGM00060421_2023.parquet 196836 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760582_19758 len=196836 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGM00060423_2023.parquet 209206 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760714_19890 len=209206 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGM00060430_2023.parquet 190898 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760664_19840 len=190898 Live_repl=1  [DatanodeInfoWithStorage[100.85.94.89:9866,DS-1701ae19-16df-4f79-9780-218de5f1b14b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGM00060437_2023.parquet 196396 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760581_19757 len=196396 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGM00060444_2023.parquet 186101 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760715_19891 len=186101 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGM00060452_2023.parquet 245677 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760716_19892 len=245677 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGM00060457_2023.parquet 187729 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760583_19759 len=187729 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGM00060461_2023.parquet 196455 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760665_19841 len=196455 Live_repl=1  [DatanodeInfoWithStorage[100.85.94.89:9866,DS-1701ae19-16df-4f79-9780-218de5f1b14b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGM00060467_2023.parquet 197742 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760584_19760 len=197742 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGM00060471_2023.parquet 141678 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760719_19895 len=141678 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGM00060476_2023.parquet 165777 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760743_19919 len=165777 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGM00060492_2023.parquet 133853 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760587_19763 len=133853 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGM00060514_2023.parquet 209022 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760690_19866 len=209022 Live_repl=1  [DatanodeInfoWithStorage[100.85.94.89:9866,DS-1701ae19-16df-4f79-9780-218de5f1b14b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGM00060517_2023.parquet 193058 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760720_19896 len=193058 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGM00060518_2023.parquet 127951 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760585_19761 len=127951 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGM00060520_2023.parquet 200054 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760722_19898 len=200054 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGM00060536_2023.parquet 210450 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760586_19762 len=210450 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGM00060540_2023.parquet 132429 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760745_19921 len=132429 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGM00060550_2023.parquet 460201 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760668_19844 len=460201 Live_repl=1  [DatanodeInfoWithStorage[100.85.94.89:9866,DS-1701ae19-16df-4f79-9780-218de5f1b14b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGM00060557_2023.parquet 211769 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760725_19901 len=211769 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGM00060560_2023.parquet 197513 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760590_19766 len=197513 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGM00060585_2023.parquet 182574 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760724_19900 len=182574 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGM00060595_2023.parquet 88083 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760588_19764 len=88083 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGM00060602_2023.parquet 196031 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760589_19765 len=196031 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGM00060612_2023.parquet 184983 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760729_19905 len=184983 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGM00060619_2023.parquet 236583 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760591_19767 len=236583 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGM00060621_2023.parquet 156120 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760730_19906 len=156120 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGM00060650_2023.parquet 238387 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760735_19911 len=238387 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGM00060660_2023.parquet 129526 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760592_19768 len=129526 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGM00060661_2023.parquet 118233 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760593_19769 len=118233 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGM00060662_2023.parquet 95876 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760670_19846 len=95876 Live_repl=1  [DatanodeInfoWithStorage[100.85.94.89:9866,DS-1701ae19-16df-4f79-9780-218de5f1b14b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGM00060663_2023.parquet 256698 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760672_19848 len=256698 Live_repl=1  [DatanodeInfoWithStorage[100.85.94.89:9866,DS-1701ae19-16df-4f79-9780-218de5f1b14b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGM00060664_2023.parquet 92000 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760594_19770 len=92000 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGM00060667_2023.parquet 240623 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760595_19771 len=240623 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGM00060672_2023.parquet 265957 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760753_19929 len=265957 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGM00060675_2023.parquet 216200 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760738_19914 len=216200 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGM00060677_2023.parquet 196676 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760596_19772 len=196676 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGM00060679_2023.parquet 259562 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760701_19877 len=259562 Live_repl=1  [DatanodeInfoWithStorage[100.85.94.89:9866,DS-1701ae19-16df-4f79-9780-218de5f1b14b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGM00060681_2023.parquet 85864 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760742_19918 len=85864 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGM00060682_2023.parquet 87039 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760744_19920 len=87039 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGM00060685_2023.parquet 248998 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760746_19922 len=248998 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGM00060690_2023.parquet 170916 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760597_19773 len=170916 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGM00060691_2023.parquet 244231 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760598_19774 len=244231 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGM00060693_2023.parquet 85806 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760747_19923 len=85806 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGM00060694_2023.parquet 230273 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760748_19924 len=230273 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGU060360-1_2023.parquet 741493 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760673_19849 len=741493 Live_repl=1  [DatanodeInfoWithStorage[100.85.94.89:9866,DS-1701ae19-16df-4f79-9780-218de5f1b14b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGU060559-1_2023.parquet 436336 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760749_19925 len=436336 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGU060566-1_2023.parquet 482106 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760599_19775 len=482106 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGU060581-1_2023.parquet 484768 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760755_19931 len=484768 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AGUG0060545_2023.parquet 419305 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760600_19776 len=419305 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AJI0000UBBG_2023.parquet 558673 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760750_19926 len=558673 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AJI0000UBBN_2023.parquet 631282 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760601_19777 len=631282 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AJI0000UBBQ_2023.parquet 400442 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760751_19927 len=400442 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AJI0000UBBY_2023.parquet 375677 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760675_19851 len=375677 Live_repl=1  [DatanodeInfoWithStorage[100.85.94.89:9866,DS-1701ae19-16df-4f79-9780-218de5f1b14b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AJM00037575_2023.parquet 254663 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760763_19939 len=254663 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AJM00037675_2023.parquet 252830 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760602_19778 len=252830 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AJM00037735_2023.parquet 256547 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760754_19930 len=256547 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AJM00037747_2023.parquet 312378 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760603_19779 len=312378 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AJM00037749_2023.parquet 250496 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760756_19932 len=250496 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AJM00037756_2023.parquet 252841 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760757_19933 len=252841 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AJM00037914_2023.parquet 87464 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760679_19855 len=87464 Live_repl=1  [DatanodeInfoWithStorage[100.85.94.89:9866,DS-1701ae19-16df-4f79-9780-218de5f1b14b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AJM00037985_2023.parquet 499731 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760681_19857 len=499731 Live_repl=1  [DatanodeInfoWithStorage[100.85.94.89:9866,DS-1701ae19-16df-4f79-9780-218de5f1b14b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ALI0000LATI_2023.parquet 700315 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760758_19934 len=700315 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ALM00013600_2023.parquet 246131 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760604_19780 len=246131 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ALM00013601_2023.parquet 267076 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760605_19781 len=267076 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ALM00013611_2023.parquet 240400 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760606_19782 len=240400 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ALM00013619_2023.parquet 240754 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760607_19783 len=240754 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ALM00013623_2023.parquet 250334 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760608_19784 len=250334 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ALM00013624_2023.parquet 153457 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760759_19935 len=153457 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ALM00013629_2023.parquet 249119 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760777_19953 len=249119 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ALM00013632_2023.parquet 237541 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760684_19860 len=237541 Live_repl=1  [DatanodeInfoWithStorage[100.85.94.89:9866,DS-1701ae19-16df-4f79-9780-218de5f1b14b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ALM00013633_2023.parquet 238552 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760609_19785 len=238552 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AMM00037609_2023.parquet 237853 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760760_19936 len=237853 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AMM00037618_2023.parquet 231444 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760761_19937 len=231444 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AMM00037682_2023.parquet 226762 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760610_19786 len=226762 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AMM00037699_2023.parquet 245693 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760685_19861 len=245693 Live_repl=1  [DatanodeInfoWithStorage[100.85.94.89:9866,DS-1701ae19-16df-4f79-9780-218de5f1b14b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AMM00037704_2023.parquet 235288 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760781_19957 len=235288 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AMM00037711_2023.parquet 231866 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760611_19787 len=231866 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AMM00037781_2023.parquet 88249 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760762_19938 len=88249 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AMM00037785_2023.parquet 234977 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760764_19940 len=234977 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AMM00037787_2023.parquet 244804 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760688_19864 len=244804 Live_repl=1  [DatanodeInfoWithStorage[100.85.94.89:9866,DS-1701ae19-16df-4f79-9780-218de5f1b14b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AMM00037788_2023.parquet 258688 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760612_19788 len=258688 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AMM00037792_2023.parquet 232330 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760765_19941 len=232330 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AMM00037801_2023.parquet 232107 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760766_19942 len=232107 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AMM00037815_2023.parquet 240581 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760616_19792 len=240581 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AMM00037871_2023.parquet 247090 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760689_19865 len=247090 Live_repl=1  [DatanodeInfoWithStorage[100.85.94.89:9866,DS-1701ae19-16df-4f79-9780-218de5f1b14b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AMM00037880_2023.parquet 206762 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760767_19943 len=206762 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AMM00037882_2023.parquet 234947 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760617_19793 len=234947 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AMM00037897_2023.parquet 236848 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760768_19944 len=236848 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AMM00037953_2023.parquet 239406 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760618_19794 len=239406 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AMM00037958_2023.parquet 232497 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760692_19868 len=232497 Live_repl=1  [DatanodeInfoWithStorage[100.85.94.89:9866,DS-1701ae19-16df-4f79-9780-218de5f1b14b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AMU037717-1_2023.parquet 235580 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760769_19945 len=235580 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AMU037772-1_2023.parquet 238195 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760770_19946 len=238195 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AOI0000FNCA_2023.parquet 376550 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760619_19795 len=376550 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AOI0000FNCT_2023.parquet 256162 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760694_19870 len=256162 Live_repl=1  [DatanodeInfoWithStorage[100.85.94.89:9866,DS-1701ae19-16df-4f79-9780-218de5f1b14b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AOI0000FNDU_2023.parquet 99909 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760771_19947 len=99909 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AOI0000FNGI_2023.parquet 304928 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760773_19949 len=304928 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AOI0000FNGU_2023.parquet 86505 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760620_19796 len=86505 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AOI0000FNHU_2023.parquet 316778 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760621_19797 len=316778 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AOI0000FNKU_2023.parquet 137520 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760772_19948 len=137520 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AOI0000FNLU_2023.parquet 461023 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760774_19950 len=461023 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AOI0000FNMA_2023.parquet 99532 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760693_19869 len=99532 Live_repl=1  [DatanodeInfoWithStorage[100.85.94.89:9866,DS-1701ae19-16df-4f79-9780-218de5f1b14b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AOI0000FNMO_2023.parquet 106683 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760696_19872 len=106683 Live_repl=1  [DatanodeInfoWithStorage[100.85.94.89:9866,DS-1701ae19-16df-4f79-9780-218de5f1b14b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AOI0000FNSA_2023.parquet 110632 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760727_19903 len=110632 Live_repl=1  [DatanodeInfoWithStorage[100.85.94.89:9866,DS-1701ae19-16df-4f79-9780-218de5f1b14b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AOI0000FNSO_2023.parquet 136239 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760699_19875 len=136239 Live_repl=1  [DatanodeInfoWithStorage[100.85.94.89:9866,DS-1701ae19-16df-4f79-9780-218de5f1b14b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AOI0000FNSU_2023.parquet 105376 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760622_19798 len=105376 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AOI0000FNUB_2023.parquet 299646 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760623_19799 len=299646 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AOI0000FNUE_2023.parquet 285881 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760731_19907 len=285881 Live_repl=1  [DatanodeInfoWithStorage[100.85.94.89:9866,DS-1701ae19-16df-4f79-9780-218de5f1b14b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AOI0000FNUG_2023.parquet 124036 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760785_19961 len=124036 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AOM00066240_2023.parquet 89452 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760775_19951 len=89452 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AQC00914594_2023.parquet 263773 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760776_19952 len=263773 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AQC00914902_2023.parquet 111322 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760624_19800 len=111322 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AQL000NSTP6_2023.parquet 153158 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760626_19802 len=153158 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_AQW00061705_2023.parquet 1182235 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760718_19894 len=1182235 Live_repl=1  [DatanodeInfoWithStorage[100.85.94.89:9866,DS-1701ae19-16df-4f79-9780-218de5f1b14b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SAAC_2023.parquet 574641 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760629_19805 len=574641 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SAAG_2023.parquet 424925 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760778_19954 len=424925 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SAAJ_2023.parquet 567442 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760631_19807 len=567442 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SAAR_2023.parquet 709518 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760779_19955 len=709518 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SABA_2023.parquet 556864 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760630_19806 len=556864 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SABE_2023.parquet 722699 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760780_19956 len=722699 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SACE_2023.parquet 402078 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760706_19882 len=402078 Live_repl=1  [DatanodeInfoWithStorage[100.85.94.89:9866,DS-1701ae19-16df-4f79-9780-218de5f1b14b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SACI_2023.parquet 575157 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760782_19958 len=575157 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SACO_2023.parquet 721170 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760632_19808 len=721170 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SACP_2023.parquet 157679 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760709_19885 len=157679 Live_repl=1  [DatanodeInfoWithStorage[100.85.94.89:9866,DS-1701ae19-16df-4f79-9780-218de5f1b14b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SACV_2023.parquet 447886 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760713_19889 len=447886 Live_repl=1  [DatanodeInfoWithStorage[100.85.94.89:9866,DS-1701ae19-16df-4f79-9780-218de5f1b14b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SADF_2023.parquet 689992 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760783_19959 len=689992 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SADL_2023.parquet 593731 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760633_19809 len=593731 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SADM_2023.parquet 507331 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760784_19960 len=507331 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SADP_2023.parquet 571673 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760717_19893 len=571673 Live_repl=1  [DatanodeInfoWithStorage[100.85.94.89:9866,DS-1701ae19-16df-4f79-9780-218de5f1b14b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SAEZ_2023.parquet 698604 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760634_19810 len=698604 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SAME_2023.parquet 617674 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760786_19962 len=617674 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SAMI_2023.parquet 495824 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760788_19964 len=495824 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SAMJ_2023.parquet 148223 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760721_19897 len=148223 Live_repl=1  [DatanodeInfoWithStorage[100.85.94.89:9866,DS-1701ae19-16df-4f79-9780-218de5f1b14b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SAMM_2023.parquet 572163 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760723_19899 len=572163 Live_repl=1  [DatanodeInfoWithStorage[100.85.94.89:9866,DS-1701ae19-16df-4f79-9780-218de5f1b14b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SAMR_2023.parquet 580644 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760636_19812 len=580644 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SAMS_2023.parquet 105200 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760787_19963 len=105200 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SAMU_2023.parquet 162228 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760789_19965 len=162228 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SANC_2023.parquet 563930 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760791_19967 len=563930 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SANE_2023.parquet 594598 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760637_19813 len=594598 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SANI_2023.parquet 170762 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760790_19966 len=170762 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SANL_2023.parquet 587303 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760805_19981 len=587303 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SANT_2023.parquet 700903 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760726_19902 len=700903 Live_repl=1  [DatanodeInfoWithStorage[100.85.94.89:9866,DS-1701ae19-16df-4f79-9780-218de5f1b14b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SANU_2023.parquet 554287 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760644_19820 len=554287 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SANW_2023.parquet 569149 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760792_19968 len=569149 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SAOC_2023.parquet 658114 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760645_19821 len=658114 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SAOD_2023.parquet 558422 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760793_19969 len=558422 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SAOL_2023.parquet 545349 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760733_19909 len=545349 Live_repl=1  [DatanodeInfoWithStorage[100.85.94.89:9866,DS-1701ae19-16df-4f79-9780-218de5f1b14b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SAOM_2023.parquet 562496 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760794_19970 len=562496 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SAOR_2023.parquet 607053 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760646_19822 len=607053 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SAOU_2023.parquet 617576 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760795_19971 len=617576 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SARC_2023.parquet 657994 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760728_19904 len=657994 Live_repl=1  [DatanodeInfoWithStorage[100.85.94.89:9866,DS-1701ae19-16df-4f79-9780-218de5f1b14b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SARI_2023.parquet 703611 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760647_19823 len=703611 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SARL_2023.parquet 673794 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760797_19973 len=673794 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SARM_2023.parquet 523264 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760796_19972 len=523264 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SARP_2023.parquet 607058 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760648_19824 len=607058 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SASA_2023.parquet 712968 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760732_19908 len=712968 Live_repl=1  [DatanodeInfoWithStorage[100.85.94.89:9866,DS-1701ae19-16df-4f79-9780-218de5f1b14b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SASO_2023.parquet 478391 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760798_19974 len=478391 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SASQ_2023.parquet 496182 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760650_19826 len=496182 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SASR_2023.parquet 183516 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760799_19975 len=183516 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SATI_2023.parquet 366789 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760800_19976 len=366789 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SATK_2023.parquet 372229 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760651_19827 len=372229 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SATR_2023.parquet 442326 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760810_19986 len=442326 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SAVB_2023.parquet 254534 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760736_19912 len=254534 Live_repl=1  [DatanodeInfoWithStorage[100.85.94.89:9866,DS-1701ae19-16df-4f79-9780-218de5f1b14b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SAVC_2023.parquet 735061 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760653_19829 len=735061 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SAVE_2023.parquet 622392 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760801_19977 len=622392 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SAVM_2023.parquet 86529 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760752_19928 len=86529 Live_repl=1  [DatanodeInfoWithStorage[100.85.94.89:9866,DS-1701ae19-16df-4f79-9780-218de5f1b14b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SAVP_2023.parquet 188601 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760734_19910 len=188601 Live_repl=1  [DatanodeInfoWithStorage[100.85.94.89:9866,DS-1701ae19-16df-4f79-9780-218de5f1b14b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SAVT_2023.parquet 682995 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760740_19916 len=682995 Live_repl=1  [DatanodeInfoWithStorage[100.85.94.89:9866,DS-1701ae19-16df-4f79-9780-218de5f1b14b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SAVV_2023.parquet 624738 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760802_19978 len=624738 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SAVY_2023.parquet 318730 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760654_19830 len=318730 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SAWC_2023.parquet 122874 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760655_19831 len=122874 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SAWD_2023.parquet 385777 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760656_19832 len=385777 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SAWE_2023.parquet 686593 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760803_19979 len=686593 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SAWH_2023.parquet 785760 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760658_19834 len=785760 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SAWJ_2023.parquet 627813 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760739_19915 len=627813 Live_repl=1  [DatanodeInfoWithStorage[100.85.94.89:9866,DS-1701ae19-16df-4f79-9780-218de5f1b14b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SAWR_2023.parquet 170996 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760804_19980 len=170996 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SAWU_2023.parquet 139742 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760807_19983 len=139742 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SAZA_2023.parquet 102613 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760806_19982 len=102613 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SAZB_2023.parquet 687089 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760808_19984 len=687089 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SAZD_2023.parquet 582220 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760659_19835 len=582220 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SAZE_2023.parquet 337621 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760811_19987 len=337621 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SAZG_2023.parquet 583235 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760809_19985 len=583235 Live_repl=1  [DatanodeInfoWithStorage[100.111.73.121:9866,DS-c4a18776-c11c-4457-b92b-b7ee5eb5993b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SAZH_2023.parquet 199211 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760737_19913 len=199211 Live_repl=1  [DatanodeInfoWithStorage[100.85.94.89:9866,DS-1701ae19-16df-4f79-9780-218de5f1b14b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SAZM_2023.parquet 702947 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760741_19917 len=702947 Live_repl=1  [DatanodeInfoWithStorage[100.85.94.89:9866,DS-1701ae19-16df-4f79-9780-218de5f1b14b,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_ARI0000SAZN_2023.parquet 598398 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073760660_19836 len=598398 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_VMI0000VVCI_2023.parquet 693048 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073741826_1002 len=693048 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_VMI0000VVCR_2023.parquet 541191 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073741827_1003 len=541191 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_VMI0000VVCT_2023.parquet 577737 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073741828_1004 len=577737 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_VMI0000VVNB_2023.parquet 786945 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073741829_1005 len=786945 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_VMI0000VVNT_2023.parquet 273125 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073741830_1006 len=273125 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_VMI0000VVPB_2023.parquet 723918 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073741831_1007 len=723918 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_VMI0000VVQN_2023.parquet 274617 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073741832_1008 len=274617 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_VMI0000VVTS_2023.parquet 656003 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073741833_1009 len=656003 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_VMM00048802_2023.parquet 197675 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073741834_1010 len=197675 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_VMM00048803_2023.parquet 278690 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073741835_1011 len=278690 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_VMM00048806_2023.parquet 214844 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073741836_1012 len=214844 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_VMM00048808_2023.parquet 282533 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073741837_1013 len=282533 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_VMM00048810_2023.parquet 163771 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073741838_1014 len=163771 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_VMM00048823_2023.parquet 216362 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073741839_1015 len=216362 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_VMM00048825_2023.parquet 280789 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073741840_1016 len=280789 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_VMM00048826_2023.parquet 216051 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073741841_1017 len=216051 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_VMM00048830_2023.parquet 218729 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073741842_1018 len=218729 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_VMM00048831_2023.parquet 164548 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073741843_1019 len=164548 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_VMM00048838_2023.parquet 275794 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073741844_1020 len=275794 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_VMM00048839_2023.parquet 222947 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073741845_1021 len=222947 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_VMM00048840_2023.parquet 213807 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073741846_1022 len=213807 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_VMM00048846_2023.parquet 277164 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073741847_1023 len=277164 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_VMM00048848_2023.parquet 212944 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073741848_1024 len=212944 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_VMM00048887_2023.parquet 205600 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073741849_1025 len=205600 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_VMM00048892_2023.parquet 203953 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073741850_1026 len=203953 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_VMM00048894_2023.parquet 272645 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073741851_1027 len=272645 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_VMM00048914_2023.parquet 203794 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073741852_1028 len=203794 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_VMM00048916_2023.parquet 159013 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073741853_1029 len=159013 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_VMM00048918_2023.parquet 203204 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073741854_1030 len=203204 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_VMU00vinh-1_2023.parquet 280084 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073741855_1031 len=280084 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_VMUg_2023.parquet 206228 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073741856_1032 len=206228 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_VMUg_ngai-1_2023.parquet 206228 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073741857_1033 len=206228 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+/raw/ghcnh/parquet/year=2023/GHCNh_VMW00041003_2023.parquet 836420 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-1232935804-192.168.65.3-1793239316235:blk_1073741858_1034 len=836420 Live_repl=1  [DatanodeInfoWithStorage[100.71.179.51:9866,DS-f943c10d-2422-480f-a19c-c4e4c3d3348c,DISK]]
+
+
+Status: HEALTHY
+ Number of data-nodes:	2
+ Number of racks:		1
+ Total dirs:			1
+ Total symlinks:		0
+
+Replicated Blocks:
+ Total size:	97519447 B
+ Total files:	283
+ Total blocks (validated):	283 (avg. block size 344591 B)
+ Minimally replicated blocks:	283 (100.0 %)
+ Over-replicated blocks:	0 (0.0 %)
+ Under-replicated blocks:	0 (0.0 %)
+ Mis-replicated blocks:		0 (0.0 %)
+ Default replication factor:	2
+ Average block replication:	1.0
+ Missing blocks:		0
+ Corrupt blocks:		0
+ Missing replicas:		0 (0.0 %)
+ Blocks queued for replication:	0
+
+Erasure Coded Block Groups:
+ Total size:	0 B
+ Total files:	0
+ Total block groups (validated):	0
+ Minimally erasure-coded block groups:	0
+ Over-erasure-coded block groups:	0
+ Under-erasure-coded block groups:	0
+ Unsatisfactory placement block groups:	0
+ Average block group size:	0.0
+ Missing block groups:		0
+ Corrupt block groups:		0
+ Missing internal blocks:	0
+ Blocks queued for replication:	0
+FSCK ended at Fri Nov 27 08:58:53 UTC 2026 in 42 milliseconds
+
+
+The filesystem under path '/raw/ghcnh/parquet/year=2023' is HEALTHY

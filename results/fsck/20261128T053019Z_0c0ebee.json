@@ -1,0 +1,38 @@
+{
+  "experiment": "fsck",
+  "timestamp_utc": "2026-11-28T05:30:19Z",
+  "git_commit": "0c0ebee0c54506b99c608a0b922bf2d65f64467a",
+  "git_dirty": true,
+  "config": {
+    "hdfs_path": "/raw/ghcnh/parquet/year=2023",
+    "source_log": "logs/p5/fsck_parquet2023_e1.txt"
+  },
+  "env": {
+    "hostname": "LAPTOP-BOTTB07G",
+    "os": "Windows-11-10.0.26300-SP0",
+    "cpu": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+    "cpu_count": 16,
+    "ram_gb": 15.63,
+    "python": "3.12.10",
+    "packages": {
+      "pyspark": "3.5.1",
+      "pandas": "3.0.6",
+      "numpy": "2.5.3"
+    },
+    "gpu": null
+  },
+  "metrics": {
+    "n_files": 283,
+    "n_blocks": 283,
+    "replication_hist": {
+      "1": 283
+    },
+    "blocks_per_datanode": {
+      "100.111.73.121": 110,
+      "100.71.179.51": 116,
+      "100.85.94.89": 57
+    }
+  },
+  "run_index": null,
+  "notes": ""
+}

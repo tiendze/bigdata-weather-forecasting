@@ -1,0 +1,8 @@
+# source: logs/p5/bw_e1_20261127.log and logs/p5/bw_e1_20261127b.log (verbatim): hdfs dfs -get of 64 MiB r=1 files /tmp/bw/node-N.bin to node-1, sequential; times include hdfs JVM startup; epoch seconds, node-1 clock
+# run a (2026-11-27 ~09:00Z): node-3 stack was down (fsck saw 2 DN), node-3 row missing
+a to=node-1 from=node-1 bytes=67108864 start=1795770036.995291738 end=1795770038.520202204
+a to=node-1 from=node-2 bytes=67108864 start=1795770038.625236639 end=1795770276.692231756
+a to=node-1 from=node-3 bytes=67108864 start=1795770276.816524472 end=1795770535.085973615
+# run b (2026-11-28 ~04:25Z, before E1): 3 live DN
+b to=node-1 from=node-3 bytes=67108864 start=1795839905.102537934 end=1795839946.676714130
+b to=node-1 from=node-2 bytes=67108864 start=1795839946.832133630 end=1795840020.073695106

@@ -1,0 +1,339 @@
+{
+  "experiment": "E1",
+  "timestamp_utc": "2026-11-28T05:15:11Z",
+  "git_commit": "0c0ebee0c54506b99c608a0b922bf2d65f64467a",
+  "git_dirty": true,
+  "config": {
+    "cluster": "3-node-tailscale",
+    "spark_master": "spark://laptop-bottb07g.tail61f4d5.ts.net:7077",
+    "node_config": {
+      "spark_master": "spark://laptop-bottb07g.tail61f4d5.ts.net:7077",
+      "spark_conf": {
+        "spark.driver.extraJavaOptions": "-Djava.net.preferIPv6Addresses=false -XX:+IgnoreUnrecognizedVMOptions --add-opens=java.base/java.lang=ALL-UNNAMED --add-opens=java.base/java.lang.invoke=ALL-UNNAMED --add-opens=java.base/java.lang.reflect=ALL-UNNAMED --add-opens=java.base/java.io=ALL-UNNAMED --add-opens=java.base/java.net=ALL-UNNAMED --add-opens=java.base/java.nio=ALL-UNNAMED --add-opens=java.base/java.util=ALL-UNNAMED --add-opens=java.base/java.util.concurrent=ALL-UNNAMED --add-opens=java.base/java.util.concurrent.atomic=ALL-UNNAMED --add-opens=java.base/jdk.internal.ref=ALL-UNNAMED --add-opens=java.base/sun.nio.ch=ALL-UNNAMED --add-opens=java.base/sun.nio.cs=ALL-UNNAMED --add-opens=java.base/sun.security.action=ALL-UNNAMED --add-opens=java.base/sun.util.calendar=ALL-UNNAMED --add-opens=java.security.jgss/sun.security.krb5=ALL-UNNAMED -Djdk.reflect.useDirectMethodHandle=false",
+        "spark.executor.id": "driver",
+        "spark.driver.port": "7078",
+        "spark.driver.host": "laptop-bottb07g.tail61f4d5.ts.net",
+        "spark.master": "spark://laptop-bottb07g.tail61f4d5.ts.net:7077",
+        "spark.executor.extraJavaOptions": "-Djava.net.preferIPv6Addresses=false -XX:+IgnoreUnrecognizedVMOptions --add-opens=java.base/java.lang=ALL-UNNAMED --add-opens=java.base/java.lang.invoke=ALL-UNNAMED --add-opens=java.base/java.lang.reflect=ALL-UNNAMED --add-opens=java.base/java.io=ALL-UNNAMED --add-opens=java.base/java.net=ALL-UNNAMED --add-opens=java.base/java.nio=ALL-UNNAMED --add-opens=java.base/java.util=ALL-UNNAMED --add-opens=java.base/java.util.concurrent=ALL-UNNAMED --add-opens=java.base/java.util.concurrent.atomic=ALL-UNNAMED --add-opens=java.base/jdk.internal.ref=ALL-UNNAMED --add-opens=java.base/sun.nio.ch=ALL-UNNAMED --add-opens=java.base/sun.nio.cs=ALL-UNNAMED --add-opens=java.base/sun.security.action=ALL-UNNAMED --add-opens=java.base/sun.util.calendar=ALL-UNNAMED --add-opens=java.security.jgss/sun.security.krb5=ALL-UNNAMED -Djdk.reflect.useDirectMethodHandle=false",
+        "spark.sql.codegen.maxFields": "100",
+        "spark.sql.parquet.enableVectorizedReader": "true",
+        "spark.sql.files.maxPartitionBytes": "134217728b"
+      },
+      "default_parallelism": 26,
+      "driver": {
+        "host": "laptop-bottb07g.tail61f4d5.ts.net",
+        "port": 7079
+      },
+      "executors": [
+        {
+          "host": "laptop-bottb07g.tail61f4d5.ts.net",
+          "port": 7080,
+          "total_on_heap_storage_memory": 455501414
+        },
+        {
+          "host": "laptop-4s5ik2d8.tail61f4d5.ts.net",
+          "port": 7079,
+          "total_on_heap_storage_memory": 455501414
+        },
+        {
+          "host": "teddy.tail61f4d5.ts.net",
+          "port": 7079,
+          "total_on_heap_storage_memory": 455501414
+        }
+      ]
+    },
+    "n_files_psv": 283,
+    "n_files_parquet": 283,
+    "stations_equal": true,
+    "n_stations": 283,
+    "station_prefix": "VM",
+    "n_measured": 3,
+    "psv_manifests": [
+      "results/manifests/ladder_1_node-1.csv",
+      "results/manifests/ladder_1_node-2.csv",
+      "results/manifests/ladder_1_node-3.csv",
+      "results/manifests/VM_2023_psv.csv"
+    ],
+    "parquet_manifests": [
+      "results/manifests/e1_parquet_1_node-1.csv",
+      "results/manifests/e1_parquet_1_node-2.csv",
+      "results/manifests/e1_parquet_1_node-3.csv",
+      "results/manifests/VM_2023_parquet.csv"
+    ],
+    "order_within_run": [
+      "full_read psv",
+      "full_read parquet",
+      "filter_query psv",
+      "filter_query parquet"
+    ],
+    "measurement": "bytes = tổng FileSystem.getContentSummary(path).getLength() trên danh sách file (giá trị `hdfs dfs -du`, không tính nhân bản), không đo thời gian. full_read = read_raw rồi MỘT action agg(count(*), bit_xor(xxhash64(mọi cột dữ liệu trừ source_file))) để ép giải mã mọi cột ở cả hai định dạng (count() trần thì Parquet trả lời bằng metadata). filter_query = select STATION, DATE, temperature where STATION bắt đầu bằng tiền tố, MỘT action agg(count(*), count(DATE), count(temperature), sum(cast(temperature as double))); count(DATE) để ColumnPruning không bỏ cột DATE (kiểm bằng ReadSchema trong test). Chỉ thời gian của action được tính (liệt kê file và đọc header/footer của read_raw nằm ngoài). Không collect dữ liệu.",
+    "network": {
+      "laptop-4s5ik2d8.tail61f4d5.ts.net": {
+        "ping_ms": 126.8,
+        "ports_open": {
+          "7077": false,
+          "7078": false,
+          "7079": false,
+          "8020": false,
+          "9864": true,
+          "9866": true,
+          "9867": true,
+          "9870": false,
+          "8080": false,
+          "8081": true,
+          "18080": false
+        },
+        "iperf_mbps": null
+      },
+      "teddy.tail61f4d5.ts.net": {
+        "ping_ms": 72,
+        "ports_open": {
+          "7077": false,
+          "7078": false,
+          "7079": false,
+          "8020": false,
+          "9864": true,
+          "9866": true,
+          "9867": true,
+          "9870": false,
+          "8080": false,
+          "8081": true,
+          "18080": false
+        },
+        "iperf_mbps": null
+      }
+    }
+  },
+  "env": {
+    "hostname": "LAPTOP-BOTTB07G",
+    "os": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+    "cpu": "x86_64",
+    "cpu_count": 8,
+    "ram_gb": 10.7,
+    "python": "3.10.12",
+    "packages": {
+      "torch": "2.5.1+cpu",
+      "pyspark": "3.5.3",
+      "pandas": "2.2.3",
+      "numpy": "1.26.4",
+      "pyarrow": "18.1.0"
+    },
+    "gpu": null
+  },
+  "metrics": {
+    "first_run": {
+      "start_utc": "2026-11-28T04:29:15.435Z",
+      "end_utc": "2026-11-28T04:40:09.987Z",
+      "seconds": 654.550872911,
+      "metrics": {
+        "bytes_psv": 1148023476,
+        "bytes_parquet": 97519447,
+        "full_read_s_psv": 334.781703463,
+        "n_rows_psv": 1549841,
+        "full_read_s_parquet": 35.83612040600008,
+        "n_rows_parquet": 1549841,
+        "filter_query_s_psv": 247.49044540199986,
+        "filter_n_rows_psv": 187715,
+        "filter_n_temp_psv": 187702,
+        "filter_n_date_psv": 187715,
+        "filter_temp_sum_psv": 4954847.799999744,
+        "filter_query_s_parquet": 18.7691955209998,
+        "filter_n_rows_parquet": 187715,
+        "filter_n_temp_parquet": 187702,
+        "filter_n_date_parquet": 187715,
+        "filter_temp_sum_parquet": 4954847.8000000445
+      }
+    },
+    "runs": [
+      {
+        "start_utc": "2026-11-28T04:40:09.988Z",
+        "end_utc": "2026-11-28T04:51:00.151Z",
+        "seconds": 650.1632374970002,
+        "metrics": {
+          "bytes_psv": 1148023476,
+          "bytes_parquet": 97519447,
+          "full_read_s_psv": 273.11124391399994,
+          "n_rows_psv": 1549841,
+          "full_read_s_parquet": 29.002826251999977,
+          "n_rows_parquet": 1549841,
+          "filter_query_s_psv": 322.10366961600016,
+          "filter_n_rows_psv": 187715,
+          "filter_n_temp_psv": 187702,
+          "filter_n_date_psv": 187715,
+          "filter_temp_sum_psv": 4954847.799999744,
+          "filter_query_s_parquet": 16.42111032899993,
+          "filter_n_rows_parquet": 187715,
+          "filter_n_temp_parquet": 187702,
+          "filter_n_date_parquet": 187715,
+          "filter_temp_sum_parquet": 4954847.8000000445
+        }
+      },
+      {
+        "start_utc": "2026-11-28T04:51:00.152Z",
+        "end_utc": "2026-11-28T05:04:37.381Z",
+        "seconds": 817.228963651,
+        "metrics": {
+          "bytes_psv": 1148023476,
+          "bytes_parquet": 97519447,
+          "full_read_s_psv": 399.56684312599987,
+          "n_rows_psv": 1549841,
+          "full_read_s_parquet": 42.62329156700025,
+          "n_rows_parquet": 1549841,
+          "filter_query_s_psv": 345.60784912400004,
+          "filter_n_rows_psv": 187715,
+          "filter_n_temp_psv": 187702,
+          "filter_n_date_psv": 187715,
+          "filter_temp_sum_psv": 4954847.799999745,
+          "filter_query_s_parquet": 19.927166123000006,
+          "filter_n_rows_parquet": 187715,
+          "filter_n_temp_parquet": 187702,
+          "filter_n_date_parquet": 187715,
+          "filter_temp_sum_parquet": 4954847.8000000445
+        }
+      },
+      {
+        "start_utc": "2026-11-28T05:04:37.381Z",
+        "end_utc": "2026-11-28T05:15:01.678Z",
+        "seconds": 624.2962983869998,
+        "metrics": {
+          "bytes_psv": 1148023476,
+          "bytes_parquet": 97519447,
+          "full_read_s_psv": 350.9652508190002,
+          "n_rows_psv": 1549841,
+          "full_read_s_parquet": 41.73407639199968,
+          "n_rows_parquet": 1549841,
+          "filter_query_s_psv": 206.5386805549997,
+          "filter_n_rows_psv": 187715,
+          "filter_n_temp_psv": 187702,
+          "filter_n_date_psv": 187715,
+          "filter_temp_sum_psv": 4954847.799999744,
+          "filter_query_s_parquet": 16.84164627600012,
+          "filter_n_rows_parquet": 187715,
+          "filter_n_temp_parquet": 187702,
+          "filter_n_date_parquet": 187715,
+          "filter_temp_sum_parquet": 4954847.8000000445
+        }
+      }
+    ],
+    "summary": {
+      "bytes_psv": {
+        "first_run": 1148023476.0,
+        "mean": 1148023476.0,
+        "std": 0.0,
+        "n_measured": 3
+      },
+      "bytes_parquet": {
+        "first_run": 97519447.0,
+        "mean": 97519447.0,
+        "std": 0.0,
+        "n_measured": 3
+      },
+      "full_read_s_psv": {
+        "first_run": 334.781703463,
+        "mean": 341.214445953,
+        "std": 63.789209821627345,
+        "n_measured": 3
+      },
+      "n_rows_psv": {
+        "first_run": 1549841.0,
+        "mean": 1549841.0,
+        "std": 0.0,
+        "n_measured": 3
+      },
+      "full_read_s_parquet": {
+        "first_run": 35.83612040600008,
+        "mean": 37.786731403666636,
+        "std": 7.620066810203824,
+        "n_measured": 3
+      },
+      "n_rows_parquet": {
+        "first_run": 1549841.0,
+        "mean": 1549841.0,
+        "std": 0.0,
+        "n_measured": 3
+      },
+      "filter_query_s_psv": {
+        "first_run": 247.49044540199986,
+        "mean": 291.4167330983333,
+        "std": 74.4400729865826,
+        "n_measured": 3
+      },
+      "filter_n_rows_psv": {
+        "first_run": 187715.0,
+        "mean": 187715.0,
+        "std": 0.0,
+        "n_measured": 3
+      },
+      "filter_n_temp_psv": {
+        "first_run": 187702.0,
+        "mean": 187702.0,
+        "std": 0.0,
+        "n_measured": 3
+      },
+      "filter_n_date_psv": {
+        "first_run": 187715.0,
+        "mean": 187715.0,
+        "std": 0.0,
+        "n_measured": 3
+      },
+      "filter_temp_sum_psv": {
+        "first_run": 4954847.799999744,
+        "mean": 4954847.799999744,
+        "std": 5.376993391566218e-10,
+        "n_measured": 3
+      },
+      "filter_query_s_parquet": {
+        "first_run": 18.7691955209998,
+        "mean": 17.729974242666685,
+        "std": 1.914406367501906,
+        "n_measured": 3
+      },
+      "filter_n_rows_parquet": {
+        "first_run": 187715.0,
+        "mean": 187715.0,
+        "std": 0.0,
+        "n_measured": 3
+      },
+      "filter_n_temp_parquet": {
+        "first_run": 187702.0,
+        "mean": 187702.0,
+        "std": 0.0,
+        "n_measured": 3
+      },
+      "filter_n_date_parquet": {
+        "first_run": 187715.0,
+        "mean": 187715.0,
+        "std": 0.0,
+        "n_measured": 3
+      },
+      "filter_temp_sum_parquet": {
+        "first_run": 4954847.8000000445,
+        "mean": 4954847.8000000445,
+        "std": 0.0,
+        "n_measured": 3
+      },
+      "seconds": {
+        "first_run": 654.550872911,
+        "mean": 697.229499845,
+        "std": 104.72429574853079,
+        "n_measured": 3
+      }
+    },
+    "bytes_crosscheck": {
+      "psv": {
+        "manifest_bytes": 1148023476,
+        "measured_bytes": 1148023476,
+        "match": true
+      },
+      "parquet": {
+        "manifest_bytes": 97519447,
+        "measured_bytes": 97519447,
+        "match": true
+      }
+    },
+    "formats_agree": true,
+    "formats_disagreements": []
+  },
+  "run_index": null,
+  "notes": ""
+}

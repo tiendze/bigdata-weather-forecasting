@@ -124,8 +124,8 @@ def run_repeated(fn: Callable[[], dict], n_measured: int = 3) -> dict
 **Interfaces:** `e1_run(spark, psv_path: str, parquet_path: str) -> dict` → `{"bytes_psv", "bytes_parquet", "full_read_s_psv", "full_read_s_parquet", "filter_query_s_psv", "filter_query_s_parquet", "n_rows_psv", "n_rows_parquet"}`. Truy vấn lọc = chọn `STATION, DATE, temperature` với `STATION` bắt đầu bằng `VM`. "Đọc toàn bộ" = `count()` sau khi ép mọi cột (tránh Parquet chỉ đọc metadata; ghi rõ cách đo).
 
 **Tiêu chí kiểm tra:**
-- [ ] Test trên fixture PSV/Parquet: hai định dạng cho cùng `n_rows` và cùng kết quả truy vấn lọc. **[Claude chạy nếu được phép]**
-- [ ] Cùng tập trạm/năm ở hai định dạng (năm 2023, mức E2 nhỏ nhất); `run_repeated` 1 + 3 lần; dung lượng bằng `hdfs dfs -du -s`. **[Người dùng chạy]**
+- [x] Test trên fixture PSV/Parquet: hai định dạng cho cùng `n_rows` và cùng kết quả truy vấn lọc. **[Claude chạy nếu được phép]** *(`tests/spark/test_e1_formats.py`, 10 test trong container `bdwf-tools`; kèm test ReadSchema chứng minh truy vấn lọc đọc STATION/DATE/temperature và đọc toàn bộ đọc mọi cột.)*
+- [x] Cùng tập trạm/năm ở hai định dạng (năm 2023, mức E2 nhỏ nhất); `run_repeated` 1 + 3 lần; dung lượng bằng `hdfs dfs -du -s`. **[Người dùng chạy]** *(2026-11-28: `results/E1/20261128T051511Z_0c0ebee.json`. Tập = mức 1 GB (250 trạm) + 33 trạm VN, 283 file mỗi định dạng, vì mức 1 GB không có trạm `VM` nên truy vấn lọc sẽ rỗng. Parquet tải thêm cho đúng 250 trạm, đặt cùng node với bản PSV (`e1_parquet_1_*`). Dung lượng = tổng `getContentSummary().getLength()` trên danh sách file, chính là số `hdfs dfs -du` báo; không dùng `du -s` thư mục vì `year=2023` chứa cả 80 GB.)*
 
 ### Task 7: E2 — Pandas (1 máy) vs Spark khi dữ liệu tăng
 
