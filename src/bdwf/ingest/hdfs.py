@@ -27,7 +27,7 @@ def _run(args: list[str]):
 
 
 class HdfsCli:
-    """`hdfs dfs -ls -C | -mkdir -p | -put`. `runner` tiêm được để test không cần Hadoop."""
+    """`hdfs dfs -ls -C | -mkdir -p | -put | -get`. `runner` tiêm được để test không cần Hadoop."""
 
     def __init__(self, runner: Callable[[list[str]], object] = _run):
         self._run = runner
@@ -63,4 +63,11 @@ class HdfsCli:
         if r.returncode != 0:
             if "File exists" in r.stderr:
                 raise HdfsFileExists(self._fail(args, r).args[0])
+            raise self._fail(args, r)
+
+    def get(self, hdfs_path: str, local: Path) -> None:
+        """`hdfs dfs -get`: chép một file HDFS về `local`. Đích đã có thì lệnh lỗi; người gọi tự dọn trước."""
+        args = ["hdfs", "dfs", "-get", hdfs_path, str(local)]
+        r = self._run(args)
+        if r.returncode != 0:
             raise self._fail(args, r)

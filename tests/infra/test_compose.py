@@ -283,6 +283,14 @@ def test_readme_documents_volume_migration_with_labels_and_version_check():
 
 
 @pytest.mark.parametrize("path", [NODE1, WORKER], ids=lambda p: p.name)
+def test_tools_mounts_e2_local_dir(path):
+    # E2: Pandas đọc bản sao cục bộ ngoài repo (repo nằm trong OneDrive); thư mục host phải ở ext4 của WSL
+    tools = _load(path)["services"]["tools"]
+    assert "${BDWF_E2_DIR:-/var/tmp/bdwf-e2}:/e2" in tools["volumes"]
+    assert tools["environment"]["BDWF_E2_DIR"] == "/e2"
+
+
+@pytest.mark.parametrize("path", [NODE1, WORKER], ids=lambda p: p.name)
 def test_tools_container_gets_node_name_from_env_file(path):
     # ghcnh_ingest so NODE_NAME với --node để không chạy nhầm máy: tools phải nhận .env và không ghi đè NODE_NAME
     tools = _load(path)["services"]["tools"]

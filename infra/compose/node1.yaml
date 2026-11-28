@@ -66,10 +66,14 @@ services:
     working_dir: /workspace
     environment:
       PYTHONPATH: /workspace/src
+      BDWF_E2_DIR: /e2
     volumes:
       - ../conf:/opt/bdwf/conf:ro
       - ../scripts:/opt/bdwf/scripts:ro
       - ../..:/workspace
+      # E2: bản sao cục bộ cho Pandas. Thư mục host phải nằm trên ext4 của WSL (ví dụ /home/<user>/bdwf-e2),
+      # không đặt dưới /mnt/c (repo nằm trong OneDrive, sẽ đồng bộ hàng chục GB).
+      - ${BDWF_E2_DIR:-/var/tmp/bdwf-e2}:/e2
 
   # Đo CPU/RAM/mạng/đĩa của node vào logs/monitor/<node>.csv (FR-EXP-2); collect-monitor.ps1 dùng container này.
   monitor:

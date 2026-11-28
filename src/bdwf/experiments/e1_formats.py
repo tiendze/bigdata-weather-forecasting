@@ -38,9 +38,11 @@ NETWORK_WARNING = ("CẢNH BÁO: thiếu điều kiện mạng (không có --net
                    "Chạy infra/scripts/check-network.ps1 rồi truyền --network-json.")
 TEMP_SUM_REL_TOL = 1e-9
 # cấu hình Spark đáng ghi cho thí nghiệm hệ thống (tiền tố hoặc tên đầy đủ)
-_CONF_PREFIXES = ("spark.executor.", "spark.driver.", "spark.cores.max", "spark.default.parallelism", "spark.master")
+_CONF_PREFIXES = ("spark.executor.", "spark.driver.", "spark.cores.max", "spark.default.parallelism", "spark.master",
+                  "spark.sql.files.", "spark.locality.")
+# giá trị hiệu lực (runtime SQL conf, kể cả mặc định); ghi đè giá trị cùng tên lấy từ SparkConf
 _SQL_CONFS = ("spark.sql.codegen.maxFields", "spark.sql.parquet.enableVectorizedReader",
-              "spark.sql.files.maxPartitionBytes")
+              "spark.sql.files.maxPartitionBytes", "spark.sql.files.openCostInBytes")
 
 
 def hadoop_bytes(spark, paths: str | list[str]) -> int:

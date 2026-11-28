@@ -59,10 +59,13 @@ services:
     working_dir: /workspace
     environment:
       PYTHONPATH: /workspace/src
+      BDWF_E2_DIR: /e2
     volumes:
       - ../conf:/opt/bdwf/conf:ro
       - ../scripts:/opt/bdwf/scripts:ro
       - ../..:/workspace
+      # giống tools của node1.yaml; E2 chỉ chạy Pandas trên node-1, ở đây thư mục này để trống
+      - ${BDWF_E2_DIR:-/var/tmp/bdwf-e2}:/e2
 
 volumes:
   hdfs-dn:

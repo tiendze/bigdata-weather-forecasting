@@ -132,3 +132,15 @@ def test_concurrent_puts_to_one_dir_mkdir_once_and_after_mkdir_finished():
     t1.join(10)
     t2.join(10)
     assert calls == ["mkdir", "put", "put"]
+
+
+def test_get_copies_hdfs_file_to_local_path():
+    cli, calls = make([res()])
+    cli.get("/raw/ghcnh/psv/year=2023/a.psv", Path("/e2/psv/a.psv.part"))
+    assert calls == [["hdfs", "dfs", "-get", "/raw/ghcnh/psv/year=2023/a.psv", str(Path("/e2/psv/a.psv.part"))]]
+
+
+def test_get_failure_raises():
+    cli, _ = make([res(rc=1, err="get: boom")])
+    with pytest.raises(RuntimeError, match="boom"):
+        cli.get("/raw/a.psv", Path("/e2/a.psv.part"))
