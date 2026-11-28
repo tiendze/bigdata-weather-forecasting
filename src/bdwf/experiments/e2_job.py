@@ -12,7 +12,7 @@ Các bước (trong container bdwf-tools, thư mục /workspace):
     python -m bdwf.experiments.e2_job plot                     # results/figures/e2.png (cần matplotlib: máy host)
 
 Danh sách file của mức = hợp các manifest results/manifests/ladder_<mức>_node-*.csv (bỏ trùng key), không glob thư mục.
-Pandas chạy trong tiến trình con: tiến trình cha đo RSS và kill khi chạm giới hạn RAM (xem OOM_DEFINITION).
+Pandas chạy trong tiến trình con: tiến trình cha đo RSS + swap của nó và kill khi chạm giới hạn (xem OOM_DEFINITION).
 pandas, pyspark, matplotlib import trễ: tiến trình cha của Pandas không nạp pandas, summary không cần Spark.
 """
 from __future__ import annotations
@@ -49,12 +49,14 @@ SUM_REL_TOL = 1e-9
 PACKINGS = ("default", "one-file")
 PANDAS_CLUSTER = "single-host node-1 pandas"
 OOM_DEFINITION = (
-    "Pandas chạy trong tiến trình con; tiến trình cha đọc RSS (psutil, cộng cả tiến trình con của nó) mỗi poll_s giây, "
-    "giữ đỉnh, và kill cả cây tiến trình khi RSS >= mem_cap_gb (GB = 1e9 byte). status 'oom' = chạm giới hạn đó, hoặc "
-    "tiến trình con gặp MemoryError, hoặc bị SIGKILL (OOM killer của kernel). Không dùng RLIMIT_AS. RSS không tính "
-    "trang đã ra swap nên ghi thêm swap dùng của cả máy (lúc đầu và đỉnh). Lỗi khác (vd. header lệch) là lỗi thật, "
-    "không ghi là oom."
+    "Pandas chạy trong tiến trình con; mỗi poll_s giây tiến trình cha đọc footprint = RSS (psutil) + swap riêng của "
+    "tiến trình (VmSwap trong /proc/<pid>/status, Linux; nơi không đọc được thì coi swap = 0, swap_measured=false), "
+    "cộng trên cả cây tiến trình con, giữ đỉnh footprint và đỉnh RSS riêng, và kill cả cây khi footprint >= mem_cap_gb "
+    "(GB = 1e9 byte). status 'oom' = chạm giới hạn đó, hoặc tiến trình con gặp MemoryError, hoặc bị SIGKILL (OOM "
+    "killer của kernel). Không dùng RLIMIT_AS. Ghi thêm swap dùng của cả máy (lúc đầu và đỉnh). Lỗi khác (vd. header "
+    "lệch) là lỗi thật, không ghi là oom."
 )
+WINDOWS_FS_TYPES = ("9p", "v9fs", "drvfs")     # ổ Windows thấy trong WSL/container (cùng với fuse.*)
 MEASUREMENT = (
     "seconds = thời gian job đo bên trong: Pandas (trong tiến trình con, sau khi import pandas) gồm kiểm header, "
     "read_csv mọi file (usecols 5 cột, dtype=str) + pd.concat thành một DataFrame, lọc QC, to_numeric, groupby và "
@@ -168,14 +170,33 @@ def _tree(proc: psutil.Process) -> list[psutil.Process]:
         return [proc]
 
 
-def _tree_rss(proc: psutil.Process) -> int:
-    total = 0
+def _proc_swap(pid: int) -> int | None:
+    """Swap riêng của tiến trình (byte) từ VmSwap trong /proc/<pid>/status; None nếu không đọc được (vd. Windows).
+    Rẻ hơn `memory_full_info()` (đọc smaps) nên gọi được mỗi 0.2 s với tiến trình nhiều GB."""
+    try:
+        with open(f"/proc/{pid}/status", encoding="ascii") as fh:
+            for line in fh:
+                if line.startswith("VmSwap:"):
+                    return int(line.split()[1]) * 1024          # kB
+    except (OSError, ValueError):
+        pass
+    return None
+
+
+def _tree_mem(proc: psutil.Process) -> tuple[int, int, bool]:
+    """(tổng RSS, tổng swap riêng, đọc được swap của mọi tiến trình hay không) trên cả cây tiến trình."""
+    rss, swap, measured = 0, 0, True
     for p in _tree(proc):
         try:
-            total += p.memory_info().rss
+            rss += p.memory_info().rss
         except psutil.Error:            # tiến trình vừa thoát
-            pass
-    return total
+            continue
+        s = _proc_swap(p.pid)
+        if s is None:
+            measured = False
+        else:
+            swap += s
+    return rss, swap, measured
 
 
 def _kill_tree(proc: psutil.Process) -> None:
@@ -187,18 +208,22 @@ def _kill_tree(proc: psutil.Process) -> None:
 
 
 def run_child(cmd: list[str], mem_cap_gb: float, poll_s: float = 0.2, env: dict | None = None) -> dict:
-    """Chạy `cmd`, đọc RSS mỗi `poll_s` giây; RSS >= `mem_cap_gb` thì kill cả cây. Trả returncode, killed_at_cap,
-    peak_rss_gb, swap dùng (cả máy) lúc đầu và đỉnh, 4000 ký tự cuối của stderr."""
+    """Chạy `cmd`, mỗi `poll_s` giây đọc footprint = RSS + swap riêng của cả cây; footprint >= `mem_cap_gb` thì kill
+    cả cây (OOM_DEFINITION). Trả returncode, killed_at_cap, peak_footprint_gb, peak_rss_gb, peak_child_swap_gb,
+    swap_measured, swap dùng (cả máy) lúc đầu và đỉnh, 4000 ký tự cuối của stderr."""
     cap = mem_cap_gb * 1e9
     swap0 = psutil.swap_memory().used
-    peak, peak_swap, killed = 0, swap0, False
+    peak_fp, peak_rss, peak_cswap, peak_swap, killed, measured = 0, 0, 0, swap0, False, True
     with tempfile.TemporaryFile() as err:
         proc = subprocess.Popen(cmd, stderr=err, env=env)
         ps = psutil.Process(proc.pid)
         while proc.poll() is None:
-            rss = _tree_rss(ps)
-            peak, peak_swap = max(peak, rss), max(peak_swap, psutil.swap_memory().used)
-            if rss >= cap:
+            rss, cswap, ok = _tree_mem(ps)
+            measured = measured and ok
+            fp = rss + cswap
+            peak_fp, peak_rss, peak_cswap = max(peak_fp, fp), max(peak_rss, rss), max(peak_cswap, cswap)
+            peak_swap = max(peak_swap, psutil.swap_memory().used)
+            if fp >= cap:
                 killed = True
                 _kill_tree(ps)
                 break
@@ -206,7 +231,8 @@ def run_child(cmd: list[str], mem_cap_gb: float, poll_s: float = 0.2, env: dict 
         rc = proc.wait()
         err.seek(0)
         tail = err.read()[-4000:].decode("utf-8", "replace")
-    return {"returncode": rc, "killed_at_cap": killed, "peak_rss_gb": peak / 1e9,
+    return {"returncode": rc, "killed_at_cap": killed, "peak_footprint_gb": peak_fp / 1e9,
+            "peak_rss_gb": peak_rss / 1e9, "peak_child_swap_gb": peak_cswap / 1e9, "swap_measured": measured,
             "swap_used_start_gb": swap0 / 1e9, "peak_swap_used_gb": peak_swap / 1e9, "stderr_tail": tail}
 
 
@@ -241,7 +267,8 @@ def e2_pandas_once(local_paths: list[Path], rules_path: str | Path, mem_cap_gb: 
         res = json.loads(out.read_text(encoding="utf-8")) if status == "ok" else {}
     return {"seconds": res.get("seconds"), "peak_rss_gb": r["peak_rss_gb"], "status": status,
             "n_rows_out": res.get("n_rows_out"), "checksum": res.get("checksum"),
-            "killed_at_cap": r["killed_at_cap"], "returncode": r["returncode"],
+            "peak_footprint_gb": r["peak_footprint_gb"], "peak_child_swap_gb": r["peak_child_swap_gb"],
+            "swap_measured": r["swap_measured"], "killed_at_cap": r["killed_at_cap"], "returncode": r["returncode"],
             "swap_used_start_gb": r["swap_used_start_gb"], "peak_swap_used_gb": r["peak_swap_used_gb"]}
 
 
@@ -274,7 +301,27 @@ class LevelFile(NamedTuple):
 
 
 class InsufficientSpace(RuntimeError):
-    """Ổ không đủ chỗ cho phần còn phải tải cộng phần chừa lại (--reserve-gb)."""
+    """Ổ không đủ chỗ cho phần còn phải tải cộng phần chừa lại (--reserve-gb). `plan`: số liệu kiểm chỗ trống."""
+
+    def __init__(self, msg: str, plan: dict):
+        super().__init__(msg)
+        self.plan = plan
+
+
+def e2_dir_problem(path: str | Path, mounts: list[tuple[str, str]]) -> str | None:
+    """Lý do từ chối thư mục E2 (None = dùng được). `mounts` = [(mount point, fstype)] (vd. từ
+    psutil.disk_partitions(all=True)); mount chứa `path` là mount point dài nhất là tiền tố của nó. Từ chối khi
+    mount đó là ổ Windows (9p, v9fs, drvfs, fuse.*) hoặc `path` nằm dưới /workspace hay /mnt/ (repo trong OneDrive).
+    Trong container BDWF_E2_DIR luôn là /e2, nên kiểu mount mới cho biết thư mục host thật nằm ở đâu."""
+    p = posixpath.normpath(str(path).replace(os.sep, "/"))
+    if p == "/workspace" or p.startswith(("/workspace/", "/mnt/")):
+        return f"{p} nằm dưới /workspace hoặc /mnt/ (ổ Windows/OneDrive)"
+    inside = [(mp, fs) for mp, fs in mounts if p == mp or p.startswith(mp.rstrip("/") + "/")]
+    if inside:
+        mp, fs = max(inside, key=lambda m: len(m[0]))
+        if fs in WINDOWS_FS_TYPES or fs.startswith("fuse"):
+            return f"{p} nằm trên mount {mp} kiểu {fs} (ổ Windows qua WSL)"
+    return None
 
 
 def level_manifests(level: int, manifests_dir: str | Path = "results/manifests") -> list[Path]:
@@ -344,10 +391,13 @@ def fetch_level(files: list[LevelFile], e2_dir: str | Path, hdfs, reserve_gb: fl
         log(f"chỗ trống {d}: {b / 1e9:.2f} GB")
     log(f"mức có {len(files)} file; đã có {len(files) - len(todo)}; còn phải tải {len(todo)} file = "
         f"{to_fetch / 1e9:.2f} GB")
-    room = min(free.values()) - to_fetch
+    min_dir = min(free, key=free.get)
+    room = free[min_dir] - to_fetch
+    plan = {"n_to_fetch": len(todo), "to_fetch_bytes": to_fetch, "free_bytes": free, "min_free_dir": min_dir,
+            "room_after_bytes": room, "reserve_gb": reserve_gb}
     if room < reserve_gb * 1e9:
         raise InsufficientSpace(f"sau khi tải chỉ còn {room / 1e9:.2f} GB < reserve {reserve_gb} GB (--reserve-gb); "
-                                "dừng ở mức nhỏ hơn hoặc dọn ổ")
+                                "dừng ở mức nhỏ hơn hoặc dọn ổ", plan)
     failed: list[str] = []
     with ThreadPoolExecutor(max(1, workers), thread_name_prefix="e2-fetch") as pool:
         for i, err in enumerate(pool.map(lambda f: _fetch_one(f, local_path(e2_dir, f), hdfs), todo), 1):
@@ -356,7 +406,7 @@ def fetch_level(files: list[LevelFile], e2_dir: str | Path, hdfs, reserve_gb: fl
                 log(f"LỖI {err}")
             if i % 100 == 0 or i == len(todo):
                 log(f"{i}/{len(todo)} file, lỗi {len(failed)}")
-    rep = {"n_files": len(files), "n_present": len(files) - len(todo), "n_fetched": len(todo) - len(failed),
+    rep = {**plan, "n_files": len(files), "n_present": len(files) - len(todo), "n_fetched": len(todo) - len(failed),
            "n_failed": len(failed), "failed": failed}
     log(f"xong: tải {rep['n_fetched']}, có sẵn {rep['n_present']}, lỗi {rep['n_failed']}")
     return rep
@@ -520,7 +570,8 @@ def plot_e2(results_dir: str | Path, png_path: str | Path) -> None:
                 bad = next(run for run in [m["first_run"], *m["runs"]] if run["metrics"]["status"] == "oom")
                 ax.scatter([x], [bad["wall_seconds"]], marker="X", s=120, color="red", zorder=5,
                            label=f"{label}: hết RAM (oom)")
-                ax.annotate(f"OOM, RSS đỉnh {bad['metrics']['peak_rss_gb']:.1f} GB", (x, bad["wall_seconds"]),
+                peak = bad["metrics"].get("peak_footprint_gb", bad["metrics"]["peak_rss_gb"])
+                ax.annotate(f"OOM, RSS+swap đỉnh {peak:.1f} GB", (x, bad["wall_seconds"]),
                             textcoords="offset points", xytext=(6, 6), fontsize=8, color="red")
             elif m["status"] == "skipped_after_oom":
                 ax.axvline(x, color="grey", ls=":", lw=1)
@@ -603,17 +654,39 @@ def _cmd_run(a, ap) -> int:
 
 
 def _cmd_fetch(a, ap) -> int:
+    """Mỗi lần gọi ghi một bản ghi `<out-dir>/E2_fetch/*.json` (kể cả khi từ chối): số liệu kiểm chỗ trống, quyết
+    định, số file tải/có sẵn/lỗi và thời gian. Thư mục riêng nên bảng tóm tắt E2 không đọc nhầm."""
     if not a.e2_dir:
         ap.error("thiếu --e2-dir (hoặc biến BDWF_E2_DIR)")
     from bdwf.ingest.hdfs import HdfsCli
 
-    print("Lưu ý: thư mục E2 phải nằm trên ext4 của WSL, không dưới /mnt/c (OneDrive).")
     try:
-        rep = fetch_level(level_files(a.level, a.manifests_dir), a.e2_dir, HdfsCli(), a.reserve_gb,
-                          check_dirs=a.host_fs, workers=a.workers)
-    except InsufficientSpace as e:
-        print(f"TỪ CHỐI: {e}")
+        files, manifests = level_files(a.level, a.manifests_dir), level_manifests(a.level, a.manifests_dir)
+    except (OSError, KeyError, ValueError) as e:
+        ap.error(f"không đọc được manifest: {e!r}")
+    posix = os.name == "posix"
+    resolved = os.path.realpath(a.e2_dir) if posix else str(a.e2_dir)
+    mounts = [(m.mountpoint, m.fstype) for m in psutil.disk_partitions(all=True)] if posix else []
+    config = {"level": a.level, "n_files": len(files), "total_bytes": sum(f.size_bytes for f in files),
+              "manifests": [str(m) for m in manifests], "e2_dir": str(a.e2_dir), "e2_dir_resolved": resolved,
+              "reserve_gb": a.reserve_gb, "check_dirs": [str(d) for d in a.host_fs], "workers": a.workers}
+
+    def record(metrics: dict) -> None:
+        print(f"đã ghi {write_result('E2_fetch', config, metrics, out_dir=a.out_dir)}")
+
+    problem = e2_dir_problem(resolved, mounts)
+    if problem:
+        print(f"TỪ CHỐI: thư mục E2 phải nằm trên ext4 của WSL (vd. /home/<user>/bdwf-e2): {problem}")
+        record({"decision": "refused_path", "reason": problem})
         return 2
+    with Timer() as t:
+        try:
+            rep = fetch_level(files, a.e2_dir, HdfsCli(), a.reserve_gb, check_dirs=a.host_fs, workers=a.workers)
+        except InsufficientSpace as e:
+            print(f"TỪ CHỐI: {e}")
+            record({"decision": "refused_space", "reason": str(e), **e.plan})
+            return 2
+    record({"decision": "ok", **rep, "seconds": t.seconds})
     return 1 if rep["n_failed"] else 0
 
 
@@ -633,6 +706,7 @@ def main(argv: list[str] | None = None) -> int:
     f.add_argument("--host-fs", type=Path, action="append", default=None,
                    help="thư mục trên ổ Windows thật để kiểm chỗ trống (mặc định: thư mục hiện tại, /workspace = C:)")
     f.add_argument("--workers", type=int, default=1, help="số lệnh `hdfs dfs -get` chạy song song")
+    f.add_argument("--out-dir", type=Path, default=Path("results"), help="ghi bản ghi vào <out-dir>/E2_fetch/")
 
     r = sub.add_parser("run", help="đo một mức bằng một engine (1 lần đầu + n lần đo), ghi results/E2/*.json")
     r.add_argument("--engine", choices=["pandas", "spark"], required=True)

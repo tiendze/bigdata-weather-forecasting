@@ -32,10 +32,43 @@ ALLOC_AND_HOLD = (
 def test_run_child_kills_at_cap_and_records_peak():
     r = e2.run_child([sys.executable, "-c", ALLOC_AND_HOLD], mem_cap_gb=0.3, poll_s=0.05)
     assert r["killed_at_cap"] is True
-    assert r["peak_rss_gb"] >= 0.3
+    assert r["peak_footprint_gb"] >= 0.3 and 0 < r["peak_rss_gb"] <= r["peak_footprint_gb"]
     assert e2.child_status(r) == "oom"
-    for k in ("returncode", "peak_swap_used_gb", "swap_used_start_gb", "stderr_tail"):
+    for k in ("returncode", "peak_swap_used_gb", "swap_used_start_gb", "stderr_tail", "peak_child_swap_gb",
+              "swap_measured"):
         assert k in r
+
+
+def test_run_child_cap_counts_child_swap_not_only_rss(monkeypatch):
+    # tiến trình nhỏ (RSS vài chục MB) nhưng "đã ra swap" 0.4 GB: footprint chạm cap 0.3 GB -> bị kill
+    monkeypatch.setattr(e2, "_proc_swap", lambda pid: 400_000_000)
+    r = e2.run_child([sys.executable, "-c", "import time; time.sleep(30)"], mem_cap_gb=0.3, poll_s=0.05)
+    assert r["killed_at_cap"] is True and e2.child_status(r) == "oom"
+    assert r["peak_rss_gb"] < 0.3 <= r["peak_footprint_gb"]
+    assert r["peak_child_swap_gb"] >= 0.4 and r["swap_measured"] is True
+
+
+def test_proc_swap_reads_vmswap_or_none(tmp_path):
+    import os
+
+    v = e2._proc_swap(os.getpid())
+    if Path("/proc/self/status").exists():          # Linux (container)
+        assert isinstance(v, int) and v >= 0
+    else:                                           # Windows: không đọc được -> None, footprint = RSS
+        assert v is None
+
+
+def test_e2_dir_problem_by_mount_type_and_path():
+    mounts = [("/", "overlay"), ("/workspace", "9p"), ("/e2", "ext4"), ("/opt/bdwf/conf", "9p")]
+    assert e2.e2_dir_problem("/e2", mounts) is None                              # bind từ ext4 của WSL
+    assert e2.e2_dir_problem("/e2/psv", mounts) is None
+    assert "9p" in e2.e2_dir_problem("/e2", [("/", "overlay"), ("/e2", "9p")])  # host dir dưới /mnt/c
+    assert "drvfs" in e2.e2_dir_problem("/data/x", [("/", "ext4"), ("/data", "drvfs")])
+    assert "fuse" in e2.e2_dir_problem("/data/x", [("/", "ext4"), ("/data", "fuse.sshfs")])
+    assert e2.e2_dir_problem("/e2x", [("/", "ext4"), ("/e2", "9p")]) is None     # /e2 không phải tiền tố của /e2x
+    assert e2.e2_dir_problem("/workspace/e2", []) is not None                   # chạy ngoài container
+    assert e2.e2_dir_problem("/mnt/c/bdwf-e2", [("/", "ext4")]) is not None
+    assert e2.e2_dir_problem("/home/u/bdwf-e2", [("/", "ext4")]) is None
 
 
 def test_run_child_memory_error_is_oom():
@@ -188,6 +221,50 @@ def test_missing_local_lists_absent_or_wrong_size(tmp_path):
     e2.local_path(e2dir, files[0]).write_bytes(b"x" * 5)
     e2.local_path(e2dir, files[1]).write_bytes(b"x" * 6)
     assert e2.missing_local(files, e2dir) == [files[1]]
+
+
+def _fetch_record(out: Path) -> dict:
+    (p,) = (out / "E2_fetch").glob("*.json")
+    rec = json.loads(p.read_text(encoding="utf-8"))
+    assert rec["experiment"] == "E2_fetch" and not (out / "E2").exists()      # không lẫn vào kết quả E2
+    return rec
+
+
+def _fetch_args(tmp_path, *extra):
+    man = tmp_path / "man"
+    man.mkdir(exist_ok=True)
+    _manifest(man / "ladder_1_node-1.csv", [("AAA", 5), ("BBB", 7)])
+    return ["fetch", "--level", "1", "--manifests-dir", str(man), "--out-dir", str(tmp_path / "res"), *extra]
+
+
+def test_cli_fetch_refuses_e2_dir_on_windows_drive_and_records_it(tmp_path, monkeypatch):
+    import bdwf.ingest.hdfs as h
+
+    monkeypatch.setattr(h, "HdfsCli", lambda: pytest.fail("không được tải"))
+    assert e2.main(_fetch_args(tmp_path, "--e2-dir", "/workspace/e2")) == 2
+    rec = _fetch_record(tmp_path / "res")
+    assert rec["metrics"]["decision"] == "refused_path" and "/workspace" in rec["metrics"]["reason"]
+    assert rec["config"]["level"] == 1 and rec["config"]["n_files"] == 2 and rec["config"]["total_bytes"] == 12
+
+
+def test_cli_fetch_refused_space_writes_record(tmp_path):
+    assert e2.main(_fetch_args(tmp_path, "--e2-dir", str(tmp_path / "e2"), "--reserve-gb", "1e9",
+                               "--host-fs", str(tmp_path))) == 2
+    m = _fetch_record(tmp_path / "res")["metrics"]
+    assert m["decision"] == "refused_space" and m["to_fetch_bytes"] == 12 and m["reserve_gb"] == 1e9
+    assert set(m["free_bytes"]) == {str(tmp_path / "e2" / "psv"), str(tmp_path)}
+    assert m["min_free_dir"] in m["free_bytes"]
+
+
+def test_cli_fetch_ok_writes_record_with_counts_and_seconds(tmp_path, monkeypatch):
+    import bdwf.ingest.hdfs as h
+
+    hdfs = FakeHdfs({"/raw/ghcnh/psv/year=2023/GHCNh_AAA_2023.psv": 5, "/raw/ghcnh/psv/year=2023/GHCNh_BBB_2023.psv": 7})
+    monkeypatch.setattr(h, "HdfsCli", lambda: hdfs)
+    assert e2.main(_fetch_args(tmp_path, "--e2-dir", str(tmp_path / "e2"), "--reserve-gb", "0")) == 0
+    m = _fetch_record(tmp_path / "res")["metrics"]
+    assert (m["decision"], m["n_fetched"], m["n_present"], m["n_failed"]) == ("ok", 2, 0, 0)
+    assert m["seconds"] >= 0 and m["to_fetch_bytes"] == 12
 
 
 # ---------- lặp 1 + n lần ----------
