@@ -6,6 +6,8 @@ cờ `--spark-packing one-file` cho mỗi file một partition.
 Chạy trong container: docker exec -w /workspace bdwf-tools python -m pytest tests/spark/test_e2_job.py -q
 (máy host không có Java/pyspark nên module này tự bỏ qua).
 """
+from pathlib import Path
+
 import pytest
 
 pytest.importorskip("pyspark")
@@ -107,3 +109,13 @@ def test_one_file_packing_gives_one_partition_per_file_and_is_recorded(spark, tm
         spark.conf.unset(key)
     with pytest.raises(ValueError):
         e2.apply_packing(spark, "bogus")
+
+
+def test_engines_agree_on_real_ghcnh_sample_with_real_rules(spark):
+    # file NOAA thật (100 dòng, ~230 cột, mã QC thật): hai bộ đọc CSV phải cho cùng kết quả
+    fix = Path(__file__).resolve().parents[1] / "fixtures" / "ghcnh" / "GHCNh_SAMPLE_2023.psv"
+    rules = load_rules("config/ghcnh_rules.yaml")
+    pc = e2.pandas_checksum(e2.pandas_job([fix], rules))
+    sc = e2.spark_checksum(e2.spark_job(spark, [str(fix)], rules))
+    assert pc["n_groups"] > 0 and pc["sum_n_valid"] > 0
+    assert e2.checksum_disagreements(pc, sc) == []
