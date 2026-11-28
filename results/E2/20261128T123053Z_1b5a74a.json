@@ -1,0 +1,210 @@
+{
+  "experiment": "E2",
+  "timestamp_utc": "2026-11-28T12:30:53Z",
+  "git_commit": "1b5a74ae0e4408475bf88c9cfb48eeeb751dac69",
+  "git_dirty": true,
+  "config": {
+    "engine": "pandas",
+    "level": 1,
+    "n_files": 250,
+    "total_bytes": 999658290,
+    "manifests": [
+      "results/manifests/ladder_1_node-1.csv",
+      "results/manifests/ladder_1_node-2.csv",
+      "results/manifests/ladder_1_node-3.csv"
+    ],
+    "rules": "config/ghcnh_rules.yaml",
+    "n_measured": 3,
+    "measurement": "seconds = thời gian job đo bên trong: Pandas (trong tiến trình con, sau khi import pandas) gồm kiểm header, read_csv mọi file (usecols 5 cột, dtype=str) + pd.concat thành một DataFrame, lọc QC, to_numeric, groupby và checksum; Spark gồm read_raw (liệt kê file, header) và MỘT action agg(count, sum(n_valid), sum(mean_temperature)) trên bảng đã tổng hợp. wall_seconds = thời gian runner gọi một lần đo (Pandas cộng thêm khởi động tiến trình con). Lần 1 ghi riêng (first_run), mean/std trên 3 lần sau. Spark: peak_rss_gb = null (executor ở máy khác; RAM node xem logs/monitor).",
+    "network": null,
+    "spark_packing": null,
+    "cluster": "single-host node-1 pandas",
+    "data_location": "/e2/psv",
+    "mem_cap_gb": 7.0,
+    "poll_s": 0.2,
+    "oom_definition": "Pandas chạy trong tiến trình con; mỗi poll_s giây tiến trình cha đọc footprint = RSS (psutil) + swap riêng của tiến trình (VmSwap trong /proc/<pid>/status, Linux; nơi không đọc được thì coi swap = 0, swap_measured=false), cộng trên cả cây tiến trình con, giữ đỉnh footprint và đỉnh RSS riêng, và kill cả cây khi footprint >= mem_cap_gb (GB = 1e9 byte). status 'oom' = chạm giới hạn đó, hoặc tiến trình con gặp MemoryError, hoặc bị SIGKILL (OOM killer của kernel). Không dùng RLIMIT_AS. Ghi thêm swap dùng của cả máy (lúc đầu và đỉnh). Lỗi khác (vd. header lệch) là lỗi thật, không ghi là oom.",
+    "host_memory_at_start": {
+      "ram_total_gb": 11.485696,
+      "ram_available_gb": 9.427849216,
+      "swap_total_gb": 4.294967296,
+      "swap_used_gb": 0.0
+    }
+  },
+  "env": {
+    "hostname": "LAPTOP-BOTTB07G",
+    "os": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+    "cpu": "x86_64",
+    "cpu_count": 8,
+    "ram_gb": 10.7,
+    "python": "3.10.12",
+    "packages": {
+      "torch": "2.5.1+cpu",
+      "pyspark": "3.5.3",
+      "pandas": "2.2.3",
+      "numpy": "1.26.4",
+      "pyarrow": "18.1.0"
+    },
+    "gpu": null
+  },
+  "metrics": {
+    "status": "ok",
+    "first_run": {
+      "start_utc": "2026-11-28T12:30:27.437Z",
+      "end_utc": "2026-11-28T12:30:35.080Z",
+      "wall_seconds": 7.642331008999918,
+      "metrics": {
+        "seconds": 6.935086836999972,
+        "peak_rss_gb": 0.388517888,
+        "status": "ok",
+        "n_rows_out": 2756,
+        "checksum": {
+          "n_groups": 2756,
+          "sum_n_valid": 1298733,
+          "sum_mean_temperature": 53291.55594068816
+        },
+        "peak_footprint_gb": 0.388517888,
+        "peak_child_swap_gb": 0.0,
+        "swap_measured": true,
+        "killed_at_cap": false,
+        "returncode": 0,
+        "swap_used_start_gb": 0.0,
+        "peak_swap_used_gb": 0.0
+      }
+    },
+    "runs": [
+      {
+        "start_utc": "2026-11-28T12:30:35.080Z",
+        "end_utc": "2026-11-28T12:30:40.319Z",
+        "wall_seconds": 5.238868198000091,
+        "metrics": {
+          "seconds": 4.739089594000006,
+          "peak_rss_gb": 0.442519552,
+          "status": "ok",
+          "n_rows_out": 2756,
+          "checksum": {
+            "n_groups": 2756,
+            "sum_n_valid": 1298733,
+            "sum_mean_temperature": 53291.55594068816
+          },
+          "peak_footprint_gb": 0.442519552,
+          "peak_child_swap_gb": 0.0,
+          "swap_measured": true,
+          "killed_at_cap": false,
+          "returncode": 0,
+          "swap_used_start_gb": 0.0,
+          "peak_swap_used_gb": 0.0
+        }
+      },
+      {
+        "start_utc": "2026-11-28T12:30:40.319Z",
+        "end_utc": "2026-11-28T12:30:45.354Z",
+        "wall_seconds": 5.03563657299992,
+        "metrics": {
+          "seconds": 4.575196666000011,
+          "peak_rss_gb": 0.393539584,
+          "status": "ok",
+          "n_rows_out": 2756,
+          "checksum": {
+            "n_groups": 2756,
+            "sum_n_valid": 1298733,
+            "sum_mean_temperature": 53291.55594068816
+          },
+          "peak_footprint_gb": 0.393539584,
+          "peak_child_swap_gb": 0.0,
+          "swap_measured": true,
+          "killed_at_cap": false,
+          "returncode": 0,
+          "swap_used_start_gb": 0.0,
+          "peak_swap_used_gb": 0.0
+        }
+      },
+      {
+        "start_utc": "2026-11-28T12:30:45.354Z",
+        "end_utc": "2026-11-28T12:30:50.200Z",
+        "wall_seconds": 4.845220987999937,
+        "metrics": {
+          "seconds": 4.515226409999968,
+          "peak_rss_gb": 0.345235456,
+          "status": "ok",
+          "n_rows_out": 2756,
+          "checksum": {
+            "n_groups": 2756,
+            "sum_n_valid": 1298733,
+            "sum_mean_temperature": 53291.55594068816
+          },
+          "peak_footprint_gb": 0.345235456,
+          "peak_child_swap_gb": 0.0,
+          "swap_measured": true,
+          "killed_at_cap": false,
+          "returncode": 0,
+          "swap_used_start_gb": 0.0,
+          "peak_swap_used_gb": 0.0
+        }
+      }
+    ],
+    "summary": {
+      "seconds": {
+        "first_run": 6.935086836999972,
+        "mean": 4.609837556666662,
+        "std": 0.1158821589688977,
+        "n_measured": 3
+      },
+      "peak_rss_gb": {
+        "first_run": 0.388517888,
+        "mean": 0.393764864,
+        "std": 0.04864243925774183,
+        "n_measured": 3
+      },
+      "n_rows_out": {
+        "first_run": 2756.0,
+        "mean": 2756.0,
+        "std": 0.0,
+        "n_measured": 3
+      },
+      "peak_footprint_gb": {
+        "first_run": 0.388517888,
+        "mean": 0.393764864,
+        "std": 0.04864243925774183,
+        "n_measured": 3
+      },
+      "peak_child_swap_gb": {
+        "first_run": 0.0,
+        "mean": 0.0,
+        "std": 0.0,
+        "n_measured": 3
+      },
+      "returncode": {
+        "first_run": 0.0,
+        "mean": 0.0,
+        "std": 0.0,
+        "n_measured": 3
+      },
+      "swap_used_start_gb": {
+        "first_run": 0.0,
+        "mean": 0.0,
+        "std": 0.0,
+        "n_measured": 3
+      },
+      "peak_swap_used_gb": {
+        "first_run": 0.0,
+        "mean": 0.0,
+        "std": 0.0,
+        "n_measured": 3
+      },
+      "wall_seconds": {
+        "first_run": 7.642331008999918,
+        "mean": 5.039908586333316,
+        "std": 0.1968583730976837,
+        "n_measured": 3
+      }
+    },
+    "checksum": {
+      "n_groups": 2756,
+      "sum_n_valid": 1298733,
+      "sum_mean_temperature": 53291.55594068816
+    },
+    "runs_checksums_agree": true
+  },
+  "run_index": null,
+  "notes": ""
+}

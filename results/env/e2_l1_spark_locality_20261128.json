@@ -1,0 +1,154 @@
+{
+  "source": "Spark history server REST http://localhost:18080/api/v1/applications/<app>/stages?status=complete and .../taskList (node-1), fetched 2026-11-28; stages with inputBytes > 100 MB = the PSV read stage of each run (first + 3 measured)",
+  "results": {
+    "default": "results/E2/20261128T124541Z_1b5a74a.json",
+    "one-file": "results/E2/20261128T124655Z_1b5a74a.json"
+  },
+  "planned_files_per_node": {
+    "node-1 laptop-bottb07g": 83,
+    "node-2 laptop-4s5ik2d8": 110,
+    "node-3 teddy": 57
+  },
+  "note": "NODE_LOCAL for default packing is not meaningful: a packed partition lists every host holding any of its files as preferred",
+  "default": {
+    "app_id": "app-20261128123243-0000",
+    "input_stages": [
+      {
+        "stage": 3,
+        "n_tasks": 16,
+        "input_bytes": 999658290,
+        "locality": {
+          "NODE_LOCAL": 16
+        },
+        "tasks_per_host": {
+          "laptop-4s5ik2d8": 8,
+          "laptop-bottb07g": 6,
+          "teddy": 2
+        },
+        "sum_task_duration_s": 2007.8,
+        "sum_executor_cpu_s": 33.2,
+        "max_task_s": 201.2
+      },
+      {
+        "stage": 12,
+        "n_tasks": 26,
+        "input_bytes": 999658290,
+        "locality": {
+          "NODE_LOCAL": 26
+        },
+        "tasks_per_host": {
+          "teddy": 12,
+          "laptop-4s5ik2d8": 8,
+          "laptop-bottb07g": 6
+        },
+        "sum_task_duration_s": 2913.2,
+        "sum_executor_cpu_s": 23.0,
+        "max_task_s": 167.9
+      },
+      {
+        "stage": 21,
+        "n_tasks": 26,
+        "input_bytes": 999658290,
+        "locality": {
+          "NODE_LOCAL": 26
+        },
+        "tasks_per_host": {
+          "laptop-bottb07g": 6,
+          "teddy": 12,
+          "laptop-4s5ik2d8": 8
+        },
+        "sum_task_duration_s": 2639.3,
+        "sum_executor_cpu_s": 21.4,
+        "max_task_s": 169.0
+      },
+      {
+        "stage": 30,
+        "n_tasks": 26,
+        "input_bytes": 999658290,
+        "locality": {
+          "NODE_LOCAL": 26
+        },
+        "tasks_per_host": {
+          "laptop-4s5ik2d8": 8,
+          "laptop-bottb07g": 6,
+          "teddy": 12
+        },
+        "sum_task_duration_s": 3479.6,
+        "sum_executor_cpu_s": 22.9,
+        "max_task_s": 205.5
+      }
+    ]
+  },
+  "one-file": {
+    "app_id": "app-20261128124546-0001",
+    "input_stages": [
+      {
+        "stage": 3,
+        "n_tasks": 250,
+        "input_bytes": 999658290,
+        "locality": {
+          "NODE_LOCAL": 244,
+          "ANY": 6
+        },
+        "tasks_per_host": {
+          "laptop-bottb07g": 89,
+          "teddy": 57,
+          "laptop-4s5ik2d8": 104
+        },
+        "sum_task_duration_s": 227.2,
+        "sum_executor_cpu_s": 33.0,
+        "max_task_s": 12.6
+      },
+      {
+        "stage": 12,
+        "n_tasks": 250,
+        "input_bytes": 999658290,
+        "locality": {
+          "NODE_LOCAL": 234,
+          "ANY": 16
+        },
+        "tasks_per_host": {
+          "laptop-bottb07g": 89,
+          "teddy": 67,
+          "laptop-4s5ik2d8": 94
+        },
+        "sum_task_duration_s": 96.0,
+        "sum_executor_cpu_s": 17.0,
+        "max_task_s": 2.3
+      },
+      {
+        "stage": 21,
+        "n_tasks": 250,
+        "input_bytes": 999658290,
+        "locality": {
+          "NODE_LOCAL": 244,
+          "ANY": 6
+        },
+        "tasks_per_host": {
+          "laptop-bottb07g": 86,
+          "laptop-4s5ik2d8": 104,
+          "teddy": 60
+        },
+        "sum_task_duration_s": 75.0,
+        "sum_executor_cpu_s": 15.1,
+        "max_task_s": 1.6
+      },
+      {
+        "stage": 30,
+        "n_tasks": 250,
+        "input_bytes": 999658290,
+        "locality": {
+          "NODE_LOCAL": 250
+        },
+        "tasks_per_host": {
+          "laptop-4s5ik2d8": 110,
+          "laptop-bottb07g": 83,
+          "teddy": 57
+        },
+        "sum_task_duration_s": 71.4,
+        "sum_executor_cpu_s": 17.3,
+        "max_task_s": 1.5
+      }
+    ]
+  }
+}
