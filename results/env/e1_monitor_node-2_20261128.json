@@ -1,0 +1,69 @@
+{
+  "source": "logs/monitor/node-2.csv on node-2, cut on node-2 with awk to 2026-11-28T04:29:00..05:16:00Z -> logs/monitor/collected/e1_node-2.csv on node-1",
+  "command": "awk -F, 'NR==1 || ($1>=\"2026-11-28T04:29:00\" && $1<\"2026-11-28T05:16:00\")' logs/monitor/node-2.csv; then summarize_interval(path, start_utc, end_utc) per run of results/E1/20261128T051511Z_0c0ebee.json",
+  "note": "psutil counters cover all host interfaces incl. loopback (network_mode host), so local DataNode->executor traffic may be counted in net_*",
+  "window_samples": 2808,
+  "gaps_over_3s": {
+    "count": 0,
+    "max_s": 0,
+    "total_s": 0
+  },
+  "runs": [
+    {
+      "run": "first",
+      "start_utc": "2026-11-28T04:29:15.435Z",
+      "end_utc": "2026-11-28T04:40:09.987Z",
+      "n_samples": 651,
+      "n_skipped_rows": 0,
+      "cpu_pct_mean": 4.869431643625192,
+      "cpu_pct_max": 84.3,
+      "mem_used_gb_max": 2.597814272,
+      "net_sent_mb": 964.2939220000001,
+      "net_recv_mb": 892.901287,
+      "disk_read_mb": 537.112576,
+      "disk_write_mb": 9.101311999999997
+    },
+    {
+      "run": "measured_1",
+      "start_utc": "2026-11-28T04:40:09.988Z",
+      "end_utc": "2026-11-28T04:51:00.151Z",
+      "n_samples": 647,
+      "n_skipped_rows": 0,
+      "cpu_pct_mean": 2.583771251931994,
+      "cpu_pct_max": 42.9,
+      "mem_used_gb_max": 2.61922816,
+      "net_sent_mb": 963.9710460000001,
+      "net_recv_mb": 862.893264,
+      "disk_read_mb": 3.059712000000218,
+      "disk_write_mb": 7.2990720000000024
+    },
+    {
+      "run": "measured_2",
+      "start_utc": "2026-11-28T04:51:00.152Z",
+      "end_utc": "2026-11-28T05:04:37.381Z",
+      "n_samples": 814,
+      "n_skipped_rows": 0,
+      "cpu_pct_mean": 1.9992628992628994,
+      "cpu_pct_max": 32.8,
+      "mem_used_gb_max": 2.631970816,
+      "net_sent_mb": 965.5092789999999,
+      "net_recv_mb": 914.8708270000002,
+      "disk_read_mb": 0.0,
+      "disk_write_mb": 8.011775999999998
+    },
+    {
+      "run": "measured_3",
+      "start_utc": "2026-11-28T05:04:37.381Z",
+      "end_utc": "2026-11-28T05:15:01.678Z",
+      "n_samples": 622,
+      "n_skipped_rows": 0,
+      "cpu_pct_mean": 2.1181672025723475,
+      "cpu_pct_max": 35.6,
+      "mem_used_gb_max": 2.611621888,
+      "net_sent_mb": 961.1347030000002,
+      "net_recv_mb": 868.18669,
+      "disk_read_mb": 0.0,
+      "disk_write_mb": 6.10304
+    }
+  ]
+}
