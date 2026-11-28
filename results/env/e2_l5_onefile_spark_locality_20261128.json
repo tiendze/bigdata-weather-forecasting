@@ -1,0 +1,84 @@
+{
+  "source": "Spark history server REST (node-1) stages?status=complete + taskList, fetched 2026-11-28; PSV read stage per run",
+  "result": "results/E2/20261128T133911Z_a3ebe39.json",
+  "app_id": "app-20261128133410-0002",
+  "planned_files_per_node": {
+    "node-1": 427,
+    "node-2": 576,
+    "node-3": 272
+  },
+  "input_stages": [
+    {
+      "stage": 3,
+      "n_tasks": 1275,
+      "input_bytes": 4992579131,
+      "locality": {
+        "NODE_LOCAL": 1257,
+        "ANY": 18
+      },
+      "tasks_per_host": {
+        "laptop-4s5ik2d8": 558,
+        "laptop-bottb07g": 433,
+        "teddy": 284
+      },
+      "sum_task_duration_s": 1575.7,
+      "sum_executor_cpu_s": 135.6,
+      "max_task_s": 58.5,
+      "stage_wall_s": null
+    },
+    {
+      "stage": 12,
+      "n_tasks": 1275,
+      "input_bytes": 4992579131,
+      "locality": {
+        "NODE_LOCAL": 1257,
+        "ANY": 18
+      },
+      "tasks_per_host": {
+        "laptop-4s5ik2d8": 558,
+        "laptop-bottb07g": 433,
+        "teddy": 284
+      },
+      "sum_task_duration_s": 1356.7,
+      "sum_executor_cpu_s": 73.7,
+      "max_task_s": 51.3,
+      "stage_wall_s": null
+    },
+    {
+      "stage": 21,
+      "n_tasks": 1275,
+      "input_bytes": 4992579131,
+      "locality": {
+        "NODE_LOCAL": 1257,
+        "ANY": 18
+      },
+      "tasks_per_host": {
+        "teddy": 284,
+        "laptop-4s5ik2d8": 558,
+        "laptop-bottb07g": 433
+      },
+      "sum_task_duration_s": 1501.9,
+      "sum_executor_cpu_s": 74.1,
+      "max_task_s": 61.9,
+      "stage_wall_s": null
+    },
+    {
+      "stage": 30,
+      "n_tasks": 1275,
+      "input_bytes": 4992579131,
+      "locality": {
+        "NODE_LOCAL": 1257,
+        "ANY": 18
+      },
+      "tasks_per_host": {
+        "teddy": 284,
+        "laptop-4s5ik2d8": 558,
+        "laptop-bottb07g": 433
+      },
+      "sum_task_duration_s": 1299.9,
+      "sum_executor_cpu_s": 77.0,
+      "max_task_s": 55.2,
+      "stage_wall_s": null
+    }
+  ]
+}
