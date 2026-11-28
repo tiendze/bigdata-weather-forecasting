@@ -1,0 +1,211 @@
+{
+  "experiment": "E2",
+  "timestamp_utc": "2026-11-28T17:44:50Z",
+  "git_commit": "54dfad69a309db3a01186a4b14b11d02f55b0602",
+  "git_dirty": true,
+  "config": {
+    "engine": "spark",
+    "level": 20,
+    "n_files": 4728,
+    "total_bytes": 19996597792,
+    "manifests": [
+      "results/manifests/ladder_20_node-1.csv",
+      "results/manifests/ladder_20_node-2.csv",
+      "results/manifests/ladder_20_node-3.csv"
+    ],
+    "rules": "config/ghcnh_rules.yaml",
+    "n_measured": 3,
+    "measurement": "seconds = thời gian job đo bên trong: Pandas (trong tiến trình con, sau khi import pandas) gồm kiểm header, read_csv mọi file (usecols 5 cột, dtype=str) + pd.concat thành một DataFrame, lọc QC, to_numeric, groupby và checksum; Spark gồm read_raw (liệt kê file, header) và MỘT action agg(count, sum(n_valid), sum(mean_temperature)) trên bảng đã tổng hợp. wall_seconds = thời gian runner gọi một lần đo (Pandas cộng thêm khởi động tiến trình con). Lần 1 ghi riêng (first_run), mean/std trên 3 lần sau. Spark: peak_rss_gb = null (executor ở máy khác; RAM node xem logs/monitor).",
+    "network": {
+      "laptop-4s5ik2d8.tail61f4d5.ts.net": {
+        "ping_ms": 90.8,
+        "ports_open": {
+          "7077": false,
+          "7078": false,
+          "7079": false,
+          "8020": false,
+          "9864": true,
+          "9866": true,
+          "9867": true,
+          "9870": false,
+          "8080": false,
+          "8081": true,
+          "18080": false
+        },
+        "iperf_mbps": null
+      },
+      "teddy.tail61f4d5.ts.net": {
+        "ping_ms": 76.8,
+        "ports_open": {
+          "7077": false,
+          "7078": false,
+          "7079": false,
+          "8020": false,
+          "9864": true,
+          "9866": true,
+          "9867": true,
+          "9870": false,
+          "8080": false,
+          "8081": true,
+          "18080": false
+        },
+        "iperf_mbps": null
+      }
+    },
+    "spark_packing": "one-file",
+    "cluster": "3-node-tailscale",
+    "data_location": "hdfs",
+    "spark_master": "spark://laptop-bottb07g.tail61f4d5.ts.net:7077",
+    "node_config": {
+      "spark_master": "spark://laptop-bottb07g.tail61f4d5.ts.net:7077",
+      "spark_conf": {
+        "spark.driver.extraJavaOptions": "-Djava.net.preferIPv6Addresses=false -XX:+IgnoreUnrecognizedVMOptions --add-opens=java.base/java.lang=ALL-UNNAMED --add-opens=java.base/java.lang.invoke=ALL-UNNAMED --add-opens=java.base/java.lang.reflect=ALL-UNNAMED --add-opens=java.base/java.io=ALL-UNNAMED --add-opens=java.base/java.net=ALL-UNNAMED --add-opens=java.base/java.nio=ALL-UNNAMED --add-opens=java.base/java.util=ALL-UNNAMED --add-opens=java.base/java.util.concurrent=ALL-UNNAMED --add-opens=java.base/java.util.concurrent.atomic=ALL-UNNAMED --add-opens=java.base/jdk.internal.ref=ALL-UNNAMED --add-opens=java.base/sun.nio.ch=ALL-UNNAMED --add-opens=java.base/sun.nio.cs=ALL-UNNAMED --add-opens=java.base/sun.security.action=ALL-UNNAMED --add-opens=java.base/sun.util.calendar=ALL-UNNAMED --add-opens=java.security.jgss/sun.security.krb5=ALL-UNNAMED -Djdk.reflect.useDirectMethodHandle=false",
+        "spark.executor.id": "driver",
+        "spark.driver.port": "7078",
+        "spark.driver.host": "laptop-bottb07g.tail61f4d5.ts.net",
+        "spark.master": "spark://laptop-bottb07g.tail61f4d5.ts.net:7077",
+        "spark.executor.extraJavaOptions": "-Djava.net.preferIPv6Addresses=false -XX:+IgnoreUnrecognizedVMOptions --add-opens=java.base/java.lang=ALL-UNNAMED --add-opens=java.base/java.lang.invoke=ALL-UNNAMED --add-opens=java.base/java.lang.reflect=ALL-UNNAMED --add-opens=java.base/java.io=ALL-UNNAMED --add-opens=java.base/java.net=ALL-UNNAMED --add-opens=java.base/java.nio=ALL-UNNAMED --add-opens=java.base/java.util=ALL-UNNAMED --add-opens=java.base/java.util.concurrent=ALL-UNNAMED --add-opens=java.base/java.util.concurrent.atomic=ALL-UNNAMED --add-opens=java.base/jdk.internal.ref=ALL-UNNAMED --add-opens=java.base/sun.nio.ch=ALL-UNNAMED --add-opens=java.base/sun.nio.cs=ALL-UNNAMED --add-opens=java.base/sun.security.action=ALL-UNNAMED --add-opens=java.base/sun.util.calendar=ALL-UNNAMED --add-opens=java.security.jgss/sun.security.krb5=ALL-UNNAMED -Djdk.reflect.useDirectMethodHandle=false",
+        "spark.sql.codegen.maxFields": "100",
+        "spark.sql.parquet.enableVectorizedReader": "true",
+        "spark.sql.files.maxPartitionBytes": "134217728b",
+        "spark.sql.files.openCostInBytes": "134217728b"
+      },
+      "default_parallelism": 26,
+      "driver": {
+        "host": "laptop-bottb07g.tail61f4d5.ts.net",
+        "port": 7079
+      },
+      "executors": [
+        {
+          "host": "laptop-bottb07g.tail61f4d5.ts.net",
+          "port": 7080,
+          "total_on_heap_storage_memory": 455501414
+        },
+        {
+          "host": "laptop-4s5ik2d8.tail61f4d5.ts.net",
+          "port": 7079,
+          "total_on_heap_storage_memory": 455501414
+        },
+        {
+          "host": "teddy.tail61f4d5.ts.net",
+          "port": 7079,
+          "total_on_heap_storage_memory": 455501414
+        }
+      ]
+    },
+    "spark_app_id": "app-20261128172635-0004"
+  },
+  "env": {
+    "hostname": "LAPTOP-BOTTB07G",
+    "os": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+    "cpu": "x86_64",
+    "cpu_count": 8,
+    "ram_gb": 10.7,
+    "python": "3.10.12",
+    "packages": {
+      "torch": "2.5.1+cpu",
+      "pyspark": "3.5.3",
+      "pandas": "2.2.3",
+      "numpy": "1.26.4",
+      "pyarrow": "18.1.0"
+    },
+    "gpu": null
+  },
+  "metrics": {
+    "status": "ok",
+    "first_run": {
+      "start_utc": "2026-11-28T17:26:37.192Z",
+      "end_utc": "2026-11-28T17:29:36.921Z",
+      "wall_seconds": 179.72705072900135,
+      "metrics": {
+        "seconds": 179.64976224600105,
+        "peak_rss_gb": null,
+        "status": "ok",
+        "n_rows_out": 44765,
+        "checksum": {
+          "n_groups": 44765,
+          "sum_n_valid": 27319054,
+          "sum_mean_temperature": 596135.7178097095
+        }
+      }
+    },
+    "runs": [
+      {
+        "start_utc": "2026-11-28T17:29:36.922Z",
+        "end_utc": "2026-11-28T17:31:49.846Z",
+        "wall_seconds": 132.92303078499754,
+        "metrics": {
+          "seconds": 132.71495685800255,
+          "peak_rss_gb": null,
+          "status": "ok",
+          "n_rows_out": 44765,
+          "checksum": {
+            "n_groups": 44765,
+            "sum_n_valid": 27319054,
+            "sum_mean_temperature": 596135.7178097088
+          }
+        }
+      },
+      {
+        "start_utc": "2026-11-28T17:31:49.847Z",
+        "end_utc": "2026-11-28T17:37:55.607Z",
+        "wall_seconds": 365.7597229760031,
+        "metrics": {
+          "seconds": 365.640012975,
+          "peak_rss_gb": null,
+          "status": "ok",
+          "n_rows_out": 44765,
+          "checksum": {
+            "n_groups": 44765,
+            "sum_n_valid": 27319054,
+            "sum_mean_temperature": 596135.7178097089
+          }
+        }
+      },
+      {
+        "start_utc": "2026-11-28T17:37:55.607Z",
+        "end_utc": "2026-11-28T17:44:45.042Z",
+        "wall_seconds": 409.43374803500046,
+        "metrics": {
+          "seconds": 409.35670407,
+          "peak_rss_gb": null,
+          "status": "ok",
+          "n_rows_out": 44765,
+          "checksum": {
+            "n_groups": 44765,
+            "sum_n_valid": 27319054,
+            "sum_mean_temperature": 596135.7178097088
+          }
+        }
+      }
+    ],
+    "summary": {
+      "seconds": {
+        "first_run": 179.64976224600105,
+        "mean": 302.5705579676675,
+        "std": 148.71442832260132,
+        "n_measured": 3
+      },
+      "n_rows_out": {
+        "first_run": 44765.0,
+        "mean": 44765.0,
+        "std": 0.0,
+        "n_measured": 3
+      },
+      "wall_seconds": {
+        "first_run": 179.72705072900135,
+        "mean": 302.705500598667,
+        "std": 148.6486475156625,
+        "n_measured": 3
+      }
+    },
+    "checksum": {
+      "n_groups": 44765,
+      "sum_n_valid": 27319054,
+      "sum_mean_temperature": 596135.7178097095
+    },
+    "runs_checksums_agree": true
+  },
+  "run_index": null,
+  "notes": ""
+}

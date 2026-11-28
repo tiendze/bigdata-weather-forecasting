@@ -1,0 +1,59 @@
+{
+  "experiment": "E2_fetch",
+  "timestamp_utc": "2026-11-28T17:17:07Z",
+  "git_commit": "54dfad69a309db3a01186a4b14b11d02f55b0602",
+  "git_dirty": true,
+  "config": {
+    "level": 20,
+    "n_files": 4728,
+    "total_bytes": 19996597792,
+    "manifests": [
+      "results/manifests/ladder_20_node-1.csv",
+      "results/manifests/ladder_20_node-2.csv",
+      "results/manifests/ladder_20_node-3.csv"
+    ],
+    "e2_dir": "/e2",
+    "e2_dir_resolved": "/e2",
+    "reserve_gb": 20.0,
+    "check_dirs": [
+      "/workspace"
+    ],
+    "workers": 4
+  },
+  "env": {
+    "hostname": "LAPTOP-BOTTB07G",
+    "os": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+    "cpu": "x86_64",
+    "cpu_count": 8,
+    "ram_gb": 10.7,
+    "python": "3.10.12",
+    "packages": {
+      "torch": "2.5.1+cpu",
+      "pyspark": "3.5.3",
+      "pandas": "2.2.3",
+      "numpy": "1.26.4",
+      "pyarrow": "18.1.0"
+    },
+    "gpu": null
+  },
+  "metrics": {
+    "decision": "ok",
+    "n_to_fetch": 3453,
+    "to_fetch_bytes": 15004018661,
+    "free_bytes": {
+      "/e2/psv": 982961053696,
+      "/workspace": 56266539008
+    },
+    "min_free_dir": "/workspace",
+    "room_after_bytes": 41262520347,
+    "reserve_gb": 20.0,
+    "n_files": 4728,
+    "n_present": 1275,
+    "n_fetched": 3453,
+    "n_failed": 0,
+    "failed": [],
+    "seconds": 6409.479784964
+  },
+  "run_index": null,
+  "notes": ""
+}

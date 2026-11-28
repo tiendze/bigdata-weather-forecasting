@@ -1,0 +1,71 @@
+{
+  "source": "Spark history server REST (node-1) stages/<id>/0/taskList for app-20261128172635-0004, fetched 2026-11-29; driver log reported 1 'Dropping event from queue eventLog' at 17:32:01Z, so task lists may be incomplete",
+  "result": "results/E2/20261128T174450Z_54dfad6.json",
+  "planned_files_per_node": {
+    "node-1": 1600,
+    "node-2": 2137,
+    "node-3": 991
+  },
+  "input_stages": [
+    {
+      "stage": 3,
+      "n_tasks_listed": 4728,
+      "locality_by_host": {
+        "ANY|laptop-bottb07g": 69,
+        "ANY|teddy": 626,
+        "NODE_LOCAL|laptop-4s5ik2d8": 1442,
+        "NODE_LOCAL|laptop-bottb07g": 1600,
+        "NODE_LOCAL|teddy": 991
+      },
+      "sum_task_s_any": 1825,
+      "sum_task_s_local": 1983,
+      "max_task_s": 48.0,
+      "sum_cpu_s": 375
+    },
+    {
+      "stage": 12,
+      "n_tasks_listed": 4728,
+      "locality_by_host": {
+        "ANY|laptop-bottb07g": 28,
+        "ANY|teddy": 547,
+        "NODE_LOCAL|laptop-4s5ik2d8": 1562,
+        "NODE_LOCAL|laptop-bottb07g": 1600,
+        "NODE_LOCAL|teddy": 991
+      },
+      "sum_task_s_any": 1111,
+      "sum_task_s_local": 1312,
+      "max_task_s": 35.2,
+      "sum_cpu_s": 354
+    },
+    {
+      "stage": 21,
+      "n_tasks_listed": 4728,
+      "locality_by_host": {
+        "ANY|laptop-bottb07g": 127,
+        "ANY|teddy": 593,
+        "NODE_LOCAL|laptop-4s5ik2d8": 1417,
+        "NODE_LOCAL|laptop-bottb07g": 1600,
+        "NODE_LOCAL|teddy": 991
+      },
+      "sum_task_s_any": 4855,
+      "sum_task_s_local": 3738,
+      "max_task_s": 125.3,
+      "sum_cpu_s": 370
+    },
+    {
+      "stage": 30,
+      "n_tasks_listed": 4728,
+      "locality_by_host": {
+        "ANY|laptop-bottb07g": 105,
+        "ANY|teddy": 868,
+        "NODE_LOCAL|laptop-4s5ik2d8": 1164,
+        "NODE_LOCAL|laptop-bottb07g": 1600,
+        "NODE_LOCAL|teddy": 991
+      },
+      "sum_task_s_any": 6447,
+      "sum_task_s_local": 3572,
+      "max_task_s": 137.3,
+      "sum_cpu_s": 352
+    }
+  ]
+}
