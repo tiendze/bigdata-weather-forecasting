@@ -432,3 +432,26 @@ def test_plot_e2_writes_png(tmp_path):
     png = tmp_path / "fig" / "e2.png"
     e2.plot_e2(tmp_path, png)
     assert png.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
+
+
+def test_plot_e2_oom_label_says_ram_cap_reached_using_record_cap(tmp_path, monkeypatch):
+    """Ruling 41: oom = RSS+swap chạm giới hạn; nhãn ghi giới hạn lấy từ bản ghi (mem_cap_gb), không phải "hết RAM"."""
+    pytest.importorskip("matplotlib")
+    from bdwf.experiments import plots
+
+    rec = _rec("pandas", 5, "oom", wall=40.0)
+    rec["config"]["mem_cap_gb"] = 7.0
+    _dump(tmp_path / "E2", "20261128T000004Z_d.json", rec)
+    texts = []
+    real_save = plots._save
+
+    def spy(fig, png):
+        ax = fig.axes[0]
+        texts.extend(t.get_text() for t in ax.texts)
+        texts.extend(t.get_text() for t in ax.get_legend().get_texts())
+        real_save(fig, png)
+
+    monkeypatch.setattr(plots, "_save", spy)
+    e2.plot_e2(tmp_path, tmp_path / "fig" / "e2.png")
+    joined = "\n".join(texts)
+    assert "chạm giới hạn RAM 7 GB (oom)" in joined and "hết RAM" not in joined

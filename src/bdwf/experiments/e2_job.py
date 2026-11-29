@@ -568,10 +568,13 @@ def plot_e2(results_dir: str | Path, png_path: str | Path) -> None:
             x, m = r["config"]["total_bytes"] / 1e9, r["metrics"]
             if m["status"] == "oom":
                 bad = next(run for run in [m["first_run"], *m["runs"]] if run["metrics"]["status"] == "oom")
+                # oom = RSS+swap chạm giới hạn mem_cap_gb của bản ghi (OOM_DEFINITION), không phải "hết RAM" máy
+                cap = r["config"].get("mem_cap_gb")
+                cap_txt = f"chạm giới hạn RAM {cap:g} GB (oom)" if cap is not None else "chạm giới hạn RAM (oom)"
                 ax.scatter([x], [bad["wall_seconds"]], marker="X", s=120, color="red", zorder=5,
-                           label=f"{label}: hết RAM (oom)")
+                           label=f"{label}: {cap_txt}")
                 peak = bad["metrics"].get("peak_footprint_gb", bad["metrics"]["peak_rss_gb"])
-                ax.annotate(f"OOM, RSS+swap đỉnh {peak:.1f} GB", (x, bad["wall_seconds"]),
+                ax.annotate(f"{cap_txt}: RSS+swap đỉnh {peak:.1f} GB", (x, bad["wall_seconds"]),
                             textcoords="offset points", xytext=(6, 6), fontsize=8, color="red")
             elif m["status"] == "skipped_after_oom":
                 ax.axvline(x, color="grey", ls=":", lw=1)

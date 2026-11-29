@@ -1,7 +1,8 @@
 """Test parser fsck và script set-replication (Phase 5 Task 3; G2, FR-INF-3, NFR-4).
 
 Fixture `tests/fixtures/hdfs/fsck_vn3h_r1.txt` là output fsck THẬT (replication 1, 1 DataNode).
-Trường hợp 2 vị trí mỗi block chỉ có bản dựng tay (nêu rõ bên dưới); fixture thật sau `setrep 2` thêm sau.
+Fixture `tests/fixtures/hdfs/fsck_vn3h_r2.txt` cũng là output THẬT (sau `set-replication.sh`, replication 2, 3 DataNode,
+mỗi block 2 vị trí). Các trường hợp còn lại (vd. `test_parse_dựng_tay_...`, block missing) là văn bản dựng tay, nêu rõ ở test tương ứng.
 """
 import json
 import re
@@ -122,6 +123,13 @@ def test_main_ghi_file_kết_quả(tmp_path, capsys):
 def test_set_replication_cú_pháp_bash():
     # Đưa nội dung qua stdin: bash trên Windows có thể là WSL, không thấy đường dẫn Windows.
     subprocess.run(["bash", "-n"], input=SCRIPT.read_bytes(), check=True)
+
+
+def test_set_replication_header_không_có_ví_dụ_nguy_hiểm_cho_raw():
+    """/raw là dữ liệu thô nhân bản 1 (~80 GB): header không được gợi ý REPLICATION=3 ... /raw, và phải cảnh báo."""
+    header = "\n".join(ln for ln in SCRIPT.read_text(encoding="utf-8").splitlines() if ln.startswith("#"))
+    assert "REPLICATION=3" not in header and "set-replication.sh /raw" not in header
+    assert "REPLICATION=2" in header and "/raw" in header and "KHÔNG" in header
 
 
 def test_set_replication_nội_dung():

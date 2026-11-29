@@ -430,6 +430,73 @@ def test_attach_monitor_window_without_samples_recorded_as_error_not_crash(tmp_p
     assert "error" in out["nodes"]["node-3"]["runs"][2] and out["nodes"]["node-3"]["first_run"]["n_samples"] == 10
 
 
+def test_attach_monitor_sources_are_posix_paths(tmp_path):
+    _dump(tmp_path / "res" / "E3", "20261130T000001Z_a.json", _timed_rec())
+    mon = tmp_path / "mon"
+    _mon_csv(mon / "node-3.csv", "node-3", 0, 40, 30.0)
+    out = json.loads(e3.attach_monitor(tmp_path / "res", [mon])[0].read_text(encoding="utf-8"))
+    assert out["sources"]["node-3"] == (mon / "node-3.csv").as_posix() and "\\" not in out["sources"]["node-3"]
+
+
+def test_attach_monitor_skips_existing_json_unless_force(tmp_path):
+    d = tmp_path / "res" / "E3"
+    _dump(d, "20261130T000001Z_a.json", _timed_rec())
+    mon = tmp_path / "mon"
+    _mon_csv(mon / "node-3.csv", "node-3", 0, 40, 30.0)
+    first = e3.attach_monitor(tmp_path / "res", [mon])
+    target = first[0]
+    target.write_text('{"giữ nguyên": true}', encoding="utf-8")
+    assert e3.attach_monitor(tmp_path / "res", [mon]) == []                      # đã có: bỏ qua
+    assert json.loads(target.read_text(encoding="utf-8")) == {"giữ nguyên": True}
+    assert e3.attach_monitor(tmp_path / "res", [mon], force=True) == [target]    # --force: ghi đè
+    assert "nodes" in json.loads(target.read_text(encoding="utf-8"))
+
+
+def _e2_rec(engine):
+    rec = _timed_rec()
+    rec["experiment"] = "E2"
+    rec["config"] = {"engine": engine, "level": 20, "total_bytes": 1}
+    return rec
+
+
+def test_attach_monitor_e2_writes_under_e2_and_pandas_expects_only_node1(tmp_path):
+    d = tmp_path / "res" / "E2"
+    _dump(d, "20261130T000001Z_p.json", _e2_rec("pandas"))
+    _dump(d, "20261130T000002Z_s.json", _e2_rec("spark"))
+    _dump(tmp_path / "res" / "E3", "20261130T000003Z_e3.json", _timed_rec())   # không bị E2 đụng tới
+    mon = tmp_path / "mon"
+    _mon_csv(mon / "node-1.csv", "node-1", 0, 40, 60.0)
+    written = e3.attach_monitor(tmp_path / "res", [mon], experiment="E2")
+    assert [p.parent for p in written] == [d / "monitor"] * 2
+    assert not (tmp_path / "res" / "E3" / "monitor").exists()
+    p = json.loads((d / "monitor" / "20261130T000001Z_p.json").read_text(encoding="utf-8"))
+    assert set(p["nodes"]) == {"node-1"} and p["missing_nodes"] == []
+    assert p["not_applicable_nodes"] == ["node-2", "node-3"]                  # pandas chỉ chạy node-1
+    assert p["experiment"] == "E2" and p["engine"] == "pandas"
+    s = json.loads((d / "monitor" / "20261130T000002Z_s.json").read_text(encoding="utf-8"))
+    assert s["missing_nodes"] == ["node-2", "node-3"] and s["not_applicable_nodes"] == []   # spark: cả 3 node đáng có
+
+
+def test_attach_monitor_pandas_node1_csv_missing_is_missing_not_not_applicable(tmp_path):
+    _dump(tmp_path / "res" / "E2", "20261130T000001Z_p.json", _e2_rec("pandas"))
+    out = json.loads(e3.attach_monitor(tmp_path / "res", [tmp_path / "mon"], experiment="E2")[0]
+                     .read_text(encoding="utf-8"))
+    assert out["missing_nodes"] == ["node-1"] and out["not_applicable_nodes"] == ["node-2", "node-3"]
+
+
+def test_cli_attach_monitor_experiment_and_force_flags(tmp_path):
+    _dump(tmp_path / "res" / "E2", "20261130T000001Z_s.json", _e2_rec("spark"))
+    mon = tmp_path / "mon"
+    _mon_csv(mon / "node-1.csv", "node-1", 0, 40, 60.0)
+    args = ["attach-monitor", "--experiment", "E2", "--monitor-dir", str(mon), "--out-dir", str(tmp_path / "res")]
+    assert e3.main(args) == 0
+    out = tmp_path / "res" / "E2" / "monitor" / "20261130T000001Z_s.json"
+    assert out.exists()
+    out.write_text("{}", encoding="utf-8")
+    assert e3.main(args) == 0 and out.read_text(encoding="utf-8") == "{}"
+    assert e3.main([*args, "--force"]) == 0 and "nodes" in json.loads(out.read_text(encoding="utf-8"))
+
+
 # ---------- hình ----------
 
 def test_plot_speedup_and_cpu_write_png(tmp_path):
@@ -447,6 +514,28 @@ def test_plot_speedup_and_cpu_write_png(tmp_path):
     written = e3.plot_e3(tmp_path / "res", s, c)
     assert s.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n" and c.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
     assert written == [s, c]
+
+
+def test_plot_speedup_has_data_locality_caveat(tmp_path, monkeypatch):
+    """Đường lý tưởng y = x kèm chú thích: r=1, 1-2 node đọc block của node-1 qua Tailscale -> speedup phản ánh vị trí dữ liệu."""
+    pytest.importorskip("matplotlib")
+    from bdwf.experiments import plots
+
+    d = tmp_path / "res" / "E3"
+    _dump(d, "20261130T000010Z_x.json", _rec(1, ["node-3"], 100.0, 12))
+    _dump(d, "20261130T000011Z_x.json", _rec(1, ["node-2", "node-3"], 50.0, 20))
+    seen = []
+    real_save = plots._save
+
+    def spy(fig, png):
+        ax = fig.axes[0]
+        seen.append(" ".join([ax.get_xlabel(), ax.get_title(), *[t.get_text() for t in ax.texts],
+                              *[t.get_text() for t in fig.texts]]).replace("\n", " "))
+        real_save(fig, png)
+
+    monkeypatch.setattr(plots, "_save", spy)
+    e3.plot_e3(tmp_path / "res", tmp_path / "fig" / "s.png", tmp_path / "fig" / "c.png")
+    assert "r=1" in seen[0] and "Tailscale" in seen[0] and "vị trí dữ liệu" in seen[0] and "sức tính" in seen[0]
 
 
 def test_plot_cpu_keeps_cores_per_worker_variants_apart(tmp_path):

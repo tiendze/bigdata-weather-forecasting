@@ -13,6 +13,7 @@ Các bước (trong container bdwf-tools, thư mục /workspace):
     python -m bdwf.experiments.e3_scaling run --level 1 --workers node-2,node-3 --network-label tailscale-internet \\
         --network-json results/E3/network.json
     python -m bdwf.experiments.e3_scaling attach-monitor --monitor-dir logs/monitor/collected   # CPU/RAM/mạng từng node
+    python -m bdwf.experiments.e3_scaling attach-monitor --experiment E2 ...   # như trên cho results/E2 (--force: ghi đè)
     python -m bdwf.experiments.e3_scaling summary              # dựng lại results/E3/summary.csv
     python -m bdwf.experiments.e3_scaling plot                 # results/figures/e3_*.png (cần matplotlib: máy host)
 
@@ -27,6 +28,7 @@ import csv
 import json
 import math
 import sys
+import textwrap
 import time
 from pathlib import Path
 from typing import Callable
@@ -35,6 +37,7 @@ from bdwf.common.monitor import summarize_interval
 from bdwf.common.results import write_result
 from bdwf.experiments.e1_formats import NETWORK_WARNING, cluster_label, spark_node_config
 from bdwf.experiments.e2_job import RULES_PATH, apply_packing, e2_level, level_files, level_manifests, repeat_level
+from bdwf.experiments.e2_job import load_records as e2_load_records
 
 NODE_HOSTS = {"node-1": "laptop-bottb07g", "node-2": "laptop-4s5ik2d8", "node-3": "teddy"}   # nhãn DNS đầu của hostname
 NETWORK_LABELS = ("tailscale-internet", "same-wifi")
@@ -46,6 +49,9 @@ SUMMARY_COLUMNS = ["result_file", "timestamp_utc", "git_commit", "git_dirty", "n
 MONITOR_NOTE = ("Bộ đếm net_*/disk_* là hiệu mẫu cuối - mẫu đầu của khoảng chạy, tính trên MỌI interface của máy "
                 "(gồm loopback và Tailscale), nên net_recv_mb không chỉ là lưu lượng HDFS/shuffle giữa các node. "
                 "n_samples nhỏ thì net/disk kém tin cậy.")
+# chú thích trên hình speedup: đường y = x chỉ là mốc lý tưởng khi dữ liệu không là nút cổ chai
+SPEEDUP_CAVEAT = ("Lưu ý: dữ liệu r=1; khi 1–2 node, executor đọc block của node-1 qua Tailscale, nên speedup "
+                  "phản ánh vị trí dữ liệu, không phải sức tính.")
 MEASUREMENT = (
     "seconds = thời gian job đo bên trong của E2 (read_raw + MỘT action agg trên bảng đã tổng hợp), cùng job "
     "e2_job.spark_job với packing one-file; wall_seconds = thời gian runner. Lần 1 ghi riêng (first_run), mean/std trên "
@@ -301,26 +307,41 @@ def _window(csv_path: Path, run: dict) -> dict:
         return {"error": str(e)}
 
 
-def attach_monitor(results_dir: str | Path, monitor_dirs: list[Path]) -> list[Path]:
-    """Mỗi bản ghi E3: với từng node (node-1/2/3) có CSV trong `monitor_dirs`, tóm tắt CPU/RAM/mạng/đĩa cho từng cửa sổ
-    chạy (lần đầu + các lần đo) bằng `summarize_interval`, ghi `<results_dir>/E3/monitor/<tên file>.json`. Node không
-    có CSV nằm trong `missing_nodes` (không phải lỗi); cửa sổ không có mẫu thì ghi {"error": ...}. Trả các file đã ghi."""
+def attach_monitor(results_dir: str | Path, monitor_dirs: list[Path], *, experiment: str = "E3",
+                   force: bool = False) -> list[Path]:
+    """Mỗi bản ghi của `experiment` (E3 mặc định, hoặc E2): với từng node (node-1/2/3) có CSV trong `monitor_dirs`, tóm
+    tắt CPU/RAM/mạng/đĩa cho từng cửa sổ chạy (lần đầu + các lần đo) bằng `summarize_interval`, ghi
+    `<results_dir>/<experiment>/monitor/<tên file>.json`. File monitor đã có thì bỏ qua trừ khi `force`. Node đáng có
+    mà không có CSV nằm trong `missing_nodes` (không phải lỗi); node không tham gia thì nằm trong `not_applicable_nodes`
+    (E2 Pandas chạy một máy node-1 nên chỉ node-1 được mong đợi). Cửa sổ không có mẫu thì ghi {"error": ...}; `sources`
+    là đường dẫn POSIX. Trả các file đã ghi."""
+    if experiment not in ("E2", "E3"):
+        raise ValueError(f"experiment phải là E2 hoặc E3, nhận {experiment!r}")
+    records = load_records(results_dir) if experiment == "E3" else e2_load_records(results_dir)
     written = []
-    for name, rec in load_records(results_dir):
+    for name, rec in records:
+        path = Path(results_dir) / experiment / "monitor" / name
+        if path.exists() and not force:
+            continue
         m, c = rec["metrics"], rec["config"]
         first, runs = m.get("first_run"), m.get("runs", [])
-        nodes, sources, missing = {}, {}, []
+        pandas_one_host = experiment == "E2" and c.get("engine") == "pandas"
+        nodes, sources, missing, not_applicable = {}, {}, [], []
         for node in NODE_HOSTS:
+            if pandas_one_host and node != "node-1":
+                not_applicable.append(node)
+                continue
             src = _node_csv(node, list(monitor_dirs))
             if src is None:
                 missing.append(node)
                 continue
-            sources[node] = str(src)
+            sources[node] = src.as_posix()
             nodes[node] = {"first_run": _window(src, first) if first else None, "runs": [_window(src, r) for r in runs]}
-        out = {"result_file": name, "level": c["level"], "n_nodes": c["n_nodes"], "workers": c["workers"],
+        out = {"result_file": name, "experiment": experiment, "engine": c.get("engine"), "level": c["level"],
+               "n_nodes": c.get("n_nodes"), "workers": c.get("workers"),
                "network_label": c.get("network_label"), "cores_per_worker": c.get("cores_per_worker"),
-               "sources": sources, "missing_nodes": missing, "nodes": _nan_to_none(nodes), "note": MONITOR_NOTE}
-        path = Path(results_dir) / "E3" / "monitor" / name
+               "sources": sources, "missing_nodes": missing, "not_applicable_nodes": not_applicable,
+               "nodes": _nan_to_none(nodes), "note": MONITOR_NOTE}
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
         written.append(path)
@@ -372,7 +393,7 @@ def plot_e3(results_dir: str | Path, speedup_png: str | Path, cpu_png: str | Pat
         ax.plot([x for x, _ in pts], [y for _, y in pts], marker=markers.get(series[0] or "", "o"), label=name)
     ax.plot([1, max_n], [1, max_n], "k--", lw=1, label="lý tưởng (y = x)")
     ax.set_xticks(range(1, max_n + 1))
-    ax.set_xlabel("Số node (worker Spark)")
+    ax.set_xlabel("Số node (worker Spark)\n" + "\n".join(textwrap.wrap(SPEEDUP_CAVEAT, 75)), fontsize=8)
     ax.set_ylabel("Speedup so với 1 node")
     ax.set_title("E3: Spark 1 / 2 / 3 node (cùng dữ liệu, packing one-file)")
     ax.legend(fontsize=8)
@@ -464,7 +485,10 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("summary", help="dựng lại results/E3/summary.csv")
     s.add_argument("--out-dir", type=Path, default=Path("results"))
 
-    m = sub.add_parser("attach-monitor", help="gắn CPU/RAM/mạng từng node vào từng kết quả E3 (results/E3/monitor/)")
+    m = sub.add_parser("attach-monitor", help="gắn CPU/RAM/mạng từng node vào từng kết quả E3 hoặc E2 "
+                                              "(results/<E3|E2>/monitor/; file đã có thì bỏ qua trừ khi --force)")
+    m.add_argument("--experiment", choices=("E3", "E2"), default="E3", help="kết quả cần gắn monitor (mặc định E3)")
+    m.add_argument("--force", action="store_true", help="ghi đè file monitor đã có")
     m.add_argument("--monitor-dir", type=Path, action="append", default=None,
                    help=f"thư mục chứa <node>.csv hoặc e3_<node>.csv (lặp được; mặc định {[str(d) for d in DEFAULT_MONITOR_DIRS]})")
     m.add_argument("--out-dir", type=Path, default=Path("results"))
@@ -480,10 +504,11 @@ def main(argv: list[str] | None = None) -> int:
         print(f"đã dựng {write_summary_csv(a.out_dir)}")
         return 0
     if a.cmd == "attach-monitor":
-        written = attach_monitor(a.out_dir, a.monitor_dir or list(DEFAULT_MONITOR_DIRS))
+        written = attach_monitor(a.out_dir, a.monitor_dir or list(DEFAULT_MONITOR_DIRS), experiment=a.experiment,
+                                 force=a.force)
         for path in written:
             print(f"đã ghi {path}")
-        print(f"{len(written)} kết quả đã gắn monitor")
+        print(f"{len(written)} kết quả {a.experiment} đã gắn monitor (file đã có bị bỏ qua, dùng --force để ghi đè)")
         return 0
     for path in plot_e3(a.out_dir, a.fig_dir / "e3_speedup.png", a.fig_dir / "e3_cpu.png"):
         print(path)

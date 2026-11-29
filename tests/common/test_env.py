@@ -60,6 +60,37 @@ def test_malformed_git_commit_file_is_rejected(no_git, tmp_path):
         env.git_commit(tmp_path)
 
 
+def test_dirty_ignores_untracked_files(monkeypatch):
+    """git_dirty chỉ tính thay đổi của file đã theo dõi (`--untracked-files=no`); file untracked (vd. 1.png) không làm dirty."""
+    calls = []
+
+    def fake(repo, *a):
+        calls.append(a)
+        if a[0] == "rev-parse":
+            return H + "\n"
+        return "" if "--untracked-files=no" in a else "?? 1.png\n"
+
+    monkeypatch.setattr(env, "_git", fake)
+    assert env.git_commit(".") == (H, False)
+    assert ("status", "--porcelain", "--untracked-files=no") in calls
+
+
+def test_git_status_porcelain_includes_untracked_and_caps_lines(monkeypatch):
+    out = "".join(f"?? f{i}.png\n" for i in range(80))
+    monkeypatch.setattr(env, "_git", lambda repo, *a: out)
+    lines = env.git_status_porcelain(".")
+    assert len(lines) == 50 and lines[0] == "?? f0.png"
+
+
+def test_git_status_porcelain_clean_is_empty_list(monkeypatch):
+    monkeypatch.setattr(env, "_git", lambda repo, *a: "")
+    assert env.git_status_porcelain(".") == []
+
+
+def test_git_status_porcelain_without_git_is_none(no_git):
+    assert env.git_status_porcelain(".") is None
+
+
 def test_real_repo_unchanged():
     h, dirty = env.git_commit()
     assert len(h) == 40 and isinstance(dirty, bool)

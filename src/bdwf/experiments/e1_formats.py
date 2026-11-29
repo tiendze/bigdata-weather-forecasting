@@ -45,6 +45,12 @@ _SQL_CONFS = ("spark.sql.codegen.maxFields", "spark.sql.parquet.enableVectorized
               "spark.sql.files.maxPartitionBytes", "spark.sql.files.openCostInBytes")
 
 
+# giá trị hiệu lực khi KHÔNG đặt (mặc định của Spark); None = không giới hạn (standalone: executor lấy mọi core của
+# worker, cores.max = mọi core của cụm). Chỉ để ghi lại, không đổi cấu hình chạy.
+_EFFECTIVE_CONFS = {"spark.executor.memory": "1g", "spark.executor.cores": None, "spark.driver.memory": "1g",
+                    "spark.cores.max": None, "spark.locality.wait": "3s"}
+
+
 def hadoop_bytes(spark, paths: str | list[str]) -> int:
     """Tổng dung lượng (byte) các đường dẫn bằng `getContentSummary` của Hadoop: chạy được trên file:// (test)
     và hdfs:// (cụm). Đường dẫn không scheme dùng fs.defaultFS của phiên Spark."""
@@ -113,7 +119,9 @@ def formats_disagreements(m: dict) -> list[str]:
 
 
 def spark_node_config(spark) -> dict:
-    """Cấu hình để ghi kèm kết quả: master, các conf Spark liên quan, defaultParallelism, driver và danh sách executor
+    """Cấu hình để ghi kèm kết quả: master, các conf Spark liên quan (`spark_conf`: chỉ cái đặt tường minh),
+    `spark_effective_conf` (giá trị hiệu lực của memory/cores/locality.wait, ghi rõ `source` = set/default),
+    defaultParallelism, driver và danh sách executor
     (host, port, bộ nhớ lưu trữ on-heap). Executor lấy từ statusTracker nên chỉ gồm executor ĐÃ đăng ký lúc gọi
     (gọi sau khi chạy job); mục của driver (khớp BlockManagerId của driver) bị loại khỏi `executors`."""
     sc = spark.sparkContext
@@ -130,8 +138,13 @@ def spark_node_config(spark) -> dict:
         if (e.host(), int(e.port())) != (driver["host"], driver["port"]):
             executors.append({"host": e.host(), "port": int(e.port()),
                               "total_on_heap_storage_memory": int(e.totalOnHeapStorageMemory())})
-    return {"spark_master": sc.master, "spark_conf": conf, "default_parallelism": sc.defaultParallelism,
-            "driver": driver, "executors": executors}
+    sc_conf = sc.getConf()
+    effective = {}
+    for k, default in _EFFECTIVE_CONFS.items():
+        v = sc_conf.get(k)
+        effective[k] = {"value": default, "source": "default"} if v is None else {"value": v, "source": "set"}
+    return {"spark_master": sc.master, "spark_conf": conf, "spark_effective_conf": effective,
+            "default_parallelism": sc.defaultParallelism, "driver": driver, "executors": executors}
 
 
 def cluster_label(master: str, executors: list[dict]) -> str:

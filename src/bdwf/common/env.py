@@ -59,13 +59,24 @@ def git_commit(repo: str | Path = ".") -> tuple[str, bool]:
     sẵn (`_packed_commit`); không có thì ném lại đúng lỗi của git."""
     try:
         h = _git(repo, "rev-parse", "HEAD").strip()
-        dirty = bool(_git(repo, "status", "--porcelain").strip())
+        # Chỉ tính file đã theo dõi: file untracked (vd. ảnh chụp màn hình ở gốc repo) không làm dirty.
+        dirty = bool(_git(repo, "status", "--porcelain", "--untracked-files=no").strip())
     except (subprocess.CalledProcessError, FileNotFoundError):
         packed = _packed_commit(repo)
         if packed is None:
             raise
         return packed
     return h, dirty
+
+
+def git_status_porcelain(repo: str | Path = ".", limit: int = 50) -> list[str] | None:
+    """`git status --porcelain` đầy đủ (kể cả untracked), tối đa `limit` dòng đầu, để chẩn đoán vì sao
+    `git_dirty` = true. Không có git / không có .git -> None."""
+    try:
+        out = _git(repo, "status", "--porcelain")
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        return None
+    return out.splitlines()[:limit]
 
 
 def _gpu_name() -> str | None:

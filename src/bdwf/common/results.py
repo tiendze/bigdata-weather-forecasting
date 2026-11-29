@@ -9,7 +9,7 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 
-from bdwf.common.env import collect_env, git_commit
+from bdwf.common.env import collect_env, git_commit, git_status_porcelain
 
 
 def write_result(experiment: str, config: dict, metrics: dict, *, out_dir: str | Path = "results",
@@ -21,6 +21,7 @@ def write_result(experiment: str, config: dict, metrics: dict, *, out_dir: str |
         "timestamp_utc": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
         "git_commit": commit,
         "git_dirty": dirty,
+        "git_status_porcelain": git_status_porcelain(),
         "config": config,
         "env": collect_env() if env is None else env,
         "metrics": metrics,

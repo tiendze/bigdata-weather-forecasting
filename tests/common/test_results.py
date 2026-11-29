@@ -16,6 +16,15 @@ def test_write_result_has_required_keys(tmp_path):
     assert p.parent == tmp_path / "demo"
 
 
+def test_write_result_records_git_status_porcelain(tmp_path, monkeypatch):
+    """Kèm `git_status_porcelain` (cả file untracked) để lần sau chẩn đoán được vì sao git_dirty = true."""
+    monkeypatch.setattr(results, "git_commit", lambda: ("a" * 40, False))
+    monkeypatch.setattr(results, "git_status_porcelain", lambda: ["?? 1.png"])
+    p = write_result("demo", {}, {}, out_dir=tmp_path, env={})
+    d = json.loads(p.read_text(encoding="utf-8"))
+    assert d["git_dirty"] is False and d["git_status_porcelain"] == ["?? 1.png"]
+
+
 def test_write_result_run_index_in_name(tmp_path):
     p = write_result("demo", {}, {}, out_dir=tmp_path, env={}, run_index=2)
     assert p.name.endswith("_r2.json")

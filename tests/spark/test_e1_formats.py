@@ -104,3 +104,32 @@ def test_spark_node_config_on_local_session(spark):
     assert "spark.sql.parquet.enableVectorizedReader" in c["spark_conf"]
     assert "spark.sql.files.maxPartitionBytes" in c["spark_conf"]
     assert c["driver"]["host"]
+
+
+def test_spark_node_config_records_effective_executor_conf_with_defaults(spark):
+    """Giá trị hiệu lực (kể cả mặc định) của bộ nhớ/core executor, driver, cores.max, locality.wait; ghi rõ cái nào là mặc định."""
+    c = spark_node_config(spark)["spark_effective_conf"]
+    assert set(c) == {"spark.executor.memory", "spark.executor.cores", "spark.driver.memory",
+                      "spark.cores.max", "spark.locality.wait"}
+    assert c["spark.executor.memory"] == {"value": "1g", "source": "default"}
+    assert c["spark.driver.memory"] == {"value": "1g", "source": "default"}
+    assert c["spark.locality.wait"] == {"value": "3s", "source": "default"}
+    assert c["spark.executor.cores"] == {"value": None, "source": "default"}   # standalone: mọi core của worker
+    assert c["spark.cores.max"] == {"value": None, "source": "default"}
+
+
+def test_spark_node_config_effective_conf_marks_explicit_values(spark, monkeypatch):
+    from bdwf.experiments import e1_formats
+
+    class FakeConf:
+        def getAll(self):
+            return [("spark.executor.memory", "6g"), ("spark.cores.max", "6")]
+
+        def get(self, k, default=None):
+            return dict(self.getAll()).get(k, default)
+
+    monkeypatch.setattr(spark.sparkContext, "getConf", lambda: FakeConf())
+    c = e1_formats.spark_node_config(spark)["spark_effective_conf"]
+    assert c["spark.executor.memory"] == {"value": "6g", "source": "set"}
+    assert c["spark.cores.max"] == {"value": "6", "source": "set"}
+    assert c["spark.driver.memory"]["source"] == "default"
