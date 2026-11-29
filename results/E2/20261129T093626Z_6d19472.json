@@ -1,0 +1,59 @@
+{
+  "experiment": "E2",
+  "timestamp_utc": "2026-11-29T09:36:26Z",
+  "git_commit": "6d19472e13c813069fcf79d7e125a6ddb2d1ef5c",
+  "git_dirty": true,
+  "config": {
+    "engine": "pandas",
+    "level": 80,
+    "n_files": 14771,
+    "total_bytes": 79983203795,
+    "manifests": [
+      "results/manifests/ladder_80_node-1.csv",
+      "results/manifests/ladder_80_node-2.csv",
+      "results/manifests/ladder_80_node-3.csv"
+    ],
+    "rules": "config/ghcnh_rules.yaml",
+    "n_measured": 3,
+    "measurement": "seconds = thời gian job đo bên trong: Pandas (trong tiến trình con, sau khi import pandas) gồm kiểm header, read_csv mọi file (usecols 5 cột, dtype=str) + pd.concat thành một DataFrame, lọc QC, to_numeric, groupby và checksum; Spark gồm read_raw (liệt kê file, header) và MỘT action agg(count, sum(n_valid), sum(mean_temperature)) trên bảng đã tổng hợp. wall_seconds = thời gian runner gọi một lần đo (Pandas cộng thêm khởi động tiến trình con). Lần 1 ghi riêng (first_run), mean/std trên 3 lần sau. Spark: peak_rss_gb = null (executor ở máy khác; RAM node xem logs/monitor).",
+    "network": null,
+    "spark_packing": null,
+    "cluster": "single-host node-1 pandas",
+    "data_location": "/e2/psv",
+    "mem_cap_gb": 7.0,
+    "poll_s": 0.2,
+    "oom_definition": "Pandas chạy trong tiến trình con; mỗi poll_s giây tiến trình cha đọc footprint = RSS (psutil) + swap riêng của tiến trình (VmSwap trong /proc/<pid>/status, Linux; nơi không đọc được thì coi swap = 0, swap_measured=false), cộng trên cả cây tiến trình con, giữ đỉnh footprint và đỉnh RSS riêng, và kill cả cây khi footprint >= mem_cap_gb (GB = 1e9 byte). status 'oom' = chạm giới hạn đó, hoặc tiến trình con gặp MemoryError, hoặc bị SIGKILL (OOM killer của kernel). Không dùng RLIMIT_AS. Ghi thêm swap dùng của cả máy (lúc đầu và đỉnh). Lỗi khác (vd. header lệch) là lỗi thật, không ghi là oom.",
+    "host_memory_at_start": {
+      "ram_total_gb": 11.485700096,
+      "ram_available_gb": 9.0985472,
+      "swap_total_gb": 4.294967296,
+      "swap_used_gb": 0.0
+    }
+  },
+  "env": {
+    "hostname": "LAPTOP-BOTTB07G",
+    "os": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+    "cpu": "x86_64",
+    "cpu_count": 8,
+    "ram_gb": 10.7,
+    "python": "3.10.12",
+    "packages": {
+      "torch": "2.5.1+cpu",
+      "pyspark": "3.5.3",
+      "pandas": "2.2.3",
+      "numpy": "1.26.4",
+      "pyarrow": "18.1.0"
+    },
+    "gpu": null
+  },
+  "metrics": {
+    "status": "skipped_after_oom",
+    "after_oom_result": "20261128T172612Z_54dfad6.json",
+    "first_run": null,
+    "runs": [],
+    "summary": {},
+    "checksum": null
+  },
+  "run_index": null,
+  "notes": ""
+}

@@ -147,11 +147,11 @@ def e2_level(level: str, engine: str) -> dict
 ```
 
 **Tiêu chí kiểm tra:**
-- [ ] Test: trên fixture, `pandas_job` và `spark_job` cho kết quả bằng nhau (sắp xếp rồi so, sai số float 1e-9). **[Claude chạy nếu được phép]**
-- [ ] Pandas chạy trên node-1 với dữ liệu thang copy về đĩa cục bộ **ngoài repo** (ví dụ `D:/bdwf-data/e2/<level>/` hoặc trong WSL, đường dẫn qua biến `BDWF_E2_DIR`), vì repo nằm trong OneDrive sẽ đồng bộ hàng chục GB. Lần chạy hết RAM (MemoryError hoặc bị kill) ghi `status: "oom"` kèm RAM đỉnh, không bỏ đi. Các mức lớn hơn mức đã OOM ghi `status: "skipped_after_oom"`, **không** ghi là đã đo. **[Người dùng chạy]**
-- [ ] Kiểm tra trước ổ trống của node-1 (~120 GB, phải chia cho phần HDFS của node-1 và image Docker); nếu không đủ chỗ cho mức 80 GB cục bộ thì dừng ở mức lớn nhất vừa ổ và ghi lý do.
-- [ ] Spark chạy trên cụm 3 node ở cùng các mức; `run_repeated` 1 + 3 lần mỗi (mức, engine) còn chạy được.
-- [ ] Biểu đồ thời gian theo dung lượng, đánh dấu điểm Pandas hết RAM.
+- [x] Test: trên fixture, `pandas_job` và `spark_job` cho kết quả bằng nhau (sắp xếp rồi so, sai số float 1e-9). **[Claude chạy nếu được phép]** *(`tests/spark/test_e2_job.py`: fixture tổng hợp có mã QC 1/4/2/3/rỗng/chữ, nhiệt độ rỗng/không phải số, 2 trạm, 3 tháng; thêm mẫu NOAA thật với rules thật. Trên dữ liệu thật hai engine cho cùng checksum ở mức 1 và 5 GB, `engines_agree=True`.)*
+- [x] Pandas chạy trên node-1 với dữ liệu thang copy về đĩa cục bộ **ngoài repo** (ví dụ `D:/bdwf-data/e2/<level>/` hoặc trong WSL, đường dẫn qua biến `BDWF_E2_DIR`), vì repo nằm trong OneDrive sẽ đồng bộ hàng chục GB. Lần chạy hết RAM (MemoryError hoặc bị kill) ghi `status: "oom"` kèm RAM đỉnh, không bỏ đi. Các mức lớn hơn mức đã OOM ghi `status: "skipped_after_oom"`, **không** ghi là đã đo. **[Người dùng chạy]** *(2026-11-28: `BDWF_E2_DIR=/home/tiendze/bdwf-e2` trên ext4 của WSL, mount vào `/e2`. Pandas chỉ đọc 5 cột cần dùng (usecols, dtype=str), chạy trong tiến trình con; "oom" = RSS+swap chạm 7 GB (NameNode/DataNode chung VM 10 GB). Mức 1: 4,6 ± 0,1 s; mức 5: 22,5 ± 1,3 s; mức 20: `oom` ở lần đầu (đỉnh 7,03 GB, sau khoảng 512 s); mức 80: `skipped_after_oom`.)*
+- [x] Kiểm tra trước ổ trống của node-1 (~120 GB, phải chia cho phần HDFS của node-1 và image Docker); nếu không đủ chỗ cho mức 80 GB cục bộ thì dừng ở mức lớn nhất vừa ổ và ghi lý do. *(Số ổ trống trong `results/E2_fetch/*.json`: C: còn 61,3 GB trước mức 5, 56,3 GB trước mức 20; sau mức 20 còn khoảng 41 GB, không đủ cho thêm 60 GB của mức 80. Mức 80 không cần chép vì Pandas đã `oom` ở 20.)*
+- [x] Spark chạy trên cụm 3 node ở cùng các mức; `run_repeated` 1 + 3 lần mỗi (mức, engine) còn chạy được. *(Mức 1/5/20/80, packing `one-file`: 10,4 ± 2,2 / 70,6 ± 4,0 / 302,6 ± 148,7 / 539,8 ± 20,0 s. Packing mặc định ở mức 1 và 5 để so sánh: 185,2 ± 21,2 / 818,5 ± 45,0 s. Người dùng chọn phương án C. Locality từ history server: `results/env/e2_l*_spark_locality_*.json`.)*
+- [x] Biểu đồ thời gian theo dung lượng, đánh dấu điểm Pandas hết RAM. *(`results/figures/e2.png`, log-log, dấu X đỏ tại điểm Pandas `oom` ở 20 GB, vạch mức 80 bỏ qua sau OOM.)*
 
 ### Task 8: E3 — Spark 1 / 2 / 3 node
 
