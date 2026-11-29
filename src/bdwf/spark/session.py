@@ -9,8 +9,11 @@ import os
 from pyspark.sql import SparkSession
 
 
-def get_spark(app_name: str) -> SparkSession:
-    """Chỉ gọi `.master()` khi biến môi trường SPARK_MASTER_URL được đặt.
+def get_spark(app_name: str, conf: dict[str, str] | None = None) -> SparkSession:
+    """`conf` (tùy chọn): các conf khởi động như spark.executor.cores, spark.cores.max; chỉ có hiệu lực khi phiên được
+    tạo mới (phiên đang chạy không đổi được, phải dừng rồi tạo lại).
+
+    Chỉ gọi `.master()` khi biến môi trường SPARK_MASTER_URL được đặt.
 
     Không đặt thì để Spark tự quyết: `spark-submit --master spark://...` có hiệu lực; còn chạy
     `python` trần thì Spark dùng những gì spark-defaults.conf cung cấp (trong `bdwf-tools`, file
@@ -22,4 +25,6 @@ def get_spark(app_name: str) -> SparkSession:
     master = os.environ.get("SPARK_MASTER_URL")
     if master:
         builder = builder.master(master)
+    for key, value in (conf or {}).items():
+        builder = builder.config(key, value)
     return builder.getOrCreate()
