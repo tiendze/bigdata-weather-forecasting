@@ -1,0 +1,25 @@
+{
+  "result_file": "20261129T093626Z_6d19472.json",
+  "experiment": "E2",
+  "engine": "pandas",
+  "level": 80,
+  "n_nodes": null,
+  "workers": null,
+  "network_label": null,
+  "cores_per_worker": null,
+  "sources": {
+    "node-1": "logs/monitor/node-1.csv"
+  },
+  "missing_nodes": [],
+  "not_applicable_nodes": [
+    "node-2",
+    "node-3"
+  ],
+  "nodes": {
+    "node-1": {
+      "first_run": null,
+      "runs": []
+    }
+  },
+  "note": "Bộ đếm net_*/disk_* là hiệu mẫu cuối - mẫu đầu của khoảng chạy, tính trên MỌI interface của máy (gồm loopback và Tailscale), nên net_recv_mb không chỉ là lưu lượng HDFS/shuffle giữa các node. n_samples nhỏ thì net/disk kém tin cậy."
+}

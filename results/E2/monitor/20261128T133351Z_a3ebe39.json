@@ -1,0 +1,69 @@
+{
+  "result_file": "20261128T133351Z_a3ebe39.json",
+  "experiment": "E2",
+  "engine": "pandas",
+  "level": 5,
+  "n_nodes": null,
+  "workers": null,
+  "network_label": null,
+  "cores_per_worker": null,
+  "sources": {
+    "node-1": "logs/monitor/node-1.csv"
+  },
+  "missing_nodes": [],
+  "not_applicable_nodes": [
+    "node-2",
+    "node-3"
+  ],
+  "nodes": {
+    "node-1": {
+      "first_run": {
+        "n_samples": 28,
+        "n_skipped_rows": 0,
+        "cpu_pct_mean": 13.453571428571427,
+        "cpu_pct_max": 20.0,
+        "mem_used_gb_max": 3.616047104,
+        "net_sent_mb": 0.015618999999787775,
+        "net_recv_mb": 0.033944000000701635,
+        "disk_read_mb": 1117.6919040000002,
+        "disk_write_mb": 0.8314879999998084
+      },
+      "runs": [
+        {
+          "n_samples": 24,
+          "n_skipped_rows": 0,
+          "cpu_pct_mean": 13.85,
+          "cpu_pct_max": 19.3,
+          "mem_used_gb_max": 3.491782656,
+          "net_sent_mb": 0.014773999999306398,
+          "net_recv_mb": 0.0316129999991972,
+          "disk_read_mb": 0.0,
+          "disk_write_mb": 0.17203200000039942
+        },
+        {
+          "n_samples": 22,
+          "n_skipped_rows": 0,
+          "cpu_pct_mean": 14.854545454545455,
+          "cpu_pct_max": 20.0,
+          "mem_used_gb_max": 3.717148672,
+          "net_sent_mb": 0.013907999999901222,
+          "net_recv_mb": 0.030310000000099535,
+          "disk_read_mb": 0.0,
+          "disk_write_mb": 0.22527999999965687
+        },
+        {
+          "n_samples": 22,
+          "n_skipped_rows": 0,
+          "cpu_pct_mean": 14.70909090909091,
+          "cpu_pct_max": 20.0,
+          "mem_used_gb_max": 3.72283392,
+          "net_sent_mb": 0.013856999999916297,
+          "net_recv_mb": 0.0290339999992284,
+          "disk_read_mb": 0.0,
+          "disk_write_mb": 0.13107200000013108
+        }
+      ]
+    }
+  },
+  "note": "Bộ đếm net_*/disk_* là hiệu mẫu cuối - mẫu đầu của khoảng chạy, tính trên MỌI interface của máy (gồm loopback và Tailscale), nên net_recv_mb không chỉ là lưu lượng HDFS/shuffle giữa các node. n_samples nhỏ thì net/disk kém tin cậy."
+}
