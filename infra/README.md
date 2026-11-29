@@ -99,23 +99,24 @@ Cụm thật dùng cùng image và template, chỉ khác file compose và `.env`
 
 Mỗi máy sao chép `.env.nodeN.example` thành `infra/compose/.env`. Hướng dẫn cho teammate nằm ở [`README-teammate.md`](README-teammate.md).
 
-**Docker Engine chạy trong WSL Ubuntu, không dùng Docker Desktop.** Đo trên node-1 ngày 2026-11-16: với Docker Desktop, `network_mode: host` là mạng của VM Docker Desktop (có `192.168.65.x`, `172.17.0.1`, không có `100.x`), nên NameNode/Spark master báo `BindException: Cannot assign requested address` khi bind vào hostname Tailscale. Trong distro Ubuntu có mirrored networking, `ip -4 addr` thấy `inet 100.71.179.51/32` (interface `eth2`). Vì vậy cả 3 máy chạy Docker Engine trong Ubuntu; Docker Desktop **không được chạy** cùng lúc (tranh cổng). Mọi lệnh `docker`/`docker compose` bên dưới chạy **trong Ubuntu**, từ repo ở `/mnt/c/...`. Ba script PowerShell (`setup-node.ps1`, `collect-monitor.ps1`, `save-image.ps1`) có tham số `-Distro` (mặc định `Ubuntu`) và gọi docker qua `wsl.exe -d <distro> --exec`.
+**Docker Engine chạy trong WSL Ubuntu, không dùng Docker Desktop.** Đo trên node-1 ngày 2026-11-16: với Docker Desktop, `network_mode: host` là mạng của VM Docker Desktop (có `192.168.65.x`, `172.17.0.1`, không có `100.x`), nên NameNode/Spark master báo `BindException: Cannot assign requested address` khi bind vào hostname Tailscale. Trong distro Ubuntu có mirrored networking, `ip -4 addr` thấy `inet 100.71.179.51/32` (interface `eth2`). Vì vậy cả 3 máy chạy Docker Engine trong Ubuntu; Docker Desktop **không được chạy** cùng lúc (tranh cổng). Mọi lệnh `docker`/`docker compose` bên dưới chạy **trong Ubuntu**, từ repo ở `/mnt/c/...`. Ba script PowerShell (`setup-node.ps1`, `collect-monitor.ps1`, `save-image.ps1`) có tham số `-Distro` (mặc định `Ubuntu`) và gọi docker qua `wsl.exe -d <distro> --exec`. **node-3 có cả `Ubuntu` và `Ubuntu-22.04`, Docker nằm ở `Ubuntu-22.04`: trên node-3 luôn thêm `-Distro Ubuntu-22.04`** (vd. `powershell -File infra/scripts/setup-node.ps1 -Distro Ubuntu-22.04`). Chạy nhầm distro thì script báo "không thấy lệnh docker trong distro ..." kèm gợi ý `wsl -l -v`.
+
+**Lưu ý khi chạy lệnh từ Windows** (cả hai gặp thật trong Phase 5):
+
+- Từ **Git Bash**, đường dẫn bắt đầu bằng `/` bị đổi thành đường dẫn Windows: `fsck_report --path /raw/...` (và mọi lệnh `docker exec ... /raw/...`) phải đặt `MSYS_NO_PATHCONV=1` trước lệnh, vd. `MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -- docker exec ...`.
+- Từ **pwsh 7**, `powershell -File ... | Tee-Object logs/x.log` làm tiếng Việt bị vỡ chữ. Chạy `[Console]::OutputEncoding = [Text.Encoding]::UTF8` trước lệnh đó.
 
 ### Chuẩn bị mỗi máy (một lần)
 
-1. **Cài Docker Engine + compose plugin trong Ubuntu** (kho apt chính thức của Docker; cách nhanh hơn là `curl -fsSL https://get.docker.com | sh`, script tiện lợi, đủ cho môi trường học tập):
+1. **Cài Docker Engine + compose trong Ubuntu bằng gói của chính Ubuntu** (`docker.io` + `docker-compose-v2`). Đây là cách đã dùng cho cụm: `download.docker.com` (kho apt và `get.docker.com` của Docker) không truy cập được từ mạng của nhóm (`curl https://download.docker.com/linux/ubuntu/gpg` báo `(7) could not connect`, node-1, 2026-11-17), còn `archive.ubuntu.com` thì vào được. Đổi lại phiên bản Docker có thể cũ hơn bản của Docker Inc.; `docker compose` (v2) vẫn có.
 
 ```bash
 sudo apt-get update
-sudo apt-get install -y ca-certificates curl
-sudo install -m 0755 -d /etc/apt/keyrings
-sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
-sudo chmod a+r /etc/apt/keyrings/docker.asc
-echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "${UBUNTU_CODENAME:-$VERSION_CODENAME}") stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
-sudo apt-get update
-sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+sudo apt-get install -y docker.io docker-compose-v2
 sudo usermod -aG docker $USER
 ```
+
+   Nếu mạng của bạn vào được `download.docker.com` thì có thể dùng kho apt của Docker (`docker-ce`, `docker-compose-plugin`) thay thế; cụm này chưa chạy theo cách đó.
 
 2. **Bật systemd** để `dockerd` tự chạy khi distro khởi động: `/etc/wsl.conf` phải có `[boot]` và `systemd=true` (`printf '[boot]\nsystemd=true\n' | sudo tee -a /etc/wsl.conf` nếu chưa có). Rồi ở PowerShell `wsl --shutdown`, mở lại Ubuntu (đóng và mở lại shell cũng áp dụng nhóm `docker`). Kiểm: `docker info` và `docker compose version`. Không có systemd thì tự chạy `sudo service docker start` mỗi lần mở distro.
 3. **Thoát Docker Desktop** (khay hệ thống > Quit Docker Desktop), tắt *Settings > General > Start Docker Desktop when you sign in to Windows* và *Settings > Resources > WSL integration* cho Ubuntu (tránh lệnh `docker` trong Ubuntu trỏ nhầm sang Docker Desktop).
@@ -131,6 +132,7 @@ Dữ liệu Phase 2-4 nằm trong volume `bdwf_hdfs-nn`, `bdwf_hdfs-dn` của Do
 
 ```powershell
 Copy-Item -Force infra/compose/.env.node1.example infra/compose/.env
+# build đầy đủ (có thể hỏng ở bước tải checksum, xem "Nếu build đầy đủ hỏng" ngay dưới khối lệnh này)
 docker build -t bdwf-node:0.1 -f infra/docker/Dockerfile infra/docker 2>&1 | Tee-Object logs/p5_build.log
 docker compose -f infra/compose/node1.yaml down
 docker ps --filter name=bdwf-          # mong đợi: không còn container
@@ -140,6 +142,16 @@ docker run --rm -v bdwf_hdfs-dn:/v:ro -v C:\bdwf-backup:/b --entrypoint bash bdw
 docker save -o C:\bdwf-backup\bdwf-node_0.1.tar bdwf-node:0.1
 Get-ChildItem C:\bdwf-backup | Select-Object Name, @{n='MB'; e={[math]::Round($_.Length / 1MB, 1)}}
 ```
+
+   **Nếu build đầy đủ hỏng** (đã gặp trên node-1, 2026-11-16: bộ nhớ đệm build đã mất; tarball Hadoop tải được từ mirror nhưng tệp `.sha512` tải từ `archive.apache.org` quá hạn, curl exit 28), dùng **build vá** từ image `bdwf-node:0.1` đang có, chỉ thay entrypoint. Dockerfile vá có đúng 3 bước (đọc từ `logs/p5_build_patch.log`, lần chạy thật trên node-1):
+
+```dockerfile
+FROM bdwf-node:0.1
+COPY entrypoint.sh /usr/local/bin/entrypoint.sh
+RUN sed -i 's/\r$//' /usr/local/bin/entrypoint.sh && chmod +x /usr/local/bin/entrypoint.sh
+```
+
+   Build với context là thư mục chứa `entrypoint.sh` mới (`infra/docker/`), gắn lại cùng tag `bdwf-node:0.1`. Dòng lệnh `docker build` chính xác của lần đó không được ghi lại nên **chưa kiểm chứng**; sau khi build, kiểm trong image rằng `/usr/local/bin/entrypoint.sh` đã là bản mới (lần node-1 xác nhận bằng `grep` thấy dòng `exec python3 -m bdwf.common.monitor`). Ý tưởng dự phòng cho build đầy đủ (**chưa làm, chưa kiểm chứng**): lấy checksum từ máy chủ khác thay vì `archive.apache.org` trong `infra/docker/fetch_apache.sh`.
 
 2. **Chuyển sang Ubuntu.** Sửa `.wslconfig` (bước 0), `wsl --shutdown`, thoát Docker Desktop và làm phần "Chuẩn bị mỗi máy" ở trên.
 3. **(ii) Trong Ubuntu: nạp image, tạo volume kèm nhãn compose, khôi phục.** Nhãn `com.docker.compose.project` / `com.docker.compose.volume` để compose nhận volume là của mình (volume tạo bằng `docker volume create` trơn có thể làm compose cảnh báo "was not created by Docker Compose"):
@@ -173,16 +185,13 @@ docker exec bdwf-tools hdfs dfs -ls /          # còn dữ liệu cũ
 
 Nếu bind lỗi, báo Claude: cách sửa dự kiến là đặt `dfs.namenode.rpc-bind-host=0.0.0.0` / `spark.driver.bindAddress=0.0.0.0` (cần controller quyết, chưa làm). Giữ volume Docker Desktop và thư mục `C:\bdwf-backup` cho đến khi cụm chạy ổn và đã có bản sao dữ liệu khác.
 
-### Chia sẻ repo và image cho teammate (repo chưa push)
+### Chia sẻ repo và image cho teammate
 
-Trên node-1, ở thư mục gốc repo (PowerShell):
+**Repo: GitHub là đường chính.** Nhánh `phase-05-cluster-3-nodes` đã được push lên `https://github.com/tiendze/bigdata-weather-forecasting.git`. Máy mới: `git clone -b phase-05-cluster-3-nodes https://github.com/tiendze/bigdata-weather-forecasting.git`; máy đã có repo: `git pull`.
 
-```powershell
-git bundle create $env:USERPROFILE\bdwf.bundle phase-05-cluster-3-nodes
-# gửi file: tailscale file cp $env:USERPROFILE\bdwf.bundle <tên-máy>:   (hoặc USB); file image: C:\bdwf-backup\bdwf-node_0.1.tar
-```
+Dự phòng khi không vào được GitHub: trên node-1 (PowerShell, gốc repo) `git bundle create $env:USERPROFILE\bdwf.bundle phase-05-cluster-3-nodes`, gửi file bằng `tailscale file cp $env:USERPROFILE\bdwf.bundle <tên-máy>:` (hoặc USB), máy nhận `git clone -b phase-05-cluster-3-nodes bdwf.bundle bigdata-weather-forecasting`.
 
-Sau khi image đã nằm trong Docker Engine của Ubuntu, có thể xuất lại bằng `powershell -File infra/scripts/save-image.ps1` (`-Out` là đường dẫn Windows, script đổi sang `/mnt/c/...` bằng `wslpath`). Máy nhận làm theo `README-teammate.md`: `git clone -b phase-05-cluster-3-nodes bdwf.bundle bigdata-weather-forecasting` và `docker load -i /mnt/c/.../bdwf-node_0.1.tar` trong Ubuntu.
+**Image** (~6.5 GB, không nằm trong git): xuất bằng `powershell -File infra/scripts/save-image.ps1` (image phải đang trong Docker Engine của Ubuntu; `-Out` là đường dẫn Windows, script đổi sang `/mnt/c/...` bằng `wslpath`; node-1 lưu sẵn bản sao ở `C:\bdwf-backup\bdwf-node_0.1.tar`), gửi file qua kênh nào có sẵn (đã dùng Google Drive, kiểm SHA-256 sau khi tải) rồi máy nhận `docker load -i /mnt/c/.../bdwf-node_0.1.tar` trong Ubuntu. Hướng dẫn cho máy nhận ở `README-teammate.md`.
 
 ### Ghi phiên bản môi trường (print_versions)
 

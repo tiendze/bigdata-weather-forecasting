@@ -25,6 +25,13 @@ function Invoke-WslDocker {
 }
 
 $ErrorActionPreference = "Continue"   # PowerShell 5.1 coi stderr đã chuyển hướng là lỗi dừng script; ta tự xét mã thoát
+# Kiểm docker có trong distro trước (node-3 có cả Ubuntu và Ubuntu-22.04; Docker nằm ở Ubuntu-22.04, chạy nhầm distro
+# chỉ thấy lỗi execvpe(docker) khó hiểu).
+$null = & wsl.exe -d $Distro --exec sh -c 'command -v docker' 2>&1
+if ($LASTEXITCODE -ne 0) {
+    $ErrorActionPreference = "Stop"
+    throw "Không thấy lệnh docker trong distro '$Distro'. Xem danh sách distro bằng 'wsl -l -v' rồi chạy lại với -Distro <tên distro có Docker> (vd. node-3: -Distro Ubuntu-22.04)."
+}
 & wsl.exe -d $Distro --exec docker image inspect $Image *> $null
 $inspectRc = $LASTEXITCODE
 $ErrorActionPreference = "Stop"

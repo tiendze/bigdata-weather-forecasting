@@ -34,6 +34,16 @@ function Invoke-Docker {
     }
 }
 
+# Kiểm docker có trong distro trước khi chạy (node-3 có cả Ubuntu và Ubuntu-22.04; Docker nằm ở Ubuntu-22.04,
+# chạy nhầm distro sẽ chỉ thấy lỗi execvpe(docker) khó hiểu).
+$ErrorActionPreference = "Continue"   # PowerShell 5.1 coi stderr đã chuyển hướng là lỗi dừng script; ta tự xét mã thoát
+$null = & wsl.exe -d $Distro --exec sh -c 'command -v docker' 2>&1
+$dockerRc = $LASTEXITCODE
+$ErrorActionPreference = "Stop"
+if ($dockerRc -ne 0) {
+    throw "Không thấy lệnh docker trong distro '$Distro'. Xem danh sách distro bằng 'wsl -l -v' rồi chạy lại với -Distro <tên distro có Docker> (vd. node-3: -Distro Ubuntu-22.04)."
+}
+
 if ($Mode -eq "put") {
     Invoke-Docker @("exec", $Container, "hdfs", "dfs", "-mkdir", "-p", "/monitor")
     Invoke-Docker @("exec", $Container, "hdfs", "dfs", "-put", "-f", "/logs/monitor/$Node.csv", "/monitor/$Node.csv")

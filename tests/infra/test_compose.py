@@ -216,7 +216,11 @@ def test_teammate_guide_and_save_image_exist():
         assert needle in guide, needle
     assert "docker exec -it -w /workspace bdwf-tools python -m bdwf.ingest" in guide  # -it: Ctrl+C tới được Python
     assert len(guide.splitlines()) <= 80  # <= 1 trang
-    assert "bdwf.bundle" in guide and "git clone -b phase-05-cluster-3-nodes" in guide
+    # GitHub là đường chính; bundle chỉ là dự phòng
+    assert "github.com/tiendze/bigdata-weather-forecasting.git" in guide and "git clone -b phase-05-cluster-3-nodes" in guide
+    assert "bdwf.bundle" in guide and "Dự phòng" in guide and "repo chưa push" not in guide.lower()
+    assert "docker.io" in guide and "docker-compose-v2" in guide and "get.docker.com | sh" not in guide
+    assert "-Distro Ubuntu-22.04" in guide
     assert "docker save" in (REPO / "infra" / "scripts" / "save-image.ps1").read_text(encoding="utf-8-sig")
 
 
@@ -258,6 +262,21 @@ def test_docker_scripts_call_docker_through_wsl(name):
     assert not re.search(r"&\s+docker\b", code), "gọi docker trực tiếp trên Windows"
 
 
+@pytest.mark.parametrize("name, first_docker_call", [("collect-monitor.ps1", 'Invoke-Docker @("exec"'),
+                                                      ("save-image.ps1", "docker image inspect $Image"),
+                                                      ("setup-node.ps1", "Invoke-Wsl @('docker', 'info'")])
+def test_scripts_check_docker_in_distro_and_hint_distro_choice(name, first_docker_call):
+    # node-3 có cả Ubuntu và Ubuntu-22.04 (Docker ở Ubuntu-22.04): chạy nhầm distro phải báo rõ, không để lỗi execvpe(docker).
+    text = _ps(name)
+    assert "wsl -l -v" in text and "-Distro Ubuntu-22.04" in text
+    assert 0 <= text.index("command -v docker") < text.index(first_docker_call)
+
+
+def test_setup_node_hints_ubuntu_compose_package_not_docker_ce_plugin():
+    text = _ps("setup-node.ps1")
+    assert "docker-compose-v2" in text and "docker-compose-plugin" not in text
+
+
 def test_save_image_converts_windows_path_with_wslpath():
     assert "wslpath" in _ps("save-image.ps1")
 
@@ -274,8 +293,10 @@ def test_readme_documents_volume_migration_with_labels_and_version_check():
     readme = (REPO / "infra" / "README.md").read_text(encoding="utf-8")
     for needle in ("com.docker.compose.project=bdwf", "com.docker.compose.volume=hdfs-nn",
                    "com.docker.compose.volume=hdfs-dn", "/v/current/VERSION", "C:\\bdwf-backup", "tar czf", "tar xzf",
-                   "processors=8", "wsl --shutdown", "systemd=true", "docker-compose-plugin"):
+                   "processors=8", "wsl --shutdown", "systemd=true", "docker.io", "docker-compose-v2",
+                   "MSYS_NO_PATHCONV=1", "OutputEncoding", "-Distro Ubuntu-22.04", "p5_build_patch.log"):
         assert needle in readme, needle
+    assert "get.docker.com | sh" not in readme and "repo chưa push" not in readme
     # image phải build lại TRƯỚC khi sao lưu/up, và kiểm VERSION trước `up`
     readme = readme[readme.index("## Cụm 3 máy"):]
     assert readme.index("docker build") < readme.index("tar czf") < readme.index("tar xzf") < readme.index(

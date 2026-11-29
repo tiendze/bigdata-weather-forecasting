@@ -121,20 +121,29 @@ if (-not $distroOk) {
         }
     }
 
-    # c. docker daemon.
-    $info = Invoke-Wsl @('docker', 'info', '--format', '{{.ServerVersion}}')
-    if ($LASTEXITCODE -ne 0) {
-        Report 'FAIL' "Docker Engine trong $Distro" ("'docker info' lỗi trong distro (chưa cài Docker Engine, hoặc dockerd chưa chạy, hoặc user chưa trong nhóm docker):`n" + (($info | Select-Object -First 3) -join "`n") + "`nXem infra/README.md, mục cài Docker Engine trong Ubuntu.")
+    # c0. Có lệnh docker trong distro không? (node-3 có cả Ubuntu và Ubuntu-22.04; Docker nằm ở Ubuntu-22.04, chạy nhầm
+    # distro chỉ thấy lỗi execvpe(docker) khó hiểu.)
+    $null = Invoke-Wsl @('sh', '-c', 'command -v docker')
+    $hasDocker = ($LASTEXITCODE -eq 0)
+    if (-not $hasDocker) {
+        Report 'FAIL' "Docker Engine trong $Distro" "Không thấy lệnh docker trong distro '$Distro'.`nXem các distro bằng 'wsl -l -v', rồi chạy lại với -Distro <tên distro có Docker> (vd. node-3: -Distro Ubuntu-22.04)."
+        Report 'FAIL' "docker compose trong $Distro" "Bỏ qua vì không có docker trong distro '$Distro'."
     } else {
-        Report 'PASS' "Docker Engine trong $Distro" ("server " + ($info | Select-Object -First 1))
-    }
+        # c. docker daemon.
+        $info = Invoke-Wsl @('docker', 'info', '--format', '{{.ServerVersion}}')
+        if ($LASTEXITCODE -ne 0) {
+            Report 'FAIL' "Docker Engine trong $Distro" ("'docker info' lỗi trong distro (chưa cài Docker Engine, hoặc dockerd chưa chạy, hoặc user chưa trong nhóm docker):`n" + (($info | Select-Object -First 3) -join "`n") + "`nXem infra/README.md, mục cài Docker Engine trong Ubuntu.")
+        } else {
+            Report 'PASS' "Docker Engine trong $Distro" ("server " + ($info | Select-Object -First 1))
+        }
 
-    # d. plugin compose.
-    $comp = Invoke-Wsl @('docker', 'compose', 'version', '--short')
-    if ($LASTEXITCODE -ne 0) {
-        Report 'FAIL' "docker compose trong $Distro" "Plugin compose không chạy. Cài: sudo apt-get install -y docker-compose-plugin (xem infra/README.md)."
-    } else {
-        Report 'PASS' "docker compose trong $Distro" ("phiên bản " + ($comp | Select-Object -First 1))
+        # d. plugin compose.
+        $comp = Invoke-Wsl @('docker', 'compose', 'version', '--short')
+        if ($LASTEXITCODE -ne 0) {
+            Report 'FAIL' "docker compose trong $Distro" "Plugin compose không chạy. Cài: sudo apt-get install -y docker-compose-v2 (gói của Ubuntu; xem infra/README.md)."
+        } else {
+            Report 'PASS' "docker compose trong $Distro" ("phiên bản " + ($comp | Select-Object -First 1))
+        }
     }
 
     # e. systemd là PID 1.
