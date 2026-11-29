@@ -121,8 +121,8 @@ def test_wait_for_workers_polls_until_match(monkeypatch):
     seen = iter([{"executors": []}, {"executors": _execs("node-3")}, {"executors": _execs("node-3")}])
     monkeypatch.setattr(e3, "spark_node_config", lambda spark: next(seen))
     t = [0.0]
-    nc = e3.wait_for_workers(object(), ["node-3"], wait_s=60, poll_s=2, sleep=lambda s: t.__setitem__(0, t[0] + s),
-                             clock=lambda: t[0])
+    nc = e3.wait_for_workers(object(), ["node-3"], wait_s=60, poll_s=2, stable_s=0,
+                             sleep=lambda s: t.__setitem__(0, t[0] + s), clock=lambda: t[0])
     assert nc["executors"] == _execs("node-3") and t[0] == 2.0
 
 
@@ -130,9 +130,58 @@ def test_wait_for_workers_times_out_with_mismatch(monkeypatch):
     monkeypatch.setattr(e3, "spark_node_config", lambda spark: {"executors": _execs("node-1", "node-3")})
     t = [0.0]
     with pytest.raises(e3.WorkerMismatch) as ei:
-        e3.wait_for_workers(object(), ["node-3"], wait_s=10, poll_s=2, sleep=lambda s: t.__setitem__(0, t[0] + s),
-                            clock=lambda: t[0])
+        e3.wait_for_workers(object(), ["node-3"], wait_s=10, poll_s=2, stable_s=0,
+                            sleep=lambda s: t.__setitem__(0, t[0] + s), clock=lambda: t[0])
     assert "node-1" in str(ei.value) and t[0] >= 10
+
+
+def test_wait_for_workers_requires_stable_set_late_executor_resets_the_clock(monkeypatch):
+    # node-3 đăng ký trước (khớp), node-2 vào sau 4 s: chưa đủ 5 s ổn định thì phải bắt được và từ chối
+    t = [0.0]
+    monkeypatch.setattr(e3, "spark_node_config", lambda spark: {
+        "executors": _execs("node-3") if t[0] < 4 else _execs("node-2", "node-3")})
+    with pytest.raises(e3.WorkerMismatch) as ei:
+        e3.wait_for_workers(object(), ["node-3"], wait_s=10, poll_s=2, stable_s=5,
+                            sleep=lambda s: t.__setitem__(0, t[0] + s), clock=lambda: t[0])
+    assert "node-2" in str(ei.value)
+
+
+def test_wait_for_workers_returns_after_stable_period(monkeypatch):
+    monkeypatch.setattr(e3, "spark_node_config", lambda spark: {"executors": _execs("node-3")})
+    t = [0.0]
+    e3.wait_for_workers(object(), ["node-3"], wait_s=10, poll_s=2, stable_s=5,
+                        sleep=lambda s: t.__setitem__(0, t[0] + s), clock=lambda: t[0])
+    assert t[0] == 6.0                                              # lần khớp đầu ở 0 s; ổn định >= 5 s thì trả ở 6 s
+
+
+def test_wait_for_workers_extra_check_problem_blocks(monkeypatch):
+    monkeypatch.setattr(e3, "spark_node_config", lambda spark: {"executors": _execs("node-3")})
+    t = [0.0]
+    with pytest.raises(e3.WorkerMismatch) as ei:
+        e3.wait_for_workers(object(), ["node-3"], wait_s=4, poll_s=2, stable_s=0, extra_check=lambda nc: "master lệch",
+                            sleep=lambda s: t.__setitem__(0, t[0] + s), clock=lambda: t[0])
+    assert "master lệch" in str(ei.value)
+
+
+# ---------- worker ALIVE theo master ----------
+
+def _master_json(*pairs):
+    return {"workers": [{"host": e3.NODE_HOSTS[n] + SUFFIX, "state": st} for n, st in pairs]}
+
+
+def test_master_ui_url_from_master_or_override():
+    assert e3.master_ui_url("spark://laptop-bottb07g.tail61f4d5.ts.net:7077") == \
+        "http://laptop-bottb07g.tail61f4d5.ts.net:8080/json/"
+    assert e3.master_ui_url("spark://h:7077", "http://localhost:8081/") == "http://localhost:8081/json/"
+    with pytest.raises(ValueError):
+        e3.master_ui_url("local[*]")
+
+
+def test_master_workers_problem_uses_alive_workers_only():
+    assert e3.master_workers_problem(_master_json(("node-3", "ALIVE"), ("node-2", "DEAD")), ["node-3"]) is None
+    msg = e3.master_workers_problem(_master_json(("node-3", "ALIVE"), ("node-2", "ALIVE")), ["node-3"])
+    assert "node-2" in msg and "ALIVE" in msg
+    assert "ALIVE" in e3.master_workers_problem(_master_json(), ["node-3"])
 
 
 # ---------- e3_run với Spark giả ----------
@@ -152,46 +201,94 @@ def _manifest(tmp_path, level=1):
     return d
 
 
-def _patch_spark(monkeypatch, executors, packing_log=None):
+def _patch_spark(monkeypatch, executors, after=None, alive=None, packing_log=None, cores=(12, 12)):
+    """Spark giả: trước khi đo `spark_node_config` trả `executors`, sau lần đo đầu (e2_spark_once) trả `after`.
+    `alive` = các node master báo ALIVE (mặc định đúng host của `executors`). Trả list URL đã hỏi master."""
     packing_log = [] if packing_log is None else packing_log
-    nc = {"spark_master": "spark://m:7077", "spark_conf": {}, "default_parallelism": 12,
-          "driver": {"host": "laptop-bottb07g" + SUFFIX, "port": 7079}, "executors": executors}
-    monkeypatch.setattr(e3, "spark_node_config", lambda spark: nc)
+    state = {"phase": 0}
+    after = executors if after is None else after
+    alive = sorted({e3.short_node(e["host"]) for e in executors}) if alive is None else alive
+    urls = []
+
+    def node_config(spark):
+        return {"spark_master": "spark://m:7077", "spark_conf": {}, "default_parallelism": cores[state["phase"]],
+                "driver": {"host": "laptop-bottb07g" + SUFFIX, "port": 7079},
+                "executors": after if state["phase"] else executors}
+
+    def once(spark, paths, rules):
+        state["phase"] = 1
+        return {"seconds": 2.0, "peak_rss_gb": None, "status": "ok", "n_rows_out": 4, "checksum": CS, "paths": len(paths)}
+
+    monkeypatch.setattr(e3, "spark_node_config", node_config)
     monkeypatch.setattr(e3, "apply_packing", lambda spark, p: packing_log.append(p))
-    monkeypatch.setattr("bdwf.experiments.e2_job.e2_spark_once", lambda spark, paths, rules: {
-        "seconds": 2.0, "peak_rss_gb": None, "status": "ok", "n_rows_out": 4, "checksum": CS, "paths": len(paths)})
+    monkeypatch.setattr("bdwf.experiments.e2_job.e2_spark_once", once)
     monkeypatch.setattr("bdwf.spark.rules.load_rules", lambda p: {"qc_pass": {"default": ["1"]}, "qc_empty_is_pass": True})
+    monkeypatch.setattr(e3, "_http_json", lambda url: urls.append(url) or _master_json(*[(n, "ALIVE") for n in alive]))
+    return urls
+
+
+def _run(tmp_path, workers, **kw):
+    return e3.e3_run(1, workers, spark=FakeSpark(), manifests_dir=_manifest(tmp_path), network_label="same-wifi",
+                     wait_s=0, stable_s=0, **kw)
 
 
 def test_e3_run_ok_records_config_and_one_plus_three_runs(tmp_path, monkeypatch):
     log = []
-    _patch_spark(monkeypatch, _execs("node-3"), log)
-    out = e3.e3_run(1, ["node-3"], spark=FakeSpark(), manifests_dir=_manifest(tmp_path), network_label="same-wifi",
-                    network={"x": 1}, wait_s=0)
+    urls = _patch_spark(monkeypatch, _execs("node-3"), packing_log=log)
+    out = _run(tmp_path, ["node-3"], network={"x": 1})
     c, m = out["config"], out["metrics"]
     assert (c["level"], c["n_files"], c["total_bytes"]) == (1, 2, 300)
     assert c["workers"] == ["node-3"] and c["worker_hosts"] == ["teddy"] and c["n_nodes"] == 1
-    assert c["total_cores"] == 12 and c["cores_per_worker"] is None and c["spark_packing"] == "one-file"
+    assert c["total_cores"] == 12 and c["total_cores_before_run"] == 12
+    assert c["cores_per_worker"] is None and c["spark_packing"] == "one-file"
     assert c["network_label"] == "same-wifi" and c["network"] == {"x": 1} and c["spark_app_id"] == "app-123"
-    assert c["cluster"] == "1-node" and c["workers_match_after_run"] is True and "measurement" in c
+    assert c["cluster"] == "1-node" and c["workers_match_after_run"] is True and c["after_run_problem"] is None
+    assert "measurement" in c and urls and urls[0] == "http://m:8080/json/"
     assert log == ["one-file"]
     assert m["status"] == "ok" and len(m["runs"]) == 3 and m["summary"]["seconds"]["n_measured"] == 3
     assert m["runs_checksums_agree"] is True
 
 
-def test_e3_run_refuses_on_wrong_workers_before_measuring(tmp_path, monkeypatch):
+def test_e3_run_total_cores_from_after_run_and_keeps_before_value(tmp_path, monkeypatch):
+    _patch_spark(monkeypatch, _execs("node-3"), cores=(12, 8))
+    c = _run(tmp_path, ["node-3"])["config"]
+    assert c["total_cores"] == 8 and c["total_cores_before_run"] == 12
+
+
+def test_e3_run_refuses_on_wrong_executors_before_measuring(tmp_path, monkeypatch):
     _patch_spark(monkeypatch, _execs("node-1", "node-2", "node-3"))
     monkeypatch.setattr("bdwf.experiments.e2_job.e2_spark_once", lambda *a: pytest.fail("không được đo khi worker sai"))
     with pytest.raises(e3.WorkerMismatch):
-        e3.e3_run(1, ["node-3"], spark=FakeSpark(), manifests_dir=_manifest(tmp_path), network_label="same-wifi",
-                  wait_s=0)
+        _run(tmp_path, ["node-3"])
+
+
+def test_e3_run_refuses_when_master_reports_extra_alive_worker(tmp_path, monkeypatch):
+    # executor mới chỉ có node-3 nhưng node-2 vẫn ALIVE ở master: nó có thể nhận task ngay sau đó
+    _patch_spark(monkeypatch, _execs("node-3"), alive=["node-2", "node-3"])
+    monkeypatch.setattr("bdwf.experiments.e2_job.e2_spark_once", lambda *a: pytest.fail("không được đo khi master lệch"))
+    with pytest.raises(e3.WorkerMismatch) as ei:
+        _run(tmp_path, ["node-3"])
+    assert "node-2" in str(ei.value) and "master" in str(ei.value)
+
+
+def test_e3_run_master_ui_override_is_used(tmp_path, monkeypatch):
+    urls = _patch_spark(monkeypatch, _execs("node-3"))
+    _run(tmp_path, ["node-3"], master_ui="http://localhost:8080")
+    assert urls[0] == "http://localhost:8080/json/"
+
+
+def test_e3_run_after_run_executor_mismatch_is_flagged(tmp_path, monkeypatch):
+    _patch_spark(monkeypatch, _execs("node-3"), after=_execs("node-2", "node-3"))
+    c = _run(tmp_path, ["node-3"])["config"]
+    assert c["workers_match_after_run"] is False and "node-2" in c["after_run_problem"]
 
 
 # ---------- CLI ----------
 
 def _cli_args(tmp_path, workers, extra=()):
     return ["run", "--level", "1", "--workers", workers, "--network-label", "tailscale-internet",
-            "--manifests-dir", str(_manifest(tmp_path)), "--out-dir", str(tmp_path / "res"), "--wait-s", "0", *extra]
+            "--manifests-dir", str(_manifest(tmp_path)), "--out-dir", str(tmp_path / "res"), "--wait-s", "0",
+            "--stable-s", "0", *extra]
 
 
 def test_cli_refuses_mismatch_exit_2_and_writes_nothing(tmp_path, monkeypatch, capsys):
@@ -200,6 +297,29 @@ def test_cli_refuses_mismatch_exit_2_and_writes_nothing(tmp_path, monkeypatch, c
     assert e3.main(_cli_args(tmp_path, "node-3")) == 2
     assert not (tmp_path / "res").exists()
     assert "node-2" in capsys.readouterr().out
+
+
+def test_cli_refuses_master_alive_mismatch_exit_2_and_writes_nothing(tmp_path, monkeypatch, capsys):
+    _patch_spark(monkeypatch, _execs("node-3"), alive=["node-2", "node-3"])
+    monkeypatch.setattr(e3, "_open_spark", lambda cpw, n: FakeSpark())
+    assert e3.main(_cli_args(tmp_path, "node-3")) == 2
+    assert not (tmp_path / "res").exists()
+    assert "node-2" in capsys.readouterr().out
+
+
+def test_cli_after_run_mismatch_writes_rejected_not_e3_and_exits_3(tmp_path, monkeypatch, capsys):
+    _patch_spark(monkeypatch, _execs("node-3"), after=_execs("node-2", "node-3"))
+    monkeypatch.setattr(e3, "_open_spark", lambda cpw, n: FakeSpark())
+    assert e3.main(_cli_args(tmp_path, "node-3")) == 3
+    res = tmp_path / "res"
+    assert not (res / "E3").exists()                                # không file nào, kể cả summary.csv
+    files = list((res / "E3_rejected").glob("*.json"))
+    assert len(files) == 1
+    rec = json.loads(files[0].read_text(encoding="utf-8"))
+    assert rec["experiment"] == "E3_rejected" and "node-2" in rec["metrics"]["rejected_reason"]
+    assert rec["config"]["workers"] == ["node-3"]
+    assert "node-2" in capsys.readouterr().out
+    assert e3.load_records(res) == []                               # summary/speedup/plot không thấy bản ghi này
 
 
 def test_cli_ok_writes_result_and_summary_and_passes_cores_per_worker(tmp_path, monkeypatch, capsys):
@@ -215,6 +335,13 @@ def test_cli_ok_writes_result_and_summary_and_passes_cores_per_worker(tmp_path, 
     assert rec["config"]["cores_per_worker"] == 4
     assert (tmp_path / "res" / "E3" / "summary.csv").exists()
     assert "CẢNH BÁO" in capsys.readouterr().out                    # không có --network-json
+
+
+def test_cli_warns_when_total_cores_differ_before_and_after(tmp_path, monkeypatch, capsys):
+    _patch_spark(monkeypatch, _execs("node-3"), cores=(12, 8))
+    monkeypatch.setattr(e3, "_open_spark", lambda cpw, n: FakeSpark())
+    assert e3.main(_cli_args(tmp_path, "node-3")) == 0
+    assert "tổng lõi" in capsys.readouterr().out
 
 
 def test_cli_requires_network_label(tmp_path):
@@ -320,6 +447,19 @@ def test_plot_speedup_and_cpu_write_png(tmp_path):
     written = e3.plot_e3(tmp_path / "res", s, c)
     assert s.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n" and c.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
     assert written == [s, c]
+
+
+def test_plot_cpu_keeps_cores_per_worker_variants_apart(tmp_path):
+    d = tmp_path / "res" / "E3"
+    for i, cpw in enumerate([None, 4]):
+        rec = _timed_rec()
+        rec["config"]["cores_per_worker"] = cpw
+        _dump(d, f"20261130T00000{i}Z_a.json", rec)
+    mon = tmp_path / "mon"
+    _mon_csv(mon / "node-2.csv", "node-2", 0, 40, 80.0)
+    e3.attach_monitor(tmp_path / "res", [mon])
+    labels = list(e3.cpu_config_data(tmp_path / "res"))
+    assert len(labels) == 2 and any("4 lõi/worker" in lb for lb in labels)
 
 
 def test_plot_cpu_skipped_when_no_monitor_json(tmp_path):

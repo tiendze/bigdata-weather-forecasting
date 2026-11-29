@@ -6,7 +6,8 @@ một node), nên khi chỉ có 1-2 worker phần lớn block phải đọc qua 
 số lõi. Báo cáo phải phân tích điểm này (xem task_locality của E2 và monitor mạng).
 
 Số worker đổi bằng cách người dùng dừng/bật service `spark-worker` trên từng node; code KHÔNG tự đổi. Trước khi đo, code so
-tập host executor thật với `--workers`; lệch thì từ chối (exit 2) và không ghi gì, tránh gắn nhãn sai ("không giả cụm").
+tập host executor thật với `--workers`; lệch thì từ chối (exit 2) và không ghi gì, tránh gắn nhãn sai ("không giả cụm"). Kiểm hai lớp: host executor VÀ worker ALIVE của master (GET UI master /json/), cả hai
+phải đúng và ổn định `--stable-s` giây. Sau khi đo, executor lệch thì bản ghi vào results/E3_rejected (exit 3), không vào E3.
 
 Các bước (trong container bdwf-tools, thư mục /workspace):
     python -m bdwf.experiments.e3_scaling run --level 1 --workers node-2,node-3 --network-label tailscale-internet \\
@@ -97,18 +98,59 @@ def check_workers(executors: list[dict], expected: list[str]) -> str | None:
     return "; ".join(parts)
 
 
-def wait_for_workers(spark, expected: list[str], wait_s: float = 60.0, poll_s: float = 2.0,
+def master_ui_url(master: str, override: str | None = None) -> str:
+    """URL JSON của master Spark: `http://<host trong spark://host:7077>:8080/json/`, hoặc `<override>/json/`
+    (`--master-ui`, ví dụ http://localhost:8080). Master không phải spark:// thì ValueError."""
+    if override:
+        return override.rstrip("/") + "/json/"
+    if not master.startswith("spark://"):
+        raise ValueError(f"master {master!r} không phải spark://host:port, hãy truyền --master-ui")
+    host = master[len("spark://"):].split(",")[0].rsplit(":", 1)[0]
+    return f"http://{host}:8080/json/"
+
+
+def _http_json(url: str, timeout: float = 5.0) -> dict:
+    from urllib.request import urlopen
+
+    with urlopen(url, timeout=timeout) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+
+def master_workers_problem(master_json: dict, expected: list[str]) -> str | None:
+    """None nếu tập host của các worker `state == "ALIVE"` trong JSON của master đúng bằng `expected`; không thì thông
+    báo thiếu/thừa. Worker vừa dừng vẫn ALIVE tới khi master hết đợi heartbeat (~60 s mặc định)."""
+    alive = {short_node(w["host"]) for w in master_json.get("workers", []) if w.get("state") == "ALIVE"}
+    want = set(expected)
+    if alive == want:
+        return None
+    parts = [f"master báo worker ALIVE trên {sorted(alive)}, mong đợi {sorted(want)}"]
+    if alive - want:
+        parts.append(f"thừa {sorted(alive - want)} (worker vừa dừng vẫn ALIVE tới ~60 s: chờ rồi chạy lại)")
+    if want - alive:
+        parts.append(f"thiếu {sorted(want - alive)}")
+    return "; ".join(parts)
+
+
+def wait_for_workers(spark, expected: list[str], wait_s: float = 60.0, poll_s: float = 2.0, stable_s: float = 5.0,
+                     extra_check: Callable[[dict], str | None] | None = None,
                      sleep: Callable[[float], None] = time.sleep, clock: Callable[[], float] = time.monotonic) -> dict:
-    """Thăm dò `spark_node_config` tới khi host executor khớp `expected` (tối đa `wait_s` giây, executor đăng ký trễ vài
-    giây sau khi phiên mở). Khớp thì trả node_config; hết giờ mà lệch thì ném WorkerMismatch."""
+    """Thăm dò `spark_node_config` tới khi host executor khớp `expected` (và `extra_check(node_config)` trả None) VÀ
+    giữ nguyên như vậy ít nhất `stable_s` giây liên tiếp (executor đăng ký lần lượt: node đúng có thể vào trước, node
+    thừa vào sau). Lệch thì đặt lại đồng hồ ổn định; quá `wait_s` giây kể từ lúc bắt đầu mà vẫn lệch thì ném
+    WorkerMismatch. Khớp và ổn định thì trả node_config."""
     deadline = clock() + wait_s
+    since = None
     while True:
         nc = spark_node_config(spark)
-        problem = check_workers(nc["executors"], expected)
+        problem = check_workers(nc["executors"], expected) or (extra_check(nc) if extra_check else None)
         if problem is None:
-            return nc
-        if clock() >= deadline:
-            raise WorkerMismatch(problem)
+            since = clock() if since is None else since
+            if clock() - since >= stable_s:
+                return nc
+        else:
+            since = None
+            if clock() >= deadline:
+                raise WorkerMismatch(problem)
         sleep(poll_s)
 
 
@@ -126,27 +168,41 @@ def _open_spark(cores_per_worker: int | None, n_workers: int):
 
 def e3_run(level: int, workers: list[str], cores_per_worker: int | None = None, *, network_label: str, spark=None,
            n_measured: int = 3, manifests_dir: str | Path = "results/manifests", rules_path: str | Path = RULES_PATH,
-           wait_s: float = 60.0, poll_s: float = 2.0, network: dict | None = None) -> dict:
+           wait_s: float = 60.0, poll_s: float = 2.0, stable_s: float = 5.0, network: dict | None = None,
+           master_ui: str | None = None, fetch_json: Callable[[str], dict] | None = None) -> dict:
     """Đo job E2 (Spark, one-file) ở `level` với đúng tập `workers` (1 lần đầu + `n_measured` lần). Trả
     {"config", "metrics"} để `write_result("E3", ...)`; speedup tính sau ở `speedup_rows`. Ném WorkerMismatch (trước
-    khi đo) nếu executor thật khác `workers`. `spark` mặc định tự tạo với conf khởi động của `cores_per_worker`."""
+    khi đo) nếu executor thật hoặc worker ALIVE của master (GET <master UI>/json/, `master_ui` ghi đè URL) khác
+    `workers`, hoặc tập đó chưa ổn định `stable_s` giây. Sau khi đo kiểm lại executor: lệch thì config có
+    workers_match_after_run=False + after_run_problem (CLI ghi vào E3_rejected). `spark` mặc định tự tạo với conf
+    khởi động của `cores_per_worker`."""
     files = level_files(level, manifests_dir)
     manifests = level_manifests(level, manifests_dir)
     if spark is None:
         spark = _open_spark(cores_per_worker, len(workers))
     apply_packing(spark, PACKING)
-    before = wait_for_workers(spark, workers, wait_s, poll_s)         # lệch -> WorkerMismatch, chưa đo gì
+    fetch = fetch_json or _http_json
+
+    def master_check(nc: dict) -> str | None:
+        try:
+            return master_workers_problem(fetch(master_ui_url(nc["spark_master"], master_ui)), workers)
+        except (OSError, ValueError) as e:
+            return f"không đọc được master UI: {e!r} (truyền --master-ui)"
+
+    before = wait_for_workers(spark, workers, wait_s, poll_s, stable_s, master_check)   # lệch -> WorkerMismatch
     result = repeat_level(lambda: e2_level(level, "spark", spark=spark, manifests_dir=manifests_dir,
                                            rules_path=rules_path), n_measured)
     after = spark_node_config(spark)
+    after_problem = check_workers(after["executors"], workers)
     label = cluster_label(after["spark_master"], after["executors"])
     config = {"level": level, "n_files": len(files), "total_bytes": sum(f.size_bytes for f in files),
               "manifests": [str(m) for m in manifests], "rules": str(rules_path), "n_measured": n_measured,
               "workers": list(workers), "worker_hosts": [NODE_HOSTS[w] for w in workers], "n_nodes": len(workers),
-              "cores_per_worker": cores_per_worker, "total_cores": before["default_parallelism"],
+              "cores_per_worker": cores_per_worker, "total_cores": after["default_parallelism"],
+              "total_cores_before_run": before["default_parallelism"],
               "spark_packing": PACKING, "cluster": label, "spark_master": after["spark_master"],
               "node_config": after, "node_config_before": before,
-              "workers_match_after_run": check_workers(after["executors"], workers) is None,
+              "workers_match_after_run": after_problem is None, "after_run_problem": after_problem,
               "spark_app_id": spark.sparkContext.applicationId, "network": network, "network_label": network_label,
               "measurement": MEASUREMENT}
     return {"config": config, "metrics": result}
@@ -283,6 +339,16 @@ def _load_monitor(results_dir: str | Path) -> list[dict]:
     return out
 
 
+def cpu_config_data(results_dir: str | Path) -> dict[str, dict]:
+    """{nhãn cấu hình: JSON monitor} cho hình CPU; nhãn gồm mạng, mức, số node và (nếu có) lõi/worker nên các biến thể
+    không đè nhau; cùng nhãn thì bản ghi sau (theo tên file) thắng."""
+    out = {}
+    for d in _load_monitor(results_dir):
+        cpw = d.get("cores_per_worker")
+        out[f"{d['network_label']}\n{d['level']} GB x {d['n_nodes']} node" + (f"\n{cpw} lõi/worker" if cpw else "")] = d
+    return out
+
+
 def plot_e3(results_dir: str | Path, speedup_png: str | Path, cpu_png: str | Path) -> list[Path]:
     """`e3_speedup.png`: x = số node, y = speedup (bản ghi mới nhất mỗi (mạng, mức, cores/worker, số node)), mỗi đường một
     (mức, cores/worker), kiểu điểm theo network_label, đường lý tưởng y = x nét đứt. `e3_cpu.png`: CPU trung bình từng
@@ -313,10 +379,7 @@ def plot_e3(results_dir: str | Path, speedup_png: str | Path, cpu_png: str | Pat
     _save(fig, speedup_png)
     written = [Path(speedup_png)]
 
-    mon: dict[str, dict] = {}
-    for d in _load_monitor(results_dir):
-        label = f"{d['network_label']}\n{d['level']} GB x {d['n_nodes']} node"
-        mon[label] = d
+    mon = cpu_config_data(results_dir)
     if mon:
         fig, ax = plt.subplots(figsize=(1.5 + 1.6 * len(mon), 5))
         width = 0.8 / len(NODE_HOSTS)
@@ -353,14 +416,20 @@ def _cmd_run(a, ap) -> int:
         print(NETWORK_WARNING)
     try:
         out = e3_run(a.level, workers, a.cores_per_worker, network_label=a.network_label, n_measured=a.n_measured,
-                     manifests_dir=a.manifests_dir, rules_path=a.rules, wait_s=a.wait_s, network=network)
+                     manifests_dir=a.manifests_dir, rules_path=a.rules, wait_s=a.wait_s, stable_s=a.stable_s,
+                     network=network, master_ui=a.master_ui)
     except WorkerMismatch as e:
         print(f"TỪ CHỐI: {e}. Dừng/bật spark-worker cho khớp --workers rồi chạy lại; chưa ghi gì vào kết quả.")
         return 2
     c, result = out["config"], out["metrics"]
     print(f"cụm: {c['cluster']} ({c['n_nodes']} worker {c['workers']}, {c['total_cores']} lõi)")
-    if not c["workers_match_after_run"]:
-        print("CẢNH BÁO: tập executor sau khi đo khác --workers (có executor mất/thêm giữa chừng), kiểm lại log Spark")
+    if c["after_run_problem"]:
+        reason = f"tập executor sau khi đo khác --workers: {c['after_run_problem']}"
+        print(f"TỪ CHỐI KẾT QUẢ: {reason}. Không ghi vào results/E3; bản ghi để ở E3_rejected, không dùng làm số đo.")
+        print(f"đã ghi {write_result('E3_rejected', c, {**result, 'rejected_reason': reason}, out_dir=a.out_dir)}")
+        return 3
+    if c["total_cores"] != c["total_cores_before_run"]:
+        print(f"CẢNH BÁO: tổng lõi trước khi đo {c['total_cores_before_run']} khác sau khi đo {c['total_cores']}")
     if result["runs_checksums_agree"] is False:
         print("CẢNH BÁO: checksum giữa các lần chạy khác nhau")
     print(f"status: {result['status']}")
@@ -385,6 +454,9 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--network-label", choices=NETWORK_LABELS, required=True)
     r.add_argument("--network-json", type=Path, help="output của infra/scripts/check-network.ps1 chạy ngay trước khi đo")
     r.add_argument("--wait-s", type=float, default=60.0, help="chờ tối đa bấy nhiêu giây để executor đăng ký")
+    r.add_argument("--stable-s", type=float, default=5.0,
+                   help="tập executor (và worker ALIVE của master) phải giữ đúng liên tục bấy nhiêu giây trước khi đo")
+    r.add_argument("--master-ui", help="URL UI của master, mặc định http://<host master>:8080 (đọc <URL>/json/)")
     r.add_argument("--manifests-dir", type=Path, default=Path("results/manifests"))
     r.add_argument("--rules", type=Path, default=RULES_PATH)
     r.add_argument("--out-dir", type=Path, default=Path("results"))
