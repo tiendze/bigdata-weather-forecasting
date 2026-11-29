@@ -162,8 +162,8 @@ def e2_level(level: str, engine: str) -> dict
 **Interfaces:** `e3_run(level: str, workers: list[str], cores_per_worker: int | None) -> dict` → seconds, speedup so với 1 node, CPU/RAM từng node (`summarize_interval`), network (từ `check-network.ps1` ngay trước khi đo). Đổi số node bằng cách dừng/bật service `spark-worker` trên node tương ứng (DataNode vẫn chạy, nên khi 1 worker thì phần lớn block phải đọc qua mạng; báo cáo phải phân tích điểm này).
 
 **Tiêu chí kiểm tra:**
-- [ ] Test: hàm tính speedup/efficiency từ bảng kết quả giả. **[Claude chạy]**
-- [ ] Chạy job `spark_job` của E2 ở các mức E2 × {1, 2, 3} node, `run_repeated` 1 + 3 lần; ghi điều kiện mạng từng lần đo. Nếu có buổi cả nhóm ngồi chung wifi, chạy lại một lượt và ghi riêng (spec §6.1). **[Người dùng chạy]**
-- [ ] `summary.csv` có mean ± std; hình speedup và CPU theo node.
+- [x] Test: hàm tính speedup/efficiency từ bảng kết quả giả. **[Claude chạy]** *(`tests/experiments/test_e3.py`: speedup, efficiency, speedup theo lõi từ bảng giả, thiếu mốc 1 node -> None.)*
+- [x] Chạy job `spark_job` của E2 ở các mức E2 × {1, 2, 3} node, `run_repeated` 1 + 3 lần; ghi điều kiện mạng từng lần đo. Nếu có buổi cả nhóm ngồi chung wifi, chạy lại một lượt và ghi riêng (spec §6.1). **[Người dùng chạy]** *(2026-11-29, nhãn `tailscale-internet`: mức 1 và 5 GB × {1 = node-3, 2 = node-2+node-3, 3} node, packing `one-file`, `results/E3/2026112911*..15*.json`; mỗi lần đo có `network_e3_{1,2,3}n_20261129.json`; kiểm worker qua master + executor trước và sau, 0 lần bị loại. 1 GB: 288,0 / 251,2 / 11,2 s; 5 GB: 1.438,5 / 1.212,8 / 32,0 s. Mức 20/80 GB chỉ có 3 node (từ E2). **Còn mở:** lượt chạy lại khi cả nhóm ngồi chung wifi (người dùng đã hẹn), ghi nhãn `same-wifi`.)*
+- [x] `summary.csv` có mean ± std; hình speedup và CPU theo node. *(`results/E3/summary.csv`, `results/figures/e3_speedup.png`, `results/figures/e3_cpu.png`; CPU/RAM từng node trong `results/E3/monitor/*.json`; locality theo task trong `results/env/e3_spark_locality_20261129.json`.)*
 
 **Phase 5 xong khi:** UI cho thấy 3 DataNode + 3 worker trên 3 máy thật; `fsck` chứng minh block phân tán và nhân bản đúng; `results/E1`, `E2`, `E3` có số đo thật (1 lần đầu + ≥ 3 lần), kèm log CPU/RAM và điều kiện mạng.

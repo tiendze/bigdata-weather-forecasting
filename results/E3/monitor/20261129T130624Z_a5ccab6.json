@@ -1,0 +1,164 @@
+{
+  "result_file": "20261129T130624Z_a5ccab6.json",
+  "level": 5,
+  "n_nodes": 2,
+  "workers": [
+    "node-2",
+    "node-3"
+  ],
+  "network_label": "tailscale-internet",
+  "cores_per_worker": null,
+  "sources": {
+    "node-1": "logs\\monitor\\node-1.csv",
+    "node-2": "logs\\monitor\\collected\\e3_node-2.csv",
+    "node-3": "logs\\monitor\\collected\\e3_node-3.csv"
+  },
+  "missing_nodes": [],
+  "nodes": {
+    "node-1": {
+      "first_run": {
+        "n_samples": 1111,
+        "n_skipped_rows": 0,
+        "cpu_pct_mean": 0.9360936093609361,
+        "cpu_pct_max": 51.0,
+        "mem_used_gb_max": 3.088928768,
+        "net_sent_mb": 1914.202243000007,
+        "net_recv_mb": 86.5966449999978,
+        "disk_read_mb": 1670.5617920000077,
+        "disk_write_mb": 23.05228800000009
+      },
+      "runs": [
+        {
+          "n_samples": 1173,
+          "n_skipped_rows": 0,
+          "cpu_pct_mean": 0.6495311167945439,
+          "cpu_pct_max": 18.6,
+          "mem_used_gb_max": 3.106349056,
+          "net_sent_mb": 1916.2148540000053,
+          "net_recv_mb": 85.70717000000877,
+          "disk_read_mb": 1848.1274880000128,
+          "disk_write_mb": 26.78374400000007
+        },
+        {
+          "n_samples": 1216,
+          "n_skipped_rows": 0,
+          "cpu_pct_mean": 0.5615131578947368,
+          "cpu_pct_max": 18.2,
+          "mem_used_gb_max": 3.169992704,
+          "net_sent_mb": 1915.7041800000006,
+          "net_recv_mb": 85.69310799999221,
+          "disk_read_mb": 1860.0919040000008,
+          "disk_write_mb": 25.513983999999937
+        },
+        {
+          "n_samples": 1239,
+          "n_skipped_rows": 0,
+          "cpu_pct_mean": 0.5504439063761097,
+          "cpu_pct_max": 17.6,
+          "mem_used_gb_max": 3.212075008,
+          "net_sent_mb": 1916.1722859999863,
+          "net_recv_mb": 85.06578999999329,
+          "disk_read_mb": 1768.4111359999952,
+          "disk_write_mb": 23.130112000000054
+        }
+      ]
+    },
+    "node-2": {
+      "first_run": {
+        "n_samples": 1110,
+        "n_skipped_rows": 0,
+        "cpu_pct_mean": 2.3586486486486486,
+        "cpu_pct_max": 84.0,
+        "mem_used_gb_max": 2.432905216,
+        "net_sent_mb": 2258.155605000007,
+        "net_recv_mb": 2952.387831999993,
+        "disk_read_mb": 1794.326528000005,
+        "disk_write_mb": 32.28057600000011
+      },
+      "runs": [
+        {
+          "n_samples": 1171,
+          "n_skipped_rows": 0,
+          "cpu_pct_mean": 1.7449188727583262,
+          "cpu_pct_max": 55.2,
+          "mem_used_gb_max": 2.509221888,
+          "net_sent_mb": 2257.791849000001,
+          "net_recv_mb": 2971.9506300000066,
+          "disk_read_mb": 2319.4460160000017,
+          "disk_write_mb": 41.38598400000001
+        },
+        {
+          "n_samples": 1215,
+          "n_skipped_rows": 0,
+          "cpu_pct_mean": 1.59119341563786,
+          "cpu_pct_max": 62.3,
+          "mem_used_gb_max": 2.506764288,
+          "net_sent_mb": 2258.1617829999886,
+          "net_recv_mb": 3007.1458780000103,
+          "disk_read_mb": 2319.372288000013,
+          "disk_write_mb": 35.323904000000084
+        },
+        {
+          "n_samples": 1234,
+          "n_skipped_rows": 0,
+          "cpu_pct_mean": 1.6100486223662884,
+          "cpu_pct_max": 56.9,
+          "mem_used_gb_max": 2.663714816,
+          "net_sent_mb": 2258.4518490000046,
+          "net_recv_mb": 2988.4660900000017,
+          "disk_read_mb": 2237.992960000003,
+          "disk_write_mb": 36.47078399999987
+        }
+      ]
+    },
+    "node-3": {
+      "first_run": {
+        "n_samples": 1058,
+        "n_skipped_rows": 0,
+        "cpu_pct_mean": 0.7717391304347826,
+        "cpu_pct_max": 37.7,
+        "mem_used_gb_max": 2.291433472,
+        "net_sent_mb": 1113.270353,
+        "net_recv_mb": 2249.035254000002,
+        "disk_read_mb": 1103.3477120000025,
+        "disk_write_mb": 46.78451199999995
+      },
+      "runs": [
+        {
+          "n_samples": 1113,
+          "n_skipped_rows": 0,
+          "cpu_pct_mean": 0.5951482479784367,
+          "cpu_pct_max": 20.5,
+          "mem_used_gb_max": 2.522529792,
+          "net_sent_mb": 1111.370397999999,
+          "net_recv_mb": 2228.4112909999967,
+          "disk_read_mb": 1082.3311359999934,
+          "disk_write_mb": 50.88460800000007
+        },
+        {
+          "n_samples": 1157,
+          "n_skipped_rows": 0,
+          "cpu_pct_mean": 0.5972342264477096,
+          "cpu_pct_max": 18.8,
+          "mem_used_gb_max": 2.601791488,
+          "net_sent_mb": 1110.8266589999985,
+          "net_recv_mb": 2192.93981299999,
+          "disk_read_mb": 1075.8676479999995,
+          "disk_write_mb": 52.56396799999993
+        },
+        {
+          "n_samples": 1177,
+          "n_skipped_rows": 0,
+          "cpu_pct_mean": 0.5790144435004249,
+          "cpu_pct_max": 17.0,
+          "mem_used_gb_max": 2.6579968,
+          "net_sent_mb": 1110.1600840000028,
+          "net_recv_mb": 2211.8698970000114,
+          "disk_read_mb": 1077.366783999998,
+          "disk_write_mb": 51.441663999999946
+        }
+      ]
+    }
+  },
+  "note": "Bộ đếm net_*/disk_* là hiệu mẫu cuối - mẫu đầu của khoảng chạy, tính trên MỌI interface của máy (gồm loopback và Tailscale), nên net_recv_mb không chỉ là lưu lượng HDFS/shuffle giữa các node. n_samples nhỏ thì net/disk kém tin cậy."
+}

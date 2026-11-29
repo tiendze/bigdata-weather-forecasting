@@ -1,0 +1,623 @@
+{
+ "source": "Spark history server REST (node-1) allexecutors + stages?status=complete + taskList per E3 app, fetched 2026-11-29; PSV read stages (inputBytes > 100 MB), one per run (first + 3 measured)",
+ "apps": {
+  "app-20261129110420-0001": {
+   "result": "20261129T110542Z_a5ccab6.json",
+   "level": 1,
+   "n_nodes": 3,
+   "stages": [
+    {
+     "stage": 3,
+     "n_tasks": 250,
+     "by_host": {
+      "laptop-bottb07g": {
+       "tasks": 89,
+       "bytes": 360881659,
+       "task_s": 41.9,
+       "cpu_s": 6.6,
+       "NODE_LOCAL": 83,
+       "ANY": 6,
+       "other": 0
+      },
+      "teddy": {
+       "tasks": 69,
+       "bytes": 239330402,
+       "task_s": 69.6,
+       "cpu_s": 7.2,
+       "NODE_LOCAL": 57,
+       "ANY": 12,
+       "other": 0
+      },
+      "laptop-4s5ik2d8": {
+       "tasks": 92,
+       "bytes": 399446229,
+       "task_s": 66.5,
+       "cpu_s": 18.6,
+       "NODE_LOCAL": 92,
+       "ANY": 0,
+       "other": 0
+      }
+     }
+    },
+    {
+     "stage": 12,
+     "n_tasks": 250,
+     "by_host": {
+      "laptop-bottb07g": {
+       "tasks": 89,
+       "bytes": 350007865,
+       "task_s": 9.8,
+       "cpu_s": 3.0,
+       "NODE_LOCAL": 83,
+       "ANY": 6,
+       "other": 0
+      },
+      "teddy": {
+       "tasks": 65,
+       "bytes": 217334440,
+       "task_s": 38.4,
+       "cpu_s": 2.7,
+       "NODE_LOCAL": 57,
+       "ANY": 8,
+       "other": 0
+      },
+      "laptop-4s5ik2d8": {
+       "tasks": 96,
+       "bytes": 432315985,
+       "task_s": 34.0,
+       "cpu_s": 9.6,
+       "NODE_LOCAL": 96,
+       "ANY": 0,
+       "other": 0
+      }
+     }
+    },
+    {
+     "stage": 21,
+     "n_tasks": 250,
+     "by_host": {
+      "teddy": {
+       "tasks": 69,
+       "bytes": 224918606,
+       "task_s": 46.2,
+       "cpu_s": 2.9,
+       "NODE_LOCAL": 57,
+       "ANY": 12,
+       "other": 0
+      },
+      "laptop-bottb07g": {
+       "tasks": 89,
+       "bytes": 353037657,
+       "task_s": 20.4,
+       "cpu_s": 2.8,
+       "NODE_LOCAL": 83,
+       "ANY": 6,
+       "other": 0
+      },
+      "laptop-4s5ik2d8": {
+       "tasks": 92,
+       "bytes": 421702027,
+       "task_s": 39.4,
+       "cpu_s": 8.5,
+       "NODE_LOCAL": 92,
+       "ANY": 0,
+       "other": 0
+      }
+     }
+    },
+    {
+     "stage": 30,
+     "n_tasks": 250,
+     "by_host": {
+      "laptop-4s5ik2d8": {
+       "tasks": 101,
+       "bytes": 435252017,
+       "task_s": 34.2,
+       "cpu_s": 8.9,
+       "NODE_LOCAL": 101,
+       "ANY": 0,
+       "other": 0
+      },
+      "teddy": {
+       "tasks": 62,
+       "bytes": 216150948,
+       "task_s": 31.6,
+       "cpu_s": 2.6,
+       "NODE_LOCAL": 57,
+       "ANY": 5,
+       "other": 0
+      },
+      "laptop-bottb07g": {
+       "tasks": 87,
+       "bytes": 348255325,
+       "task_s": 5.1,
+       "cpu_s": 2.6,
+       "NODE_LOCAL": 83,
+       "ANY": 4,
+       "other": 0
+      }
+     }
+    }
+   ]
+  },
+  "app-20261129110547-0002": {
+   "result": "20261129T110847Z_a5ccab6.json",
+   "level": 5,
+   "n_nodes": 3,
+   "stages": [
+    {
+     "stage": 3,
+     "n_tasks": 1275,
+     "by_host": {
+      "laptop-bottb07g": {
+       "tasks": 435,
+       "bytes": 1772193966,
+       "task_s": 254.3,
+       "cpu_s": 18.2,
+       "NODE_LOCAL": 427,
+       "ANY": 8,
+       "other": 0
+      },
+      "teddy": {
+       "tasks": 454,
+       "bytes": 1441789464,
+       "task_s": 422.8,
+       "cpu_s": 19.1,
+       "NODE_LOCAL": 272,
+       "ANY": 182,
+       "other": 0
+      },
+      "laptop-4s5ik2d8": {
+       "tasks": 386,
+       "bytes": 1778595701,
+       "task_s": 334.4,
+       "cpu_s": 53.6,
+       "NODE_LOCAL": 386,
+       "ANY": 0,
+       "other": 0
+      }
+     }
+    },
+    {
+     "stage": 12,
+     "n_tasks": 1275,
+     "by_host": {
+      "laptop-4s5ik2d8": {
+       "tasks": 519,
+       "bytes": 2030069098,
+       "task_s": 171.7,
+       "cpu_s": 49.7,
+       "NODE_LOCAL": 519,
+       "ANY": 0,
+       "other": 0
+      },
+      "teddy": {
+       "tasks": 320,
+       "bytes": 1201256507,
+       "task_s": 160.7,
+       "cpu_s": 8.8,
+       "NODE_LOCAL": 272,
+       "ANY": 48,
+       "other": 0
+      },
+      "laptop-bottb07g": {
+       "tasks": 436,
+       "bytes": 1761253526,
+       "task_s": 118.3,
+       "cpu_s": 13.2,
+       "NODE_LOCAL": 427,
+       "ANY": 9,
+       "other": 0
+      }
+     }
+    },
+    {
+     "stage": 21,
+     "n_tasks": 1275,
+     "by_host": {
+      "teddy": {
+       "tasks": 308,
+       "bytes": 1172489782,
+       "task_s": 149.4,
+       "cpu_s": 8.3,
+       "NODE_LOCAL": 272,
+       "ANY": 36,
+       "other": 0
+      },
+      "laptop-4s5ik2d8": {
+       "tasks": 530,
+       "bytes": 2046219467,
+       "task_s": 177.7,
+       "cpu_s": 45.8,
+       "NODE_LOCAL": 530,
+       "ANY": 0,
+       "other": 0
+      },
+      "laptop-bottb07g": {
+       "tasks": 437,
+       "bytes": 1773869882,
+       "task_s": 124.0,
+       "cpu_s": 12.3,
+       "NODE_LOCAL": 427,
+       "ANY": 10,
+       "other": 0
+      }
+     }
+    },
+    {
+     "stage": 30,
+     "n_tasks": 1275,
+     "by_host": {
+      "teddy": {
+       "tasks": 308,
+       "bytes": 1148933405,
+       "task_s": 149.6,
+       "cpu_s": 8.3,
+       "NODE_LOCAL": 272,
+       "ANY": 36,
+       "other": 0
+      },
+      "laptop-4s5ik2d8": {
+       "tasks": 531,
+       "bytes": 2080163870,
+       "task_s": 173.1,
+       "cpu_s": 44.5,
+       "NODE_LOCAL": 531,
+       "ANY": 0,
+       "other": 0
+      },
+      "laptop-bottb07g": {
+       "tasks": 436,
+       "bytes": 1763481856,
+       "task_s": 109.4,
+       "cpu_s": 12.1,
+       "NODE_LOCAL": 427,
+       "ANY": 9,
+       "other": 0
+      }
+     }
+    }
+   ]
+  },
+  "app-20261129112913-0003": {
+   "result": "20261129T114633Z_a5ccab6.json",
+   "level": 1,
+   "n_nodes": 2,
+   "stages": [
+    {
+     "stage": 3,
+     "n_tasks": 250,
+     "by_host": {
+      "teddy": {
+       "tasks": 109,
+       "bytes": 419714446,
+       "task_s": 2863.2,
+       "cpu_s": 13.3,
+       "NODE_LOCAL": 57,
+       "ANY": 52,
+       "other": 0
+      },
+      "laptop-4s5ik2d8": {
+       "tasks": 141,
+       "bytes": 579943844,
+       "task_s": 1936.3,
+       "cpu_s": 28.1,
+       "NODE_LOCAL": 110,
+       "ANY": 31,
+       "other": 0
+      }
+     }
+    },
+    {
+     "stage": 12,
+     "n_tasks": 250,
+     "by_host": {
+      "teddy": {
+       "tasks": 106,
+       "bytes": 419116763,
+       "task_s": 2884.2,
+       "cpu_s": 11.0,
+       "NODE_LOCAL": 57,
+       "ANY": 49,
+       "other": 0
+      },
+      "laptop-4s5ik2d8": {
+       "tasks": 144,
+       "bytes": 580541527,
+       "task_s": 1929.1,
+       "cpu_s": 20.2,
+       "NODE_LOCAL": 110,
+       "ANY": 34,
+       "other": 0
+      }
+     }
+    },
+    {
+     "stage": 21,
+     "n_tasks": 250,
+     "by_host": {
+      "teddy": {
+       "tasks": 105,
+       "bytes": 413168032,
+       "task_s": 2670.9,
+       "cpu_s": 9.1,
+       "NODE_LOCAL": 57,
+       "ANY": 48,
+       "other": 0
+      },
+      "laptop-4s5ik2d8": {
+       "tasks": 145,
+       "bytes": 586490258,
+       "task_s": 1796.2,
+       "cpu_s": 19.6,
+       "NODE_LOCAL": 110,
+       "ANY": 35,
+       "other": 0
+      }
+     }
+    },
+    {
+     "stage": 30,
+     "n_tasks": 250,
+     "by_host": {
+      "teddy": {
+       "tasks": 107,
+       "bytes": 421981769,
+       "task_s": 2780.9,
+       "cpu_s": 9.8,
+       "NODE_LOCAL": 57,
+       "ANY": 50,
+       "other": 0
+      },
+      "laptop-4s5ik2d8": {
+       "tasks": 143,
+       "bytes": 577676521,
+       "task_s": 1872.6,
+       "cpu_s": 21.0,
+       "NODE_LOCAL": 110,
+       "ANY": 33,
+       "other": 0
+      }
+     }
+    }
+   ]
+  },
+  "app-20261129114646-0004": {
+   "result": "20261129T130624Z_a5ccab6.json",
+   "level": 5,
+   "n_nodes": 2,
+   "stages": [
+    {
+     "stage": 3,
+     "n_tasks": 1275,
+     "by_host": {
+      "laptop-4s5ik2d8": {
+       "tasks": 741,
+       "bytes": 2862897867,
+       "task_s": 8613.6,
+       "cpu_s": 105.5,
+       "NODE_LOCAL": 576,
+       "ANY": 165,
+       "other": 0
+      },
+      "teddy": {
+       "tasks": 534,
+       "bytes": 2129681264,
+       "task_s": 12914.0,
+       "cpu_s": 38.7,
+       "NODE_LOCAL": 272,
+       "ANY": 262,
+       "other": 0
+      }
+     }
+    },
+    {
+     "stage": 12,
+     "n_tasks": 1275,
+     "by_host": {
+      "laptop-4s5ik2d8": {
+       "tasks": 746,
+       "bytes": 2881096769,
+       "task_s": 9104.0,
+       "cpu_s": 90.7,
+       "NODE_LOCAL": 576,
+       "ANY": 170,
+       "other": 0
+      },
+      "teddy": {
+       "tasks": 529,
+       "bytes": 2111482362,
+       "task_s": 13645.5,
+       "cpu_s": 35.4,
+       "NODE_LOCAL": 272,
+       "ANY": 257,
+       "other": 0
+      }
+     }
+    },
+    {
+     "stage": 21,
+     "n_tasks": 1275,
+     "by_host": {
+      "teddy": {
+       "tasks": 516,
+       "bytes": 2077086941,
+       "task_s": 14221.2,
+       "cpu_s": 37.8,
+       "NODE_LOCAL": 272,
+       "ANY": 244,
+       "other": 0
+      },
+      "laptop-4s5ik2d8": {
+       "tasks": 759,
+       "bytes": 2915492190,
+       "task_s": 9478.6,
+       "cpu_s": 94.1,
+       "NODE_LOCAL": 576,
+       "ANY": 183,
+       "other": 0
+      }
+     }
+    },
+    {
+     "stage": 30,
+     "n_tasks": 1275,
+     "by_host": {
+      "laptop-4s5ik2d8": {
+       "tasks": 751,
+       "bytes": 2895962648,
+       "task_s": 9650.8,
+       "cpu_s": 95.2,
+       "NODE_LOCAL": 576,
+       "ANY": 175,
+       "other": 0
+      },
+      "teddy": {
+       "tasks": 524,
+       "bytes": 2096616483,
+       "task_s": 14480.0,
+       "cpu_s": 36.5,
+       "NODE_LOCAL": 272,
+       "ANY": 252,
+       "other": 0
+      }
+     }
+    }
+   ]
+  },
+  "app-20261129131150-0005": {
+   "result": "20261129T133133Z_a5ccab6.json",
+   "level": 1,
+   "n_nodes": 1,
+   "stages": [
+    {
+     "stage": 3,
+     "n_tasks": 250,
+     "by_host": {
+      "teddy": {
+       "tasks": 250,
+       "bytes": 999658290,
+       "task_s": 3230.1,
+       "cpu_s": 20.7,
+       "NODE_LOCAL": 57,
+       "ANY": 193,
+       "other": 0
+      }
+     }
+    },
+    {
+     "stage": 12,
+     "n_tasks": 250,
+     "by_host": {
+      "teddy": {
+       "tasks": 250,
+       "bytes": 999658290,
+       "task_s": 3279.3,
+       "cpu_s": 16.8,
+       "NODE_LOCAL": 57,
+       "ANY": 193,
+       "other": 0
+      }
+     }
+    },
+    {
+     "stage": 21,
+     "n_tasks": 250,
+     "by_host": {
+      "teddy": {
+       "tasks": 250,
+       "bytes": 999658290,
+       "task_s": 3246.8,
+       "cpu_s": 17.0,
+       "NODE_LOCAL": 57,
+       "ANY": 193,
+       "other": 0
+      }
+     }
+    },
+    {
+     "stage": 30,
+     "n_tasks": 250,
+     "by_host": {
+      "teddy": {
+       "tasks": 250,
+       "bytes": 999658290,
+       "task_s": 3097.5,
+       "cpu_s": 17.2,
+       "NODE_LOCAL": 57,
+       "ANY": 193,
+       "other": 0
+      }
+     }
+    }
+   ]
+  },
+  "app-20261129133140-0006": {
+   "result": "20261129T150703Z_a5ccab6.json",
+   "level": 5,
+   "n_nodes": 1,
+   "stages": [
+    {
+     "stage": 3,
+     "n_tasks": 1275,
+     "by_host": {
+      "teddy": {
+       "tasks": 1275,
+       "bytes": 4992579131,
+       "task_s": 15890.8,
+       "cpu_s": 81.5,
+       "NODE_LOCAL": 272,
+       "ANY": 1003,
+       "other": 0
+      }
+     }
+    },
+    {
+     "stage": 12,
+     "n_tasks": 1275,
+     "by_host": {
+      "teddy": {
+       "tasks": 1275,
+       "bytes": 4992579131,
+       "task_s": 15915.1,
+       "cpu_s": 69.8,
+       "NODE_LOCAL": 272,
+       "ANY": 1003,
+       "other": 0
+      }
+     }
+    },
+    {
+     "stage": 21,
+     "n_tasks": 1275,
+     "by_host": {
+      "teddy": {
+       "tasks": 1275,
+       "bytes": 4992579131,
+       "task_s": 17571.3,
+       "cpu_s": 76.6,
+       "NODE_LOCAL": 272,
+       "ANY": 1003,
+       "other": 0
+      }
+     }
+    },
+    {
+     "stage": 30,
+     "n_tasks": 1275,
+     "by_host": {
+      "teddy": {
+       "tasks": 1275,
+       "bytes": 4992579131,
+       "task_s": 16057.6,
+       "cpu_s": 74.1,
+       "NODE_LOCAL": 272,
+       "ANY": 1003,
+       "other": 0
+      }
+     }
+    }
+   ]
+  }
+ }
+}
