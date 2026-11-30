@@ -154,6 +154,13 @@ def main(argv: list[str] | None = None) -> dict:
               "countries": a.countries if a.countries is not None else "ALL",
               "out": a.out, "rules": a.rules, "rules_version": rules.get("version"),
               "spark_master": spark.sparkContext.master, **extra}
+    if a.level is not None or a.countries is None:         # đường toàn cầu chạy trên cụm: nhãn cụm suy từ executor thật
+        from bdwf.experiments.e1_formats import cluster_label, spark_node_config
+
+        node_config = spark_node_config(spark)             # sau job: executor đã đăng ký
+        config |= {"cluster": cluster_label(node_config["spark_master"], node_config["executors"]),
+                   "executor_hosts": sorted({e["host"] for e in node_config["executors"]}),
+                   "node_config": node_config}
     path = write_result("p3_clean", config, metrics)
     print(f"đã ghi {path}")
     return metrics

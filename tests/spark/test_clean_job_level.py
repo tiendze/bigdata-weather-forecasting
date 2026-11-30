@@ -93,6 +93,17 @@ def test_level_config_records_level_files_bytes_packing(spark, tmp_path, job):
     assert str(job["open_cost"]) == str(spark.conf.get("spark.sql.files.maxPartitionBytes"))   # one-file: openCost = maxPartitionBytes
 
 
+def test_level_path_records_cluster_label_and_executor_hosts(spark, tmp_path, job):
+    """Đường --level/ALL không được ghi cứng "single-node": nhãn suy từ spark_node_config (phiên test = local)."""
+    paths = stage_raw(tmp_path)
+    man = write_manifest(tmp_path, [paths["vm"], paths["th"]])
+    clean_job.main(argv(tmp_path, level=1, countries="VM", manifests_dir=man, out=str(tmp_path / "g")))
+    c = job["config"]
+    assert c["cluster"] == "local" and c["executor_hosts"] == [] and c["node_config"]["spark_master"].startswith("local")
+    clean_job.main(argv(tmp_path, raw=tmp_path / "raw" / "psv", countries="ALL", out=str(tmp_path / "g2")))
+    assert job["config"]["cluster"] == "local" and "executor_hosts" in job["config"]
+
+
 def test_level_with_country_filter_still_filters(spark, tmp_path, job):
     paths = stage_raw(tmp_path)
     man = write_manifest(tmp_path, [paths["vm"], paths["th"]])
@@ -154,3 +165,4 @@ def test_vn_path_unchanged(spark, tmp_path, job):
     assert m["per_year"][2023]["n_stations_raw"] == 2                          # VMM00048802 + VMM00048820, không có TH
     c = job["config"]
     assert c["countries"] == ["VM"] and not ({"level", "n_files", "total_bytes", "packing"} & set(c))
+    assert c["cluster"] == "single-node" and not ({"executor_hosts", "node_config"} & set(c))   # hình dạng bản ghi VN không đổi
