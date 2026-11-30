@@ -81,9 +81,13 @@ def test_single_process_matches_spark_predict_windows(spark, tmp_path):
 
     out = tmp_path / "single" / "pred.parquet"
     res = E.single_process_predict(wdir, d, 16, out_path=out)
+    assert pq.read_schema(out).field("t_start").type == pa.timestamp("us", tz="UTC")       # Spark 3.x từ chối ns
     single = pq.read_table(out).to_pandas()
     assert list(single.columns) == ["station", "t_start", "horizon", "y", "model", "run_id"]
     assert res["n_windows"] == len(single) == n
+
+    back = spark.read.parquet(str(out))                                                     # Spark đọc lại được file đã ghi
+    assert dict(back.dtypes)["t_start"] == "timestamp" and back.count() == n
 
     spark_rows = predict_windows(spark.read.parquet(str(wdir)), str(d), batch_size=16).collect()
     assert len(spark_rows) == n

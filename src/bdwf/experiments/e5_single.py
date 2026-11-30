@@ -62,7 +62,8 @@ def _predictions_table(table: pa.Table, y: np.ndarray, horizon: int, model_name:
     n, width = y.shape
     y_col = pa.ListArray.from_arrays(pa.array(np.arange(0, (n + 1) * width, width, dtype=np.int32)),
                                      pa.array(np.ascontiguousarray(y).reshape(-1), pa.float32()))
-    return pa.table({"station": table["station"], "t_start": table["t_start"],
+    t_start = table["t_start"].cast(pa.timestamp("us", tz="UTC"))     # Spark 3.x đọc được micros; INT96 -> ns thì bị từ chối
+    return pa.table({"station": table["station"], "t_start": t_start,
                      "horizon": pa.array(np.full(n, horizon, dtype=np.int32)), "y": y_col,
                      "model": pa.array([model_name] * n, pa.string()), "run_id": pa.array([run_id] * n, pa.string())})
 
