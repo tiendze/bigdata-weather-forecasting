@@ -24,46 +24,14 @@ import torch  # noqa: E402
 
 from bdwf.common.results import write_result  # noqa: E402
 from bdwf.common.splits import split_index_range  # noqa: E402
-from bdwf.ml.export import export_checkpoint, load_torchscript_cpu  # noqa: E402
-from bdwf.ml.models import build_model, load_config  # noqa: E402
+from bdwf.ml.export import load_torchscript_cpu  # noqa: E402
 from bdwf.ml.vn_data import load_vn_arrays  # noqa: E402
 from bdwf.ml.windows import window_starts  # noqa: E402
 from bdwf.spark import predict as P  # noqa: E402
 from bdwf.spark.features import CHANNELS  # noqa: E402
 from bdwf.spark.jobs import predict_job as J  # noqa: E402
-from bdwf.spark.windows import WINDOW_SCHEMA  # noqa: E402
 from tests.helpers.tiny_export import STATIONS, make_tiny_export  # noqa: E402
-
-K = len(CHANNELS)
-HP = load_config()["dlinear"]["params"]
-
-
-def make_model_dir(path, lookback, horizon, data_meta_commit="tiny", seed=0):
-    """Export thật một DLinear nhỏ (vai trò A, mọi trạm dùng chung trọng số) vào `path`; trả về path."""
-    torch.manual_seed(seed)
-    model = build_model("dlinear", K, lookback, horizon, HP).eval()
-    meta = {"model": "dlinear", "role": "A", "n_channels": K, "lookback": lookback, "horizon": horizon,
-            "hparams": HP, "channels": list(CHANNELS), "stations": list(STATIONS),
-            "columns": [f"{s}__{c}" for s in STATIONS for c in CHANNELS],
-            "mean": [0.0] * K, "std": [1.0] * K, "data_meta_commit": data_meta_commit, "seed": seed}
-    export_checkpoint(model, meta, path, torch.randn(2, lookback, K))
-    return path
-
-
-def windows_pdf(n, lookback, seed=0, offset=0):
-    """n cửa sổ giả: station S0..S2, t_start duy nhất (offset + i) * 3 giờ, x ngẫu nhiên float32 độ dài lookback*K."""
-    rng = np.random.default_rng(seed)
-    idx = np.arange(offset, offset + n)
-    return pd.DataFrame({
-        "station": [f"S{i % 3}" for i in idx],
-        "t_start": pd.Timestamp("2020-01-01") + pd.to_timedelta(idx * 3, unit="h"),
-        "x": pd.Series(list(rng.normal(size=(n, lookback * K)).astype(np.float32)), dtype=object)})
-
-
-def windows_df(spark, pdf):
-    """pandas -> DataFrame Spark theo WINDOW_SCHEMA (createDataFrame không nhận np.float32 nên đổi x sang list float)."""
-    rows = [(s, t.to_pydatetime(), x.tolist()) for s, t, x in zip(pdf["station"], pdf["t_start"], pdf["x"])]
-    return spark.createDataFrame(rows, WINDOW_SCHEMA)
+from tests.helpers.tiny_model import K, make_model_dir, windows_df, windows_pdf  # noqa: E402
 
 
 def direct_forward(model_dir, x2d, lookback):

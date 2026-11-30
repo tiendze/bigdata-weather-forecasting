@@ -20,14 +20,16 @@ import json
 import os
 import posixpath
 from pathlib import Path
-from typing import Iterable, Iterator
+from typing import TYPE_CHECKING, Iterable, Iterator
 
 import numpy as np
 import pandas as pd
 import torch
-from pyspark.sql import DataFrame
 
 from bdwf.ml.export import load_torchscript_cpu
+
+if TYPE_CHECKING:       # pyspark chỉ cần cho kiểu: baseline một tiến trình (e5_single) import lõi suy luận mà không có pyspark
+    from pyspark.sql import DataFrame
 
 PRED_SCHEMA = "station string, t_start timestamp, horizon int, y array<float>, model string, run_id string"
 
