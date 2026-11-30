@@ -19,8 +19,9 @@ from __future__ import annotations
 import json
 import os
 import posixpath
+import time
 from pathlib import Path
-from typing import TYPE_CHECKING, Iterable, Iterator
+from typing import TYPE_CHECKING, Callable, Iterable, Iterator
 
 import numpy as np
 import pandas as pd
@@ -81,11 +82,16 @@ def forward_array(model: torch.jit.ScriptModule, x: np.ndarray, lookback: int, n
 
 
 def predict_partition(batches: Iterable[pd.DataFrame], model_dir: str, batch_size: int, run_id: str,
-                      num_threads: int | None = None) -> Iterator[pd.DataFrame]:
+                      num_threads: int | None = None, *,
+                      on_forward: Callable[[float, int], None] | None = None) -> Iterator[pd.DataFrame]:
     """Hàm chạy trong worker: các batch pandas `station, t_start, x` -> các batch `PRED_SCHEMA`.
 
     `model_dir` là đường dẫn CỤC BỘ đã resolve (worker: `SparkFiles.get`). Model nạp một lần mỗi tiến trình,
     `num_threads` (nếu có) đặt cho torch. Batch rỗng không sinh dòng nào.
+
+    `on_forward(giây, số_lần_forward)` (tùy chọn, E5): sau mỗi batch pandas gọi một lần với thời gian của riêng
+    `forward_array` (không tính xếp mảng) và số lần forward = ceil(số dòng / batch_size). Cùng định nghĩa "một lô" với
+    baseline một tiến trình (`e5_single`); không đặt thì hành vi y như cũ.
     """
     model, cfg = load_model(model_dir)
     if num_threads:
@@ -94,7 +100,11 @@ def predict_partition(batches: Iterable[pd.DataFrame], model_dir: str, batch_siz
     for pdf in batches:
         if len(pdf) == 0:
             continue
-        y = forward_array(model, stack_windows(pdf["x"], lookback, n_channels), lookback, n_channels, batch_size)
+        x = stack_windows(pdf["x"], lookback, n_channels)
+        t0 = time.perf_counter()
+        y = forward_array(model, x, lookback, n_channels, batch_size)
+        if on_forward is not None:
+            on_forward(time.perf_counter() - t0, -(-len(pdf) // batch_size))
         if y.shape[1] != horizon * n_channels:
             raise ValueError(f"model trả {y.shape[1]} giá trị mỗi cửa sổ, config nói horizon*n_channels = "
                              f"{horizon}*{n_channels}")
@@ -119,16 +129,29 @@ def check_distributable(master: str, model_dir: str) -> None:
                          f"({model_dir}); hãy đưa model lên HDFS và dùng đường dẫn hdfs://… (vd. hdfs:///models/<run>)")
 
 
-def predict_windows(df_windows: DataFrame, model_dir: str, batch_size: int = 256) -> DataFrame:
+def predict_windows(df_windows: DataFrame, model_dir: str, batch_size: int = 256, *,
+                    timing_accumulators: tuple | None = None) -> DataFrame:
     """Dự báo phân tán: `df_windows` (`WINDOW_SCHEMA`) -> DataFrame `PRED_SCHEMA`, một dòng mỗi cửa sổ.
 
     `model_dir` chứa model.ts + config.json (Phase 4 `export_checkpoint`), gửi tới worker bằng addFile (xem docstring
     module). `run_id` = tên thư mục model. Không collect dữ liệu về driver.
+
+    `timing_accumulators` (tùy chọn, E5): cặp `(giây_forward, số_lần_forward)` là hai accumulator Spark (hoặc object nào có
+    `.add`) do driver tạo MỚI cho mỗi lần chạy; `predict_partition` cộng vào đó qua `on_forward`. Đọc `.value` sau
+    khi action kết thúc. Không truyền thì hành vi như cũ.
     """
     sc = df_windows.sparkSession.sparkContext
     check_distributable(sc.master, model_dir)
     sc.addFile(model_dir, recursive=True)
     name = posixpath.basename(model_dir.rstrip("/\\"))
+
+    on_forward = None
+    if timing_accumulators is not None:
+        sec_acc, calls_acc = timing_accumulators
+
+        def on_forward(seconds: float, calls: int) -> None:
+            sec_acc.add(seconds)
+            calls_acc.add(calls)
 
     def run(batches: Iterator[pd.DataFrame]) -> Iterator[pd.DataFrame]:
         from pyspark import SparkFiles, TaskContext
@@ -137,6 +160,7 @@ def predict_windows(df_windows: DataFrame, model_dir: str, batch_size: int = 256
         path = SparkFiles.get(name)
         if not os.path.isdir(path):        # addFile hỏng vẫn trả đường dẫn; báo rõ thay vì lỗi torch.jit.load khó hiểu
             raise FileNotFoundError(f"worker không thấy thư mục model {name!r} ở {path} (addFile {model_dir} thất bại?)")
-        yield from predict_partition(batches, path, batch_size, name, num_threads=ctx.cpus() if ctx else None)
+        yield from predict_partition(batches, path, batch_size, name, num_threads=ctx.cpus() if ctx else None,
+                                     on_forward=on_forward)
 
     return df_windows.mapInPandas(run, PRED_SCHEMA)

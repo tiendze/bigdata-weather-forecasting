@@ -313,11 +313,18 @@ def attach_monitor(results_dir: str | Path, monitor_dirs: list[Path], *, experim
     tắt CPU/RAM/mạng/đĩa cho từng cửa sổ chạy (lần đầu + các lần đo) bằng `summarize_interval`, ghi
     `<results_dir>/<experiment>/monitor/<tên file>.json`. File monitor đã có thì bỏ qua trừ khi `force`. Node đáng có
     mà không có CSV nằm trong `missing_nodes` (không phải lỗi); node không tham gia thì nằm trong `not_applicable_nodes`
-    (E2 Pandas chạy một máy node-1 nên chỉ node-1 được mong đợi). Cửa sổ không có mẫu thì ghi {"error": ...}; `sources`
-    là đường dẫn POSIX. Trả các file đã ghi."""
-    if experiment not in ("E2", "E3"):
-        raise ValueError(f"experiment phải là E2 hoặc E3, nhận {experiment!r}")
-    records = load_records(results_dir) if experiment == "E3" else e2_load_records(results_dir)
+    (E2 Pandas và E5 engine single chạy một máy node-1 nên chỉ node-1 được mong đợi). Cửa sổ không có mẫu thì ghi
+    {"error": ...}; `sources` là đường dẫn POSIX. `experiment` = "E5" đọc bản ghi của e5_predict (import trễ vì e5_predict
+    import module này). Trả các file đã ghi."""
+    if experiment not in ("E2", "E3", "E5"):
+        raise ValueError(f"experiment phải là E2, E3 hoặc E5, nhận {experiment!r}")
+    if experiment == "E3":
+        records = load_records(results_dir)
+    elif experiment == "E2":
+        records = e2_load_records(results_dir)
+    else:
+        from bdwf.experiments.e5_predict import load_records as e5_load_records
+        records = e5_load_records(results_dir)
     written = []
     for name, rec in records:
         path = Path(results_dir) / experiment / "monitor" / name
@@ -325,7 +332,8 @@ def attach_monitor(results_dir: str | Path, monitor_dirs: list[Path], *, experim
             continue
         m, c = rec["metrics"], rec["config"]
         first, runs = m.get("first_run"), m.get("runs", [])
-        pandas_one_host = experiment == "E2" and c.get("engine") == "pandas"
+        pandas_one_host = (experiment == "E2" and c.get("engine") == "pandas") or \
+                          (experiment == "E5" and c.get("engine") == "single")
         nodes, sources, missing, not_applicable = {}, {}, [], []
         for node in NODE_HOSTS:
             if pandas_one_host and node != "node-1":

@@ -32,6 +32,27 @@ def test_calls_n_plus_one_and_first_run_separate():
     assert [x["metrics"]["score"] for x in r["runs"]] == [4.0, 5.0, 6.0]
 
 
+def test_stop_after_first_true_returns_only_first_run():
+    fn, st = _counter([10.0, 4.0, 5.0, 6.0])
+    r = run_repeated(fn, stop_after_first=lambda rec: rec["metrics"]["score"] > 5)
+    assert st["calls"] == 1 and r["stopped_after_first"] is True
+    assert r["first_run"]["metrics"]["score"] == 10.0 and r["runs"] == [] and r["summary"] == {}
+    assert set(r["first_run"]) == {"start_utc", "end_utc", "seconds", "metrics"}
+
+
+def test_stop_after_first_false_behaves_like_default():
+    fn, st = _counter([1.0, 4.0, 5.0, 6.0])
+    r = run_repeated(fn, stop_after_first=lambda rec: False)
+    assert st["calls"] == 4 and "stopped_after_first" not in r and len(r["runs"]) == 3 and r["summary"]["score"]
+
+
+def test_stop_after_first_still_validates_n_measured_first():
+    fn, st = _counter([1.0])
+    with pytest.raises(ValueError):
+        run_repeated(fn, n_measured=2, stop_after_first=lambda rec: True)
+    assert st["calls"] == 0
+
+
 def test_custom_n_measured():
     fn, st = _counter([1.0, 2.0, 3.0, 4.0, 5.0, 6.0])
     r = run_repeated(fn, n_measured=5)

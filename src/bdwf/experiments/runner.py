@@ -16,7 +16,8 @@ def _is_number(v) -> bool:
     return isinstance(v, (int, float)) and not isinstance(v, bool)
 
 
-def run_repeated(fn: Callable[[], dict], n_measured: int = 3) -> dict:
+def run_repeated(fn: Callable[[], dict], n_measured: int = 3, *,
+                 stop_after_first: Callable[[dict], bool] | None = None) -> dict:
     """Gọi `fn` đúng `n_measured + 1` lần (lần 1 là lần đầu, ghi riêng).
 
     `n_measured < 3` thì ném ValueError ngay, trước khi gọi `fn`.
@@ -26,6 +27,10 @@ def run_repeated(fn: Callable[[], dict], n_measured: int = 3) -> dict:
     summary gồm "seconds" và mỗi metric là int/float (không tính bool) ở TẤT CẢ các lần; metric
     thiếu hoặc không phải số ở bất kỳ lần nào (ví dụ "status": "oom") thì không được tóm tắt
     nhưng vẫn nằm trong "metrics" của từng lần.
+
+    `stop_after_first(bản ghi lần 1)` (tùy chọn, E5 --max-first-run-s): trả True thì dừng ngay sau lần 1, trả
+    {"first_run": bản ghi lần 1, "runs": [], "summary": {}, "stopped_after_first": True}. Không truyền (hoặc trả False)
+    thì y như cũ và kết quả không có khóa "stopped_after_first".
     """
     if n_measured < 3:
         raise ValueError("n_measured phải >= 3 (summarize_runs cần 1 lần đầu + >= 3 lần đo)")
@@ -36,6 +41,8 @@ def run_repeated(fn: Callable[[], dict], n_measured: int = 3) -> dict:
             metrics = fn()
         records.append({"start_utc": start, "end_utc": now_utc_iso(),
                         "seconds": t.seconds, "metrics": metrics})
+        if len(records) == 1 and stop_after_first is not None and stop_after_first(records[0]):
+            return {"first_run": records[0], "runs": [], "summary": {}, "stopped_after_first": True}
 
     summary = {}
     for name in records[0]["metrics"]:
