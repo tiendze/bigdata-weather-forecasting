@@ -28,7 +28,8 @@ tính nạp model; các lần đo sau là "ấm" và là thứ dùng cho điểm
 
     spark-submit --master spark://localhost:7077 --py-files /workspace/dist/bdwf.zip \
         /workspace/src/bdwf/experiments/e5_predict.py run --engine spark --model A_h8_l96 --levels 100,500,all --k 112 \
-        --nodes-label n3 --workers node-1,node-2,node-3 --network-label tailscale-internet --network-json results/E3/network.json
+        --nodes-label n3 --workers node-1,node-2,node-3 --network-label tailscale-internet --network-json results/env/network_e5_<nhãn>_<ngày>.json
+    # (file đó do infra/scripts/check-network.ps1 -Out ... tạo NGAY TRƯỚC khi đo, như E3; không dùng lại file của E3)
     python -m bdwf.experiments.e5_predict run --engine single --model A_h8_l96 --levels 100,500 --k 112 --nodes-label n1 --threads 8
     python -m bdwf.experiments.e5_predict attach-monitor --monitor-dir logs/monitor/collected
     python -m bdwf.experiments.e5_predict summary      # results/E5/summary.csv + break_even.json
@@ -833,6 +834,14 @@ def _cmd_run(a: argparse.Namespace) -> int:
         from bdwf.spark.session import get_spark
 
         spark = get_spark("e5_run")                   # MỘT phiên cho mọi mức của lần gọi này
+    written = 0
+
+    def finish(code: int) -> int:
+        """Thoát sớm sau khi đã ghi ít nhất một mức: dựng lại summary.csv để file khớp các bản ghi đã có."""
+        if written:
+            print(f"đã dựng {write_summary_csv(a.out_dir)}")
+        return code
+
     for i, level in enumerate(a.levels):
         try:
             out = e5_run(level, a.engine, len(a.workers) if a.engine == "spark" else None, a.model, k=a.k,
@@ -844,16 +853,16 @@ def _cmd_run(a: argparse.Namespace) -> int:
                          stable_s=a.stable_s)
         except e3.WorkerMismatch as e:
             print(f"TỪ CHỐI mức {level}: {e}. Dừng/bật spark-worker cho khớp --workers rồi chạy lại; mức này chưa ghi gì.")
-            return 2
+            return finish(2)
         except (ValueError, FileNotFoundError) as e:
             print(f"LỖI mức {level}: {e}", file=sys.stderr)
-            return 2
+            return finish(2)
         c, m = out["config"], out["metrics"]
         if c.get("after_run_problem"):
             reason = f"tập executor sau khi đo khác --workers: {c['after_run_problem']}"
             print(f"TỪ CHỐI KẾT QUẢ mức {level}: {reason}. Không ghi vào results/E5; bản ghi để ở E5_rejected.")
             print(f"đã ghi {write_result('E5_rejected', c, {**m, 'rejected_reason': reason}, out_dir=a.out_dir)}")
-            return 3
+            return finish(3)
         if c["prepare_file"] is None:
             print(f"CHÚ Ý mức {level}: không thấy bản ghi E5_prepare của {c['hdfs_windows']} trong {a.out_dir}/E5_prepare: "
                   f"chưa đối chiếu được số cửa sổ và node đã ghi cửa sổ với --workers")
@@ -865,8 +874,8 @@ def _cmd_run(a: argparse.Namespace) -> int:
             print(f"mức {level}: {c['n_stations']} trạm, {c['n_windows']} cửa sổ; lần đầu {s['first_run']:.1f} w/s, "
                   f"đo {s['mean']:.1f} ± {s['std']:.1f} w/s")
         print(f"đã ghi {write_result('E5', c, m, out_dir=a.out_dir)}")
-    print(f"đã dựng {write_summary_csv(a.out_dir)}")
-    return 0
+        written += 1
+    return finish(0)
 
 
 def main(argv: list[str] | None = None) -> int:

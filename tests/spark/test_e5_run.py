@@ -5,11 +5,15 @@ Test phần cần Spark của runner E5 (G6, FR-SRV-2, FR-EXP-3/4) trên phiên 
   maxRecordsPerBatch = 40, batch_size = 16 cho 3 + 3 + 2 = 8 lần forward;
 - `e5_run` engine spark trên thư mục cửa sổ nhỏ (kiểm tập worker được tiêm giả, vì phiên local không có executor ngoài driver):
   bản ghi hợp lệ (1 lần đầu + 3 lần đo, số tác vụ = số file, số lô khớp định nghĩa), hai mức cùng một phiên (chỉ mức đầu lạnh),
-  trần --max-first-run-s, lệch worker trước (không đo, không ghi) / sau khi đo (đánh dấu), kiểm worker mặc định từ chối phiên local.
+  trần --max-first-run-s, lệch worker trước (không đo, không ghi) / sau khi đo (đánh dấu), kiểm worker mặc định từ chối phiên local;
+- CLI `main(["run", "--engine", "spark", ...])` (get_spark và kiểm worker được tiêm): một phiên cho nhiều mức, bản ghi + summary.csv
+  trong thư mục kết quả tạm; lệch sau khi đo -> E5_rejected + exit 3; lệch trước -> exit 2 không ghi gì (hoặc chỉ summary của mức đã ghi).
 
 Mỗi test dùng tên thư mục model DUY NHẤT (phiên Spark dùng chung, addFile cùng tên từ hai đường dẫn xung đột).
 Chạy trong container: docker exec -w /workspace bdwf-tools python -m pytest tests/spark/test_e5_run.py -q
 """
+import csv
+import json
 import math
 
 import pyarrow.parquet as pq
@@ -163,3 +167,89 @@ def test_e5_run_spark_default_worker_check_rejects_local_session(spark, setup, m
     with pytest.raises(e3.WorkerMismatch, match="không có executor"):
         run(spark, p, "m_e5_run_f", verify_workers=None, wait_s=0, stable_s=0)
     assert not p["pred"].exists()
+
+
+# ---------------------------------------------------------------- CLI run --engine spark (_cmd_run)
+
+class CliEnv:
+    """Dựng thư mục cửa sổ <root>/n1/n<mức>_k50 cục bộ, tiêm get_spark (phiên test) và kiểm worker; main(...) chạy CLI thật."""
+
+    def __init__(self, spark, tmp_path, monkeypatch, name, levels=("3",), after=("node-1",), verify_fail_on=None):
+        import bdwf.spark.session as session
+
+        self.tmp, self.name, self.levels = tmp_path, name, list(levels)
+        self.model = tmp_path / name
+        make_model_dir(self.model, L, H)
+        for lv in self.levels:
+            export_windows(windows_df(spark, windows_pdf(60, L, seed=4)).repartition(2),
+                           tmp_path / "win" / "n1" / f"n{lv}_k50")
+        self.get_spark_calls, self.verify_calls = [], []
+
+        def get_spark(app, conf=None):
+            self.get_spark_calls.append(app)
+            return spark
+
+        def verify(sp, workers, *rest):
+            self.verify_calls.append(list(workers))
+            if verify_fail_on == len(self.verify_calls):
+                raise e3.WorkerMismatch("executor thật chạy trên ['node-2']")
+            return node_config("node-1")
+
+        monkeypatch.setattr(session, "get_spark", get_spark)
+        monkeypatch.setattr(E, "_verify_workers_default", verify)
+        monkeypatch.setattr(E, "spark_node_config", lambda s: node_config(*after))
+        self.res = tmp_path / "res"
+
+    def run(self):
+        return E.main(["run", "--engine", "spark", "--model", self.name, "--levels", ",".join(self.levels), "--k", "50",
+                       "--nodes-label", "n1", "--workers", "node-1", "--network-label", "same-wifi",
+                       "--batch-size", str(BS), "--out-root", str(self.tmp / "win"), "--pred-root", str(self.tmp / "pred"),
+                       "--model-dir-hdfs", str(self.model), "--out-dir", str(self.res)])
+
+    def files(self, sub):
+        d = self.res / sub
+        return sorted(p for p in d.glob("*.json")) if d.exists() else []
+
+
+def test_cli_spark_ok_two_levels_one_session_writes_records_and_summary(spark, tmp_path, monkeypatch, capsys):
+    env = CliEnv(spark, tmp_path, monkeypatch, "m_e5_cli_ok", levels=("3", "all"))
+    assert env.run() == 0
+    assert env.get_spark_calls == ["e5_run"]                                    # MỘT phiên cho cả hai mức
+    recs = E.load_records(env.res)
+    assert len(recs) == 2 and not env.files("E5_rejected")
+    cfgs = [r["config"] for _, r in recs]
+    assert [c["cold_start"] for c in cfgs] == [True, False] and [c["level"] for c in cfgs] == [3, "all"]
+    assert all(c["engine"] == "spark" and c["n_nodes"] == 1 and c["workers_match_after_run"] for c in cfgs)
+    assert all(r["metrics"]["status"] == "ok" and len(r["metrics"]["runs"]) == 3 for _, r in recs)
+    with open(env.res / "E5" / "summary.csv", encoding="utf-8", newline="") as fh:
+        rows = list(csv.DictReader(fh))
+    assert [r["level"] for r in rows] == ["3", "all"] and all(r["engine"] == "spark" for r in rows)
+    assert (env.res / "E5" / "break_even.json").exists()
+    out = capsys.readouterr().out
+    assert out.count("đã ghi") >= 3 and "đã dựng" in out
+
+
+def test_cli_spark_mismatch_after_run_writes_rejected_not_e5_and_exits_3(spark, tmp_path, monkeypatch, capsys):
+    env = CliEnv(spark, tmp_path, monkeypatch, "m_e5_cli_after", after=("node-1", "node-2"))     # node-2 vào sau khi đo
+    assert env.run() == 3
+    assert not env.files("E5") and not (env.res / "E5" / "summary.csv").exists()
+    (rej,) = env.files("E5_rejected")
+    rec = json.loads(rej.read_text(encoding="utf-8"))
+    assert rec["experiment"] == "E5_rejected" and "node-2" in rec["metrics"]["rejected_reason"]
+    assert rec["config"]["workers_match_after_run"] is False and rec["metrics"]["status"] == "ok"
+    assert "TỪ CHỐI KẾT QUẢ" in capsys.readouterr().out
+
+
+def test_cli_spark_mismatch_before_run_exits_2_and_writes_nothing(spark, tmp_path, monkeypatch, capsys):
+    env = CliEnv(spark, tmp_path, monkeypatch, "m_e5_cli_before", verify_fail_on=1)
+    assert env.run() == 2
+    assert not env.res.exists() and not (tmp_path / "pred").exists()
+    assert "TỪ CHỐI mức 3" in capsys.readouterr().out
+
+
+def test_cli_spark_early_exit_after_first_level_still_rebuilds_summary(spark, tmp_path, monkeypatch):
+    env = CliEnv(spark, tmp_path, monkeypatch, "m_e5_cli_early", levels=("3", "all"), verify_fail_on=2)
+    assert env.run() == 2                                                       # mức 3 đã ghi, mức all bị từ chối trước khi đo
+    assert len(E.load_records(env.res)) == 1
+    with open(env.res / "E5" / "summary.csv", encoding="utf-8", newline="") as fh:
+        assert [r["level"] for r in csv.DictReader(fh)] == ["3"]
