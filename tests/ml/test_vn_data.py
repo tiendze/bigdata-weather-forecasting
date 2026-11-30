@@ -122,6 +122,13 @@ def test_top_stations_deterministic(tmp_path):
     assert top_stations_by_coverage(tmp_path / "coverage.json", 2) == ["C", "A"]
 
 
+def test_rank_stations_from_dict_is_the_single_ranking_rule():
+    from bdwf.ml.vn_data import rank_stations
+    cov = {"B": {"coverage": 0.9, "kept": True}, "A": {"coverage": 0.9, "kept": True},
+           "C": {"coverage": 0.95, "kept": True}, "Z": {"coverage": 0.99, "kept": False}}
+    assert rank_stations(cov) == ["C", "A", "B"]
+
+
 def test_top_stations_skips_not_kept_and_caps_n(tmp_path):
     obj = {"A": {"coverage": 0.99, "kept": False}, "B": {"coverage": 0.9, "kept": True},
            "C": {"coverage": 0.8, "kept": True}}

@@ -140,6 +140,24 @@ def test_get_copies_hdfs_file_to_local_path():
     assert calls == [["hdfs", "dfs", "-get", "/raw/ghcnh/psv/year=2023/a.psv", str(Path("/e2/psv/a.psv.part"))]]
 
 
+def test_list_sizes_parses_ls_long_format():
+    out = ("Found 4 items\n"
+           "-rw-r--r--   1 root supergroup          0 2026-11-30 10:00 /e5/w/_SUCCESS\n"
+           "-rw-r--r--   1 root supergroup      12345 2026-11-30 10:00 /e5/w/part-00000-a.snappy.parquet\n"
+           "drwxr-xr-x   - root supergroup          0 2026-11-30 10:00 /e5/w/sub\n"
+           "-rw-r--r--   1 root supergroup        678 2026-11-30 10:00 /e5/w/part-00001-a.snappy.parquet\n")
+    cli, calls = make([res(out=out)])
+    assert cli.list_sizes("/e5/w") == {"_SUCCESS": 0, "part-00000-a.snappy.parquet": 12345, "part-00001-a.snappy.parquet": 678}
+    assert calls == [["hdfs", "dfs", "-ls", "/e5/w"]]
+
+
+def test_list_sizes_missing_dir_is_empty_and_other_failure_raises():
+    cli, _ = make([res(rc=1, err="ls: `/x': No such file or directory"), res(rc=1, err="ls: boom")])
+    assert cli.list_sizes("/x") == {}
+    with pytest.raises(RuntimeError, match="boom"):
+        cli.list_sizes("/x")
+
+
 def test_get_failure_raises():
     cli, _ = make([res(rc=1, err="get: boom")])
     with pytest.raises(RuntimeError, match="boom"):

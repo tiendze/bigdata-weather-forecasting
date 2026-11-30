@@ -46,6 +46,21 @@ class HdfsCli:
             raise self._fail(args, r)
         return {posixpath.basename(line.strip()) for line in r.stdout.splitlines() if line.strip()}
 
+    def list_sizes(self, hdfs_dir: str) -> dict[str, int]:
+        """`hdfs dfs -ls`: {tên file: size byte} của các file (không thư mục) trong `hdfs_dir`; chưa có thư mục -> {}."""
+        args = ["hdfs", "dfs", "-ls", hdfs_dir]
+        r = self._run(args)
+        if r.returncode != 0:
+            if "No such file or directory" in r.stderr:
+                return {}
+            raise self._fail(args, r)
+        sizes: dict[str, int] = {}
+        for line in r.stdout.splitlines():
+            parts = line.split()
+            if len(parts) >= 8 and parts[0].startswith("-") and parts[4].isdigit():   # bỏ "Found N items" và thư mục
+                sizes[posixpath.basename(parts[-1])] = int(parts[4])
+        return sizes
+
     def put(self, local: Path, hdfs_path: str, replication: int | None = None) -> None:
         # HDFS tự ghi `<tên>._COPYING_` rồi đổi tên khi xong, nên không có file dở mang tên thật.
         # Tùy chọn chung `-D` phải đứng TRƯỚC lệnh con `-put`.

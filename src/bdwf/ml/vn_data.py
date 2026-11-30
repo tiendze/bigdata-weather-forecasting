@@ -70,12 +70,16 @@ def load_vn_arrays(data_dir: str | Path, stations: list[str] | None = None) -> V
         mean=mean.astype(np.float32), std=std.astype(np.float32))
 
 
-def top_stations_by_coverage(coverage_json: Path, n: int) -> list[str]:
-    """`n` trạm có `kept` = true, coverage giảm dần, bằng nhau thì theo tên tăng dần."""
-    cov = json.loads(Path(coverage_json).read_text(encoding="utf-8"))
+def rank_stations(cov: dict) -> list[str]:
+    """Mọi trạm có `kept` = true của `coverage.json` (đã đọc thành dict), coverage giảm dần, bằng nhau thì theo tên tăng dần."""
     kept = [(s, v["coverage"]) for s, v in cov.items() if v["kept"]]
     kept.sort(key=lambda t: (-t[1], t[0]))
-    return [s for s, _ in kept[:n]]
+    return [s for s, _ in kept]
+
+
+def top_stations_by_coverage(coverage_json: Path, n: int) -> list[str]:
+    """`n` trạm đầu của `rank_stations` (kept, coverage giảm dần, bằng nhau thì theo tên tăng dần)."""
+    return rank_stations(json.loads(Path(coverage_json).read_text(encoding="utf-8")))[:n]
 
 
 class WideWindowDataset(Dataset):
