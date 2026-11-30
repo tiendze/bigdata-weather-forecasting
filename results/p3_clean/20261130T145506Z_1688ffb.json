@@ -1,0 +1,175 @@
+{
+  "experiment": "p3_clean",
+  "timestamp_utc": "2026-11-30T14:55:06Z",
+  "git_commit": "1688ffb04e2a5a7153a77d210f23427960694cd8",
+  "git_dirty": true,
+  "git_status_porcelain": [
+    " M .gitattributes",
+    " M .gitignore",
+    " M .gitmodules",
+    " M CLAUDE.md",
+    " M LICENSE",
+    " M config/ghcnh_rules.yaml",
+    " M config/vn_models.yaml",
+    " M docs/PRD.md",
+    " M docs/architecture.md",
+    " M docs/notes/ghcnh-rules.md",
+    " M docs/project-summary.md",
+    " M docs/references.md",
+    " M docs/superpowers/plans/2026-10-26-phase-01-weather-reproduction.md",
+    " M docs/superpowers/plans/2026-10-26-phase-02-single-node-stack.md",
+    " M docs/superpowers/plans/2026-10-26-phase-03-cleaning-vn-dataset.md",
+    " M docs/superpowers/plans/2026-10-26-phase-04-vn-models.md",
+    " M docs/superpowers/plans/2026-10-26-phase-05-cluster-3-nodes.md",
+    " M docs/superpowers/plans/2026-10-26-phase-06-distributed-inference.md",
+    " M docs/superpowers/plans/2026-10-26-phase-07-streaming-x1.md",
+    " M docs/superpowers/plans/2026-10-26-phase-08-mapreduce-dense-region.md",
+    " M docs/superpowers/plans/2026-10-26-phase-09-report-notes.md",
+    " M docs/superpowers/plans/2026-10-26-weather-forecasting-bigdata-master-plan.md",
+    " M docs/superpowers/specs/2026-10-25-weather-forecasting-bigdata-design.md",
+    " M notebooks/kaggle_vn_analysis.ipynb",
+    " M notebooks/kaggle_vn_train.ipynb",
+    " M notebooks/kaggle_weather_repro.ipynb",
+    " M pyproject.toml",
+    " M requirements-dev.txt",
+    " M requirements-ml.txt",
+    " M results/E1/20261128T051511Z_0c0ebee.json",
+    " M results/E1/summary.csv",
+    " M results/E2/20261128T123053Z_1b5a74a.json",
+    " M results/E2/20261128T124541Z_1b5a74a.json",
+    " M results/E2/20261128T124655Z_1b5a74a.json",
+    " M results/E2/20261128T133351Z_a3ebe39.json",
+    " M results/E2/20261128T133911Z_a3ebe39.json",
+    " M results/E2/20261128T143413Z_a3ebe39.json",
+    " M results/E2/20261128T172612Z_54dfad6.json",
+    " M results/E2/20261128T174450Z_54dfad6.json",
+    " M results/E2/20261129T093626Z_6d19472.json",
+    " M results/E2/20261129T101315Z_6d19472.json",
+    " M results/E2/monitor/20261128T123053Z_1b5a74a.json",
+    " M results/E2/monitor/20261128T124541Z_1b5a74a.json",
+    " M results/E2/monitor/20261128T124655Z_1b5a74a.json",
+    " M results/E2/monitor/20261128T133351Z_a3ebe39.json",
+    " M results/E2/monitor/20261128T133911Z_a3ebe39.json",
+    " M results/E2/monitor/20261128T143413Z_a3ebe39.json",
+    " M results/E2/monitor/20261128T172612Z_54dfad6.json",
+    " M results/E2/monitor/20261128T174450Z_54dfad6.json",
+    " M results/E2/monitor/20261129T093626Z_6d19472.json"
+  ],
+  "config": {
+    "cluster": "3-node-tailscale",
+    "raw": null,
+    "format": "psv",
+    "years": [
+      2023
+    ],
+    "countries": "ALL",
+    "out": "hdfs:///curated/ghcnh_global2023",
+    "rules": "config/ghcnh_rules.yaml",
+    "rules_version": 1,
+    "spark_master": "spark://laptop-bottb07g.tail61f4d5.ts.net:7077",
+    "level": 20,
+    "n_files": 4728,
+    "total_bytes": 19996597792,
+    "manifests_dir": "results/manifests",
+    "packing": "one-file",
+    "executor_hosts": [
+      "laptop-4s5ik2d8.tail61f4d5.ts.net",
+      "laptop-bottb07g.tail61f4d5.ts.net",
+      "teddy.tail61f4d5.ts.net"
+    ],
+    "node_config": {
+      "spark_master": "spark://laptop-bottb07g.tail61f4d5.ts.net:7077",
+      "spark_conf": {
+        "spark.driver.extraJavaOptions": "-Djava.net.preferIPv6Addresses=false -XX:+IgnoreUnrecognizedVMOptions --add-opens=java.base/java.lang=ALL-UNNAMED --add-opens=java.base/java.lang.invoke=ALL-UNNAMED --add-opens=java.base/java.lang.reflect=ALL-UNNAMED --add-opens=java.base/java.io=ALL-UNNAMED --add-opens=java.base/java.net=ALL-UNNAMED --add-opens=java.base/java.nio=ALL-UNNAMED --add-opens=java.base/java.util=ALL-UNNAMED --add-opens=java.base/java.util.concurrent=ALL-UNNAMED --add-opens=java.base/java.util.concurrent.atomic=ALL-UNNAMED --add-opens=java.base/jdk.internal.ref=ALL-UNNAMED --add-opens=java.base/sun.nio.ch=ALL-UNNAMED --add-opens=java.base/sun.nio.cs=ALL-UNNAMED --add-opens=java.base/sun.security.action=ALL-UNNAMED --add-opens=java.base/sun.util.calendar=ALL-UNNAMED --add-opens=java.security.jgss/sun.security.krb5=ALL-UNNAMED -Djdk.reflect.useDirectMethodHandle=false",
+        "spark.executor.id": "driver",
+        "spark.driver.port": "7078",
+        "spark.driver.host": "laptop-bottb07g.tail61f4d5.ts.net",
+        "spark.master": "spark://laptop-bottb07g.tail61f4d5.ts.net:7077",
+        "spark.executor.extraJavaOptions": "-Djava.net.preferIPv6Addresses=false -XX:+IgnoreUnrecognizedVMOptions --add-opens=java.base/java.lang=ALL-UNNAMED --add-opens=java.base/java.lang.invoke=ALL-UNNAMED --add-opens=java.base/java.lang.reflect=ALL-UNNAMED --add-opens=java.base/java.io=ALL-UNNAMED --add-opens=java.base/java.net=ALL-UNNAMED --add-opens=java.base/java.nio=ALL-UNNAMED --add-opens=java.base/java.util=ALL-UNNAMED --add-opens=java.base/java.util.concurrent=ALL-UNNAMED --add-opens=java.base/java.util.concurrent.atomic=ALL-UNNAMED --add-opens=java.base/jdk.internal.ref=ALL-UNNAMED --add-opens=java.base/sun.nio.ch=ALL-UNNAMED --add-opens=java.base/sun.nio.cs=ALL-UNNAMED --add-opens=java.base/sun.security.action=ALL-UNNAMED --add-opens=java.base/sun.util.calendar=ALL-UNNAMED --add-opens=java.security.jgss/sun.security.krb5=ALL-UNNAMED -Djdk.reflect.useDirectMethodHandle=false",
+        "spark.sql.codegen.maxFields": "100",
+        "spark.sql.parquet.enableVectorizedReader": "true",
+        "spark.sql.files.maxPartitionBytes": "134217728b",
+        "spark.sql.files.openCostInBytes": "134217728b"
+      },
+      "spark_effective_conf": {
+        "spark.executor.memory": {
+          "value": "1g",
+          "source": "default"
+        },
+        "spark.executor.cores": {
+          "value": null,
+          "source": "default"
+        },
+        "spark.driver.memory": {
+          "value": "1g",
+          "source": "default"
+        },
+        "spark.cores.max": {
+          "value": null,
+          "source": "default"
+        },
+        "spark.locality.wait": {
+          "value": "3s",
+          "source": "default"
+        }
+      },
+      "default_parallelism": 26,
+      "driver": {
+        "host": "laptop-bottb07g.tail61f4d5.ts.net",
+        "port": 7079
+      },
+      "executors": [
+        {
+          "host": "laptop-bottb07g.tail61f4d5.ts.net",
+          "port": 7080,
+          "total_on_heap_storage_memory": 455501414
+        },
+        {
+          "host": "laptop-4s5ik2d8.tail61f4d5.ts.net",
+          "port": 7079,
+          "total_on_heap_storage_memory": 455501414
+        },
+        {
+          "host": "teddy.tail61f4d5.ts.net",
+          "port": 7079,
+          "total_on_heap_storage_memory": 455501414
+        }
+      ]
+    }
+  },
+  "env": {
+    "hostname": "LAPTOP-BOTTB07G",
+    "os": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+    "cpu": "x86_64",
+    "cpu_count": 8,
+    "ram_gb": 10.7,
+    "python": "3.10.12",
+    "packages": {
+      "torch": "2.5.1+cpu",
+      "pyspark": "3.5.3",
+      "pandas": "2.2.3",
+      "numpy": "1.26.4",
+      "pyarrow": "18.1.0"
+    },
+    "gpu": null
+  },
+  "metrics": {
+    "per_year": {
+      "2023": {
+        "rows_in": 33292210,
+        "n_stations_raw": 4728,
+        "rows_out": 28473829,
+        "n_stations_out": 4132,
+        "rows_out_of_year": 0,
+        "seconds": 7412.9043503030025
+      }
+    },
+    "missing_years": [],
+    "totals": {
+      "rows_in": 33292210,
+      "rows_out": 28473829
+    }
+  },
+  "run_index": null,
+  "notes": ""
+}
