@@ -65,7 +65,7 @@ def model_load_count() -> int        # bộ đếm số lần nạp trong worker
 Job: `predict_job.py --features hdfs:///features/<vn|global>_3h --model hdfs:///models/<run> --out hdfs:///predictions/<run_id> --stations N --batch-size B`; ghi `write_result("predict", …)` gồm n_windows, seconds, windows_per_s.
 
 **Tiêu chí kiểm tra:**
-- [ ] Test (`local[2]`, model nhỏ export thật): đầu ra Spark trùng `model.ts` gọi trực tiếp trên cùng cửa sổ (atol 1e-5); số lần nạp model mỗi worker = 1 dù có nhiều batch. **[Claude chạy nếu được phép]**
+- [x] Test (`local[2]`, model nhỏ export thật): đầu ra Spark trùng `model.ts` gọi trực tiếp trên cùng cửa sổ (atol 1e-5); số lần nạp model mỗi worker = 1 dù có nhiều batch. **[Claude chạy nếu được phép]**
 - [ ] Chạy trên cụm với tập test VN (Baseline A, horizon 8) → `/predictions/` có đủ cửa sổ; đối chiếu một mẫu với `test_preds.npz` của Phase 4. **[Người dùng chạy]**
 
 ### Task 3: Baseline một tiến trình Python
