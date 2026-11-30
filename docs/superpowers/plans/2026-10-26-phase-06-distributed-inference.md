@@ -43,8 +43,8 @@ def make_windows(df_grid: DataFrame, stats: dict, lookback: int, horizon: int,
 ```
 
 **Tiêu chí kiểm tra:**
-- [ ] `test_spark_and_loader_windows_identical` (Review Focus 1): trên `tiny_export`, các cửa sổ test Spark tạo từ `grid/` trùng từng phần tử với `WideWindowDataset`/`StationWindowDataset` (Phase 4) cho cùng trạm và `t_start`. **[Claude chạy nếu được phép]**
-- [ ] Test: thiếu dài → 0 sau chuẩn hóa; trạm có ít hơn `lookback` mốc → không sinh cửa sổ; số cửa sổ mỗi trạm đúng công thức.
+- [x] `test_spark_and_loader_windows_identical` (Review Focus 1): trên `tiny_export`, các cửa sổ test Spark tạo từ `grid/` trùng từng phần tử với `WideWindowDataset`/`StationWindowDataset` (Phase 4) cho cùng trạm và `t_start`. **[Claude chạy nếu được phép]**
+- [x] Test: thiếu dài → 0 sau chuẩn hóa; trạm có ít hơn `lookback` mốc → không sinh cửa sổ; số cửa sổ mỗi trạm đúng công thức.
 
 ### Task 2: Dự báo phân tán bằng `mapInPandas`
 
