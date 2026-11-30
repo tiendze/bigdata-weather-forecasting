@@ -66,7 +66,7 @@ Job: `predict_job.py --features hdfs:///features/<vn|global>_3h --model hdfs:///
 
 **Tiêu chí kiểm tra:**
 - [x] Test (`local[2]`, model nhỏ export thật): đầu ra Spark trùng `model.ts` gọi trực tiếp trên cùng cửa sổ (atol 1e-5); số lần nạp model mỗi worker = 1 dù có nhiều batch. **[Claude chạy nếu được phép]**
-- [ ] Chạy trên cụm với tập test VN (Baseline A, horizon 8) → `/predictions/` có đủ cửa sổ; đối chiếu một mẫu với `test_preds.npz` của Phase 4. **[Người dùng chạy]**
+- [x] Chạy trên cụm với tập test VN (Baseline A, horizon 8) → `/predictions/` có đủ cửa sổ; đối chiếu một mẫu với `test_preds.npz` của Phase 4. **[Người dùng chạy]**
 
 ### Task 3: Baseline một tiến trình Python
 
