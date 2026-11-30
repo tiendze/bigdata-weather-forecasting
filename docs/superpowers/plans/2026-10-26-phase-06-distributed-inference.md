@@ -77,7 +77,7 @@ Job: `predict_job.py --features hdfs:///features/<vn|global>_3h --model hdfs:///
 **Interfaces:** `export_windows(df_windows, path)` (Spark ghi Parquet cửa sổ một lần, dùng chung cho cả hai cách); `single_process_predict(windows_parquet: Path, model_dir: Path, batch_size: int) -> dict` → seconds, n_windows, windows_per_s, latency_ms_per_batch, peak_rss_gb (đọc bằng pyarrow theo row group, không nạp hết vào RAM một lần).
 
 **Tiêu chí kiểm tra:**
-- [ ] Test: kết quả trùng `predict_windows` trên cùng file nhỏ; đọc theo lô (số lô = ceil(n / batch_size)). **[Claude chạy]**
+- [x] Test: kết quả trùng `predict_windows` trên cùng file nhỏ; đọc theo lô (số lô = ceil(n / batch_size)). **[Claude chạy]**
 
 ### Task 4: E5 — thang số trạm × số node, điểm hòa vốn
 
