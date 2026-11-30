@@ -298,6 +298,23 @@ def test_job_compare_npz_maps_windows_and_passes(spark, tmp_path, results_in_tmp
     assert c["passed"] is True and c["n_compared"] == 6 and c["max_abs_diff"] < 1e-5 and c["tolerance"] == 1e-4
 
 
+def test_job_pins_session_timezone_to_utc(spark, tmp_path, results_in_tmp):
+    """Phiên đang ở múi giờ khác: job phải đặt UTC (như build_dataset/clean_job), compare vẫn khớp và config ghi lại."""
+    feat, d, out, argv = run_job(spark, tmp_path, [], "m_job_tz")
+    _, wide = expected_wide(feat, d)
+    npz = tmp_path / "preds_tz.npz"
+    np.savez(npz, pred=wide, target=wide, mask=np.ones_like(wide))
+    spark.conf.set("spark.sql.session.timeZone", "America/Los_Angeles")
+    try:
+        c = J.main([*argv, "--compare-npz", str(npz)])["compare"]
+        assert spark.conf.get("spark.sql.session.timeZone") == "UTC"
+    finally:
+        spark.conf.set("spark.sql.session.timeZone", "UTC")
+    assert c["passed"] is True and c["n_compared"] == 6
+    rec = json.loads(next(results_in_tmp.glob("predict/*.json")).read_text(encoding="utf-8"))
+    assert rec["config"]["session_timezone"] == "UTC"
+
+
 def test_job_compare_npz_detects_wrong_values(spark, tmp_path, results_in_tmp):
     feat, d, out, argv = run_job(spark, tmp_path, [], "m_job_cmpbad")
     _, wide = expected_wide(feat, d)

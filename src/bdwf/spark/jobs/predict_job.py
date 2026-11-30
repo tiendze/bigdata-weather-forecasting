@@ -139,6 +139,7 @@ def run_compare(spark: SparkSession, out: str, stations: list[str], cfg: dict, s
 def main(argv: list[str] | None = None) -> dict:
     a = parse_args(argv)
     spark = get_spark("p6_predict")
+    spark.conf.set("spark.sql.session.timeZone", "UTC")                 # ts/t_start là UTC; windows.py và compare giả định UTC
     feat, model = a.features.rstrip("/"), a.model.rstrip("/")
     meta, stats = read_json(spark, f"{feat}/meta.json"), read_json(spark, f"{feat}/stats.json")
     cfg = read_json(spark, f"{model}/config.json")
@@ -165,7 +166,8 @@ def main(argv: list[str] | None = None) -> dict:
               "spark_executor_cores": conf.get("spark.executor.cores", None),
               "spark_executor_instances": conf.get("spark.executor.instances", None),
               "spark_cores_max": conf.get("spark.cores.max", None),
-              "default_parallelism": sc.defaultParallelism, "dfs_replication": "1"}
+              "default_parallelism": sc.defaultParallelism, "dfs_replication": "1",
+              "session_timezone": spark.conf.get("spark.sql.session.timeZone")}
     metrics = {"n_windows": n_windows, "n_stations": len(stations), "seconds": t.seconds,
                "windows_per_s": n_windows / t.seconds, "out_path": a.out}
     if ctx is not None:
