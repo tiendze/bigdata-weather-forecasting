@@ -49,6 +49,14 @@ def part_rows(wdir):
     return [pq.ParquetFile(p).metadata.num_rows for p in sorted(wdir.glob("part-*.parquet"))]
 
 
+@pytest.fixture(autouse=True)
+def restore_packing(spark):
+    """e5_run đặt packing one-file trên phiên dùng chung: trả lại sau mỗi test (như test 4a)."""
+    old = spark.conf.get("spark.sql.files.openCostInBytes")
+    yield
+    spark.conf.set("spark.sql.files.openCostInBytes", old)
+
+
 @pytest.fixture
 def setup(spark, tmp_path, monkeypatch):
     """Thư mục model + cửa sổ nhỏ (3 file part) + Spark giả có executor đúng ở node-1."""

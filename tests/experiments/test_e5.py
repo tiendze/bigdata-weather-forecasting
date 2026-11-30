@@ -144,6 +144,38 @@ def test_break_even_ignores_skipped_and_uses_latest_record_per_key():
     assert r["n_stations"] == pytest.approx(100 + 40 * 400 / 100)
 
 
+def mixed_table():
+    """Hai mức (100, 1000), mọi dòng cùng batch_size/last_n; single threads = 8; Spark network_label = tailscale-internet.
+    Hàng 0-1 là single, 2-3 là Spark 1 node."""
+    return table(*singles(A, [100, 1000], 100.0), (A, "spark", 1, 100, 50.0), (A, "spark", 1, 1000, 150.0)).assign(
+        batch_size=256, last_n=112, threads=[8, 8, None, None],
+        network_label=[None, None, "tailscale-internet", "tailscale-internet"])
+
+
+def test_break_even_same_config_columns_still_computes():
+    r = E.break_even(mixed_table())[(A, 1)]
+    assert r["method"] == "interpolated" and r["n_stations"] == pytest.approx(100 + 50 * 900 / 100)
+
+
+@pytest.mark.parametrize("col,row,value,field", [("batch_size", 3, 128, "batch_size"), ("last_n", 1, 56, "last_n"),
+                                                ("threads", 1, 26, "threads"),
+                                                ("network_label", 3, "same-wifi", "network_label")])
+def test_break_even_refuses_to_stitch_runs_of_different_config(col, row, value, field):
+    df = mixed_table()
+    df.loc[df.index[row], col] = value                                         # một mức đo lại với cấu hình khác
+    r = E.break_even(df)[(A, 1)]
+    assert r["n_stations"] is None and r["method"] == "none" and r["reason"].startswith("không so được")
+    assert field in r["reason"] and r["non_monotonic"] is False
+
+
+def test_break_even_latest_record_per_level_supersedes_old_config():
+    old = mixed_table()
+    old.loc[old.index[1], "threads"] = 26                                     # single mức 1000 đo cũ với threads khác...
+    new = mixed_table().iloc[[1]].assign(result_file="999999.json")           # ...được đo lại cùng cấu hình: bản mới thay bản cũ
+    r = E.break_even(pd.concat([old, new], ignore_index=True))[(A, 1)]
+    assert r["method"] == "interpolated"
+
+
 def test_break_even_empty_or_single_only_is_empty():
     assert E.break_even(pd.DataFrame(columns=["model", "engine", "n_nodes", "n_stations", "windows_per_s_mean",
                                               "status", "result_file"])) == {}
@@ -331,6 +363,19 @@ def test_e5_run_validates_arguments_before_touching_anything(tmp_path):
         E.e5_run(3, "single", None, "m", model_dir_local=str(tmp_path), **kw)
 
 
+def test_e5_run_spark_refuses_when_prepare_hosts_differ_from_workers(tmp_path):
+    prep = tmp_path / "res" / "E5_prepare"
+    prep.mkdir(parents=True)
+    (prep / "20261130T000000Z_x.json").write_text(json.dumps({"experiment": "E5_prepare", "config": {
+        "out": E.windows_dir(E.DEFAULT_OUT_ROOT, "n1", 3, 50), "nodes_label": "n1",
+        "executor_hosts": ["teddy.tail61f4d5.ts.net"]}, "metrics": {"n_windows": 100}}), encoding="utf-8")
+    pred = tmp_path / "pred"
+    with pytest.raises(ValueError, match=r"prepare.*node-3.*node-1"):          # n1 nhưng cửa sổ nằm ở node-3
+        E.e5_run(3, "spark", 1, "m", k=50, nodes_label="n1", workers=["node-1"], results_dir=tmp_path / "res",
+                 windows_path=tmp_path / "x", pred_path=pred, verify_workers=lambda s, w: {})
+    assert not pred.exists()
+
+
 def test_e5_run_records_matching_prepare_record(tmp_path):
     kw = single_kwargs(tmp_path, "tiny_e5_p", 100)
     prep = tmp_path / "res" / "E5_prepare"
@@ -475,6 +520,23 @@ def test_plot_e5_writes_one_png_per_model_with_caveat_and_break_even_label(tmp_p
     assert "Tailscale" in a_text and "DERP" in a_text and "vị trí dữ liệu" in a_text
     b_text = next(t for p, t in seen if B in p)
     assert "nội suy giữa các điểm đo" not in b_text and "không hòa vốn" in b_text  # B: Spark 1 node 500 < single 1000
+
+
+def test_plot_e5_mixed_config_draws_separate_lines_and_says_not_comparable(tmp_path, monkeypatch):
+    pytest.importorskip("matplotlib")
+    from bdwf.experiments import plots
+
+    res = seed_results(tmp_path)
+    other = fake_record("single", A, None, 1000, 100.0)
+    other["config"]["batch_size"] = 128                                        # đo lại một mức với batch_size khác
+    dump(res, "20261130T000030Z_o.json", other)
+    seen = []
+    real_save = plots._save
+    monkeypatch.setattr(plots, "_save", lambda fig, png: (seen.append(" ".join(
+        [fig.axes[0].get_xlabel(), *[t.get_text() for t in fig.axes[0].texts],
+         *[l.get_text() for l in fig.axes[0].get_legend().get_texts()]])), real_save(fig, png)))
+    assert len(E.plot_e5(res, tmp_path / "fig")) == 1
+    assert "không so được" in seen[0] and "bs=128" in seen[0] and "bs=256" in seen[0]
 
 
 def test_plot_e5_without_results_returns_empty_and_writes_nothing(tmp_path):

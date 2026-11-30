@@ -258,7 +258,7 @@ BREAK_EVEN_RULE = ("Với mỗi (model, số node): so mean windows_per_s (các 
                    "trình; nếu nằm giữa hai mức đo liền kề thì nội suy tuyến tính theo số trạm (ghi rõ là nội suy, không phải "
                    "điểm đo); không ngoại suy xuống dưới mức đo nhỏ nhất.")
 SUMMARY_COLUMNS = ["result_file", "timestamp_utc", "git_commit", "git_dirty", "model", "engine", "n_nodes", "nodes_label",
-                   "level", "n_stations", "n_windows", "batch_size", "threads", "cold_start", "status",
+                   "level", "n_stations", "n_windows", "batch_size", "last_n", "threads", "cold_start", "status",
                    "first_run_windows_per_s", "windows_per_s_mean", "windows_per_s_std", "n_measured",
                    "latency_ms_per_batch_mean", "seconds_mean", "seconds_std", "peak_rss_gb", "network_label"]
 
@@ -375,6 +375,7 @@ def e5_run(n_stations: int | str, engine: str, n_nodes: int | None, model: str, 
     vào `pred_root/<nodes_label>/<model>_n<N>`. Ném `WorkerMismatch` (trước khi đo) nếu host executor thật hoặc worker ALIVE
     của master khác `workers` / chưa ổn định `stable_s` giây (`verify_workers(spark, workers)` thay thế kiểm này khi test); sau khi
     đo kiểm lại executor: lệch thì config có workers_match_after_run = False + after_run_problem (CLI ghi vào E5_rejected).
+    Có bản ghi E5_prepare của đúng thư mục cửa sổ mà executor_hosts của nó khác `workers`: ValueError (khối nằm ở node khác, R28).
     engine "single": n_nodes phải None; đọc bản sao cục bộ `$e2_dir/e5/windows/<nodes_label>/n<N>_k<k>`, model `model_dir_local`
     (mặc định checkpoints/<model>), ghi dự báo `$e2_dir/e5/predictions/...` (ghi đè mỗi lần), `threads` = số luồng torch (None =
     mặc định của torch; ghi vào config). `windows_path` / `pred_path` ghi đè đường dẫn mặc định (test).
@@ -385,6 +386,12 @@ def e5_run(n_stations: int | str, engine: str, n_nodes: int | None, model: str, 
     local_model = str(model_dir_local) if model_dir_local is not None else f"checkpoints/{model}"
     hdfs_model = model_dir_hdfs or f"hdfs:///models/{model}"
     hdfs_windows = windows_dir(windows_root, nodes_label, level, k)
+    prep = find_prepare_record(results_dir, hdfs_windows, nodes_label)
+    prep_hosts = ((prep[1].get("config") or {}).get("executor_hosts") or None) if prep else None
+    if engine == "spark" and prep_hosts and {e3.short_node(h) for h in prep_hosts} != set(workers):
+        raise ValueError(f"cửa sổ {hdfs_windows} được prepare (bản ghi {prep[0]}) khi executor chạy trên "
+                         f"{sorted({e3.short_node(h) for h in prep_hosts})}, nhưng workers = {list(workers)}: khối không nằm ở các "
+                         f"executor đang đo (nodes_label {nodes_label!r} phải ứng với đúng cấu hình node lúc prepare)")
     if engine == "single":
         wpath = Path(windows_path) if windows_path is not None else local_windows_dir(_need_e2(e2_dir), nodes_label, level, k)
         files = _parquet_files(wpath)
@@ -408,7 +415,6 @@ def e5_run(n_stations: int | str, engine: str, n_nodes: int | None, model: str, 
         df = spark.read.parquet(wpath)
         n_windows, n_st = df.count(), df.select("station").distinct().count()  # ngoài đồng hồ đo
         n_files, n_tasks = len(df.inputFiles()), df.rdd.getNumPartitions()
-    prep = find_prepare_record(results_dir, hdfs_windows, nodes_label)
     prep_cfg = {"prepare_file": None, "prepare_n_windows": None, "prepare_executor_hosts": None,
                 "prepare_station_sha1": None, "prepare_matches_workers": None}
     if prep:
@@ -416,11 +422,9 @@ def e5_run(n_stations: int | str, engine: str, n_nodes: int | None, model: str, 
         if pm.get("n_windows") is not None and pm["n_windows"] != n_windows:
             raise ValueError(f"số cửa sổ đọc được ({n_windows}) khác bản ghi prepare {prep[0]} ({pm['n_windows']}): "
                              f"dữ liệu {hdfs_windows} đã đổi từ lần prepare?")
-        hosts = pc.get("executor_hosts")
-        prep_cfg = {"prepare_file": prep[0], "prepare_n_windows": pm.get("n_windows"), "prepare_executor_hosts": hosts,
+        prep_cfg = {"prepare_file": prep[0], "prepare_n_windows": pm.get("n_windows"), "prepare_executor_hosts": prep_hosts,
                     "prepare_station_sha1": (pc.get("station_list") or {}).get("sha1"),
-                    "prepare_matches_workers": None if not (hosts and workers) else
-                    {e3.short_node(h) for h in hosts} == set(workers)}
+                    "prepare_matches_workers": None if not (prep_hosts and workers) else True}   # False đã bị từ chối ở trên
 
     if engine == "spark":
         def once() -> dict:
@@ -492,7 +496,7 @@ def summary_rows(records: list[tuple[str, dict]]) -> list[dict]:
                      "git_dirty": rec.get("git_dirty"), "model": c["model"], "engine": c["engine"],
                      "n_nodes": c.get("n_nodes"), "nodes_label": c.get("nodes_label"), "level": c.get("level"),
                      "n_stations": c.get("n_stations"), "n_windows": c.get("n_windows"), "batch_size": c.get("batch_size"),
-                     "threads": c.get("threads"), "cold_start": c.get("cold_start"), "status": m.get("status", "ok"),
+                     "last_n": c.get("last_n"), "threads": c.get("threads"), "cold_start": c.get("cold_start"), "status": m.get("status", "ok"),
                      "first_run_windows_per_s": first, "windows_per_s_mean": wps.get("mean"),
                      "windows_per_s_std": wps.get("std"), "n_measured": wps.get("n_measured"),
                      "latency_ms_per_batch_mean": lat.get("mean"), "seconds_mean": sec.get("mean"),
@@ -548,6 +552,26 @@ def _crossing(nodes: int, spark: dict[float, float], single: dict[float, float])
                [a, b], single[a] + t * (single[b] - single[a]))
 
 
+def _distinct(values) -> list:
+    """Giá trị khác nhau (NaN/None gộp thành None), sắp theo chuỗi; numpy -> python."""
+    out = {None if pd.isna(v) else (v.item() if hasattr(v, "item") else v) for v in values}
+    return sorted(out, key=str)
+
+
+def _mix_problem(nodes: int, sp: pd.DataFrame, si: pd.DataFrame) -> str | None:
+    """Bản ghi MỚI NHẤT mỗi mức mà không cùng cấu hình thì không so được (so sánh công bằng): batch_size và last_n phải giống nhau
+    trên cả Spark lẫn single; single cùng threads; Spark cùng network_label. Trả mô tả chỗ lẫn, hoặc None. Cột thiếu thì bỏ qua."""
+    both = pd.concat([sp, si])
+    for col, part, what in (("batch_size", both, "Spark và single"), ("last_n", both, "Spark và single"),
+                            ("threads", si, "single"), ("network_label", sp, f"Spark {nodes} node")):
+        if col in part.columns:
+            vals = _distinct(part[col])
+            if len(vals) > 1:
+                return (f"không so được: {col} khác nhau giữa các bản ghi mới nhất của {what} ({vals}); chạy lại các mức "
+                        f"cùng một cấu hình (bản ghi cũ bị bản mới thay theo từng mức)")
+    return None
+
+
 def break_even(summary: pd.DataFrame) -> dict[tuple[str, int], dict]:
     """Điểm hòa vốn Spark so với một tiến trình, theo (model, số node) của các dòng Spark (không bao giờ trộn model A với B).
 
@@ -558,7 +582,8 @@ def break_even(summary: pd.DataFrame) -> dict[tuple[str, int], dict]:
     - giao điểm giữa hai mức đo liền kề: nội suy tuyến tính (theo số trạm) của (Spark - single), method "interpolated";
     - Spark = single đúng tại một mức đo: mức đó, "measured"; Spark đã >= single ở mức nhỏ nhất: mức đó, "measured", lý do
       "đã hòa vốn ở mức nhỏ nhất đo được" (không ngoại suy);
-    - không bao giờ: None + lý do; không có đo single / mức chung: None + lý do;
+    - không bao giờ: None + lý do; không có đo single / mức chung: None + lý do; các bản ghi mới nhất lẫn batch_size / last_n,
+      single lẫn threads hoặc Spark lẫn network_label: None + lý do nêu chỗ lẫn (không chọn ngầm một cấu hình);
     - non_monotonic = True nếu sau khi Spark đã >= single, ở mức lớn hơn lại thấp hơn (hiệu đổi dấu quá một lần); lấy giao điểm
       ĐẦU TIÊN."""
     d = _ok_latest(summary)
@@ -567,8 +592,12 @@ def break_even(summary: pd.DataFrame) -> dict[tuple[str, int], dict]:
         return out
     for (model, nodes), sp in d[d["engine"] == "spark"].groupby(["model", "nodes"], sort=True):
         si = d[(d["engine"] == "single") & (d["model"] == model)]
-        out[(str(model), int(nodes))] = _crossing(int(nodes), dict(zip(sp["n_stations"], sp["windows_per_s_mean"])),
-                                                  dict(zip(si["n_stations"], si["windows_per_s_mean"])))
+        mix = _mix_problem(int(nodes), sp, si) if not si.empty else None
+        out[(str(model), int(nodes))] = (
+            {"n_stations": None, "method": "none", "reason": mix, "non_monotonic": False, "levels_compared": [],
+             "between": None, "windows_per_s": None} if mix else
+            _crossing(int(nodes), dict(zip(sp["n_stations"], sp["windows_per_s_mean"])),
+                      dict(zip(si["n_stations"], si["windows_per_s_mean"]))))
     return out
 
 
@@ -623,18 +652,24 @@ def plot_e5(results_dir: str | Path, fig_dir: str | Path) -> list[Path]:
     for model in sorted(d["model"].unique()):
         dm = d[d["model"] == model]
         fig, ax = plt.subplots(figsize=(7.5, 6))
-        for (engine, nodes), g in sorted(dm.groupby(["engine", "nodes"]), key=lambda kv: (kv[0][0] != "single", kv[0][1])):
-            g = g.sort_values("n_stations")
-            label = "một tiến trình" if engine == "single" else f"Spark {nodes} node"
-            ax.errorbar(g["n_stations"], g["windows_per_s_mean"], yerr=g["windows_per_s_std"].fillna(0.0), capsize=3,
+        dm = dm.assign(cfg=[f"bs={b:g}, k={k:g}, threads={t}, {n}" for b, k, t, n in zip(
+            dm["batch_size"], dm["last_n"], dm["threads"].map(lambda v: "-" if pd.isna(v) else f"{v:g}"),
+            dm["network_label"].fillna("-"))])
+        for (engine, nodes), g0 in sorted(dm.groupby(["engine", "nodes"]), key=lambda kv: (kv[0][0] != "single", kv[0][1])):
+            variants = g0["cfg"].nunique()                                # nhiều cấu hình lẫn trong một đường: vẽ riêng, gắn nhãn
+            for cfg, g in g0.groupby("cfg", sort=True):
+                g = g.sort_values("n_stations")
+                label = ("một tiến trình" if engine == "single" else f"Spark {nodes} node") + \
+                    (f" [{cfg}]" if variants > 1 else "")
+                ax.errorbar(g["n_stations"], g["windows_per_s_mean"], yerr=g["windows_per_s_std"].fillna(0.0), capsize=3,
                         marker="s" if engine == "single" else "o", color="black" if engine == "single" else
                         _NODE_COLORS.get(nodes, "tab:red"), label=label)
-        no_be = []
+        no_be, mixed = [], []
         for key, r in sorted(be.items()):
             if r["model"] != model:
                 continue
             if r["n_stations"] is None:
-                no_be.append(f"Spark {r['n_nodes']} node")
+                (mixed if r["reason"].startswith("không so được") else no_be).append(f"Spark {r['n_nodes']} node")
                 continue
             color = _NODE_COLORS.get(r["n_nodes"], "tab:red")
             ax.plot([r["n_stations"]], [r["windows_per_s"]], marker="*", markersize=15, color=color, markeredgecolor="black",
@@ -644,9 +679,10 @@ def plot_e5(results_dir: str | Path, fig_dir: str | Path) -> list[Path]:
                         (r["n_stations"], r["windows_per_s"]), xytext=(8, 10 + 26 * (r["n_nodes"] - 1)),
                         textcoords="offset points", fontsize=8, color=color,
                         bbox={"fc": "white", "ec": "none", "alpha": 0.85})
-        if no_be:
-            ax.text(0.02, 0.98, "không hòa vốn trong khoảng đã đo: " + ", ".join(no_be), transform=ax.transAxes, fontsize=8,
-                    va="top")
+        notes = ([f"không hòa vốn trong khoảng đã đo: {', '.join(no_be)}"] if no_be else []) + \
+                ([f"không so được (cấu hình đo lẫn nhau): {', '.join(mixed)}"] if mixed else [])
+        if notes:
+            ax.text(0.02, 0.98, "\n".join(notes), transform=ax.transAxes, fontsize=8, va="top")
         ax.set_xscale("log")
         ax.set_yscale("log")
         ax.set_xlabel("Số trạm (log); mean ± std của các lần đo ấm (lần đầu ghi riêng)\n" +
@@ -818,9 +854,9 @@ def _cmd_run(a: argparse.Namespace) -> int:
             print(f"TỪ CHỐI KẾT QUẢ mức {level}: {reason}. Không ghi vào results/E5; bản ghi để ở E5_rejected.")
             print(f"đã ghi {write_result('E5_rejected', c, {**m, 'rejected_reason': reason}, out_dir=a.out_dir)}")
             return 3
-        if c.get("prepare_matches_workers") is False:
-            print(f"CẢNH BÁO: cửa sổ được prepare trên {c['prepare_executor_hosts']} khác tập worker {c['workers']}: "
-                  f"khối có thể không nằm ở executor đang đo")
+        if c["prepare_file"] is None:
+            print(f"CHÚ Ý mức {level}: không thấy bản ghi E5_prepare của {c['hdfs_windows']} trong {a.out_dir}/E5_prepare: "
+                  f"chưa đối chiếu được số cửa sổ và node đã ghi cửa sổ với --workers")
         if m["status"] == "skipped_after_cap":
             fr = m["first_run"]["metrics"]
             print(f"mức {level}: lần đầu {fr['job_seconds']:.1f}s > {a.max_first_run_s}s: bỏ các lần đo (skipped_after_cap)")
