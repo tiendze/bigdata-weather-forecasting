@@ -1,0 +1,130 @@
+{
+  "experiment": "E5_prepare",
+  "timestamp_utc": "2026-11-30T17:04:22Z",
+  "git_commit": "d183d6938f9d4fc67bc8543932dd4113dc596d5c",
+  "git_dirty": true,
+  "git_status_porcelain": [
+    " M tests/fixtures/thuml/gpu_mem_a.csv",
+    " M tests/fixtures/thuml/gpu_mem_b.csv",
+    " M tests/fixtures/thuml/result_long_term_forecast.txt",
+    " M tests/fixtures/thuml/result_long_term_forecast_tslib.txt",
+    " M tests/fixtures/thuml/train_log_excerpt.txt",
+    " M third_party/Time-Series-Library",
+    " M third_party/iTransformer",
+    "?? results/E5_prepare/",
+    "?? results/env/network_e5_n3_20261130.json",
+    "?? results/env/network_e5_n3_20261130.meta.json"
+  ],
+  "config": {
+    "features": "hdfs:///features/global_3h",
+    "model_dirs": [
+      "hdfs:///models/A_h8_l96",
+      "hdfs:///models/B_h8_l96"
+    ],
+    "level": 500,
+    "n_stations": 500,
+    "station_list": {
+      "n": 500,
+      "sha1": "53cf95842109739267286efa4aeccbc5520b2b96",
+      "first": "AYU089642-1",
+      "last": "FRU20272004"
+    },
+    "last_n": 112,
+    "lookback": 96,
+    "horizon": 8,
+    "n_files": 52,
+    "out": "hdfs:///e5/windows/n3/n500_k112",
+    "nodes_label": "n3",
+    "spark_master": "spark://laptop-bottb07g.tail61f4d5.ts.net:7077",
+    "cluster": "3-node-tailscale",
+    "executor_hosts": [
+      "laptop-4s5ik2d8.tail61f4d5.ts.net",
+      "laptop-bottb07g.tail61f4d5.ts.net",
+      "teddy.tail61f4d5.ts.net"
+    ],
+    "node_config": {
+      "spark_master": "spark://laptop-bottb07g.tail61f4d5.ts.net:7077",
+      "spark_conf": {
+        "spark.driver.extraJavaOptions": "-Djava.net.preferIPv6Addresses=false -XX:+IgnoreUnrecognizedVMOptions --add-opens=java.base/java.lang=ALL-UNNAMED --add-opens=java.base/java.lang.invoke=ALL-UNNAMED --add-opens=java.base/java.lang.reflect=ALL-UNNAMED --add-opens=java.base/java.io=ALL-UNNAMED --add-opens=java.base/java.net=ALL-UNNAMED --add-opens=java.base/java.nio=ALL-UNNAMED --add-opens=java.base/java.util=ALL-UNNAMED --add-opens=java.base/java.util.concurrent=ALL-UNNAMED --add-opens=java.base/java.util.concurrent.atomic=ALL-UNNAMED --add-opens=java.base/jdk.internal.ref=ALL-UNNAMED --add-opens=java.base/sun.nio.ch=ALL-UNNAMED --add-opens=java.base/sun.nio.cs=ALL-UNNAMED --add-opens=java.base/sun.security.action=ALL-UNNAMED --add-opens=java.base/sun.util.calendar=ALL-UNNAMED --add-opens=java.security.jgss/sun.security.krb5=ALL-UNNAMED -Djdk.reflect.useDirectMethodHandle=false",
+        "spark.executor.id": "driver",
+        "spark.driver.port": "7078",
+        "spark.driver.host": "laptop-bottb07g.tail61f4d5.ts.net",
+        "spark.master": "spark://laptop-bottb07g.tail61f4d5.ts.net:7077",
+        "spark.executor.extraJavaOptions": "-Djava.net.preferIPv6Addresses=false -XX:+IgnoreUnrecognizedVMOptions --add-opens=java.base/java.lang=ALL-UNNAMED --add-opens=java.base/java.lang.invoke=ALL-UNNAMED --add-opens=java.base/java.lang.reflect=ALL-UNNAMED --add-opens=java.base/java.io=ALL-UNNAMED --add-opens=java.base/java.net=ALL-UNNAMED --add-opens=java.base/java.nio=ALL-UNNAMED --add-opens=java.base/java.util=ALL-UNNAMED --add-opens=java.base/java.util.concurrent=ALL-UNNAMED --add-opens=java.base/java.util.concurrent.atomic=ALL-UNNAMED --add-opens=java.base/jdk.internal.ref=ALL-UNNAMED --add-opens=java.base/sun.nio.ch=ALL-UNNAMED --add-opens=java.base/sun.nio.cs=ALL-UNNAMED --add-opens=java.base/sun.security.action=ALL-UNNAMED --add-opens=java.base/sun.util.calendar=ALL-UNNAMED --add-opens=java.security.jgss/sun.security.krb5=ALL-UNNAMED -Djdk.reflect.useDirectMethodHandle=false",
+        "spark.sql.codegen.maxFields": "100",
+        "spark.sql.parquet.enableVectorizedReader": "true",
+        "spark.sql.files.maxPartitionBytes": "134217728b",
+        "spark.sql.files.openCostInBytes": "4194304b"
+      },
+      "spark_effective_conf": {
+        "spark.executor.memory": {
+          "value": "1g",
+          "source": "default"
+        },
+        "spark.executor.cores": {
+          "value": null,
+          "source": "default"
+        },
+        "spark.driver.memory": {
+          "value": "1g",
+          "source": "default"
+        },
+        "spark.cores.max": {
+          "value": null,
+          "source": "default"
+        },
+        "spark.locality.wait": {
+          "value": "3s",
+          "source": "default"
+        }
+      },
+      "default_parallelism": 26,
+      "driver": {
+        "host": "laptop-bottb07g.tail61f4d5.ts.net",
+        "port": 7079
+      },
+      "executors": [
+        {
+          "host": "laptop-bottb07g.tail61f4d5.ts.net",
+          "port": 7080,
+          "total_on_heap_storage_memory": 455501414
+        },
+        {
+          "host": "laptop-4s5ik2d8.tail61f4d5.ts.net",
+          "port": 7079,
+          "total_on_heap_storage_memory": 455501414
+        },
+        {
+          "host": "teddy.tail61f4d5.ts.net",
+          "port": 7079,
+          "total_on_heap_storage_memory": 455501414
+        }
+      ]
+    },
+    "spark_app_id": "app-20261130170212-0001"
+  },
+  "env": {
+    "hostname": "LAPTOP-BOTTB07G",
+    "os": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+    "cpu": "x86_64",
+    "cpu_count": 8,
+    "ram_gb": 10.7,
+    "python": "3.10.12",
+    "packages": {
+      "torch": "2.5.1+cpu",
+      "pyspark": "3.5.3",
+      "pandas": "2.2.3",
+      "numpy": "1.26.4",
+      "pyarrow": "18.1.0"
+    },
+    "gpu": null
+  },
+  "metrics": {
+    "n_windows": 56000,
+    "seconds": 63.151276425000106,
+    "windows_per_s": 886.7595901486944,
+    "out_path": "hdfs:///e5/windows/n3/n500_k112"
+  },
+  "run_index": null,
+  "notes": ""
+}

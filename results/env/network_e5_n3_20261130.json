@@ -1,0 +1,36 @@
+{
+    "laptop-4s5ik2d8.tail61f4d5.ts.net":  {
+                                              "ping_ms":  1.6,
+                                              "ports_open":  {
+                                                                 "7077":  false,
+                                                                 "7078":  false,
+                                                                 "7079":  false,
+                                                                 "8020":  false,
+                                                                 "9864":  true,
+                                                                 "9866":  true,
+                                                                 "9867":  true,
+                                                                 "9870":  false,
+                                                                 "8080":  false,
+                                                                 "8081":  true,
+                                                                 "18080":  false
+                                                             },
+                                              "iperf_mbps":  null
+                                          },
+    "teddy.tail61f4d5.ts.net":  {
+                                    "ping_ms":  26.5,
+                                    "ports_open":  {
+                                                       "7077":  false,
+                                                       "7078":  false,
+                                                       "7079":  false,
+                                                       "8020":  false,
+                                                       "9864":  true,
+                                                       "9866":  true,
+                                                       "9867":  true,
+                                                       "9870":  false,
+                                                       "8080":  false,
+                                                       "8081":  true,
+                                                       "18080":  false
+                                                   },
+                                    "iperf_mbps":  null
+                                }
+}
