@@ -56,6 +56,13 @@ def main(argv: list[str] | None = None) -> dict:
               "countries": meta["countries"], "start": a.start, "end": a.end,
               "min_coverage": a.min_coverage, "max_gap": a.max_gap, "rules": a.rules,
               "rules_version": rules.get("version"), "spark_master": spark.sparkContext.master}
+    if not spark.sparkContext.master.startswith("local"):   # build trên cụm: nhãn cụm suy từ executor thật, không ghi cứng
+        from bdwf.experiments.e1_formats import cluster_label, spark_node_config
+
+        node_config = spark_node_config(spark)             # sau job: executor đã đăng ký
+        config |= {"cluster": cluster_label(node_config["spark_master"], node_config["executors"]),
+                   "executor_hosts": sorted({e["host"] for e in node_config["executors"]}),
+                   "node_config": node_config}
     cov = {r["station"]: r for r in report["coverage"]}
     kept_cov = sorted(r["coverage"] for r in cov.values() if r["kept"])
     metrics = {"out_path": a.out, "rows_in": report["rows_in"], "rows_out": report["rows_out"],

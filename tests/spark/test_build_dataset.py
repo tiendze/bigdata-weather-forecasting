@@ -330,3 +330,40 @@ def test_job_parse_args_defaults_and_region():
     assert b.countries == ["TH", "LA"]
     with pytest.raises(SystemExit):
         build_job.parse_args(["--curated", "c", "--out", "o"])    # thiếu --scope
+
+
+def _run_main(monkeypatch, master, node_config=None):
+    """Chạy build_job.main với Spark/build giả; trả config ghi vào bản ghi p3_build."""
+    from types import SimpleNamespace
+
+    from bdwf.experiments import e1_formats
+
+    rec = {}
+    report_rows = [{"station": "S1", "kept": True, "coverage": 0.9}]
+
+    def fake_build(spark, curated, out, scope, rules, report=None, **kw):
+        report.update(coverage=report_rows, rows_in=10, rows_out=8)
+        return {"countries": ["VM"], "stations": ["S1"], "n_steps": 5, "columns": ["a"], "stats_fallback_stations": []}
+
+    spark = SimpleNamespace(sparkContext=SimpleNamespace(master=master))
+    monkeypatch.setattr(build_job, "get_spark", lambda name: spark)
+    monkeypatch.setattr(build_job, "load_rules", lambda path: {"version": 1})
+    monkeypatch.setattr(build_job, "build_dataset", fake_build)
+    monkeypatch.setattr(build_job, "write_result", lambda exp, config, metrics, **kw: rec.update(config=config) or "x.json")
+    monkeypatch.setattr(e1_formats, "spark_node_config", lambda s: node_config)
+    build_job.main(["--scope", "vn", "--curated", "c", "--out", "o"])
+    return rec["config"]
+
+
+def test_job_records_cluster_label_from_real_executors_when_master_is_not_local(monkeypatch):
+    """Không ghi cứng "single-node" cho build chạy trên cụm: nhãn, host executor và node_config suy từ executor thật."""
+    nc = {"spark_master": "spark://laptop-bottb07g:7077",
+          "executors": [{"host": h, "port": 1, "total_on_heap_storage_memory": 1} for h in ("n1.ts.net", "n2.ts.net", "n3.ts.net")]}
+    c = _run_main(monkeypatch, "spark://laptop-bottb07g:7077", nc)
+    assert c["cluster"] == "3-node-tailscale" and c["executor_hosts"] == ["n1.ts.net", "n2.ts.net", "n3.ts.net"]
+    assert c["node_config"] == nc and c["spark_master"] == "spark://laptop-bottb07g:7077"
+
+
+def test_job_local_master_keeps_single_node_record_shape(monkeypatch):
+    c = _run_main(monkeypatch, "local[2]")
+    assert c["cluster"] == "single-node" and not ({"executor_hosts", "node_config"} & set(c))
