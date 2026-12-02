@@ -11,8 +11,8 @@
   "cores_per_worker": null,
   "sources": {
     "node-1": "logs/monitor/collected/node-1.csv",
-    "node-2": "logs/monitor/collected/e3_node-2.csv",
-    "node-3": "logs/monitor/collected/e3_node-3.csv"
+    "node-2": "logs/monitor/collected/node-2.csv",
+    "node-3": "logs/monitor/collected/node-3.csv"
   },
   "missing_nodes": [],
   "not_applicable_nodes": [],
@@ -67,33 +67,97 @@
     },
     "node-2": {
       "first_run": {
-        "error": "không có mẫu đo hợp lệ nào trong [2026-12-02T03:57:04.596Z, 2026-12-02T03:58:50.565Z] của logs/monitor/collected/e3_node-2.csv"
+        "n_samples": 105,
+        "n_skipped_rows": 0,
+        "cpu_pct_mean": 0.13142857142857142,
+        "cpu_pct_max": 0.7,
+        "mem_used_gb_max": 1.2235776,
+        "net_sent_mb": 0.02058200000000454,
+        "net_recv_mb": 0.01610100000004877,
+        "disk_read_mb": 0.0,
+        "disk_write_mb": 0.1228800000000092
       },
       "runs": [
         {
-          "error": "không có mẫu đo hợp lệ nào trong [2026-12-02T03:58:50.565Z, 2026-12-02T04:00:43.382Z] của logs/monitor/collected/e3_node-2.csv"
+          "n_samples": 112,
+          "n_skipped_rows": 0,
+          "cpu_pct_mean": 0.13125,
+          "cpu_pct_max": 0.5,
+          "mem_used_gb_max": 1.222684672,
+          "net_sent_mb": 0.021777999999997633,
+          "net_recv_mb": 0.01695099999994909,
+          "disk_read_mb": 0.0,
+          "disk_write_mb": 0.1310720000000174
         },
         {
-          "error": "không có mẫu đo hợp lệ nào trong [2026-12-02T04:00:43.383Z, 2026-12-02T04:02:06.975Z] của logs/monitor/collected/e3_node-2.csv"
+          "n_samples": 84,
+          "n_skipped_rows": 0,
+          "cpu_pct_mean": 0.11666666666666667,
+          "cpu_pct_max": 0.4,
+          "mem_used_gb_max": 1.222598656,
+          "net_sent_mb": 0.015847999999991202,
+          "net_recv_mb": 0.007803999999964617,
+          "disk_read_mb": 0.0,
+          "disk_write_mb": 0.07372799999996005
         },
         {
-          "error": "không có mẫu đo hợp lệ nào trong [2026-12-02T04:02:06.975Z, 2026-12-02T04:04:14.919Z] của logs/monitor/collected/e3_node-2.csv"
+          "n_samples": 127,
+          "n_skipped_rows": 0,
+          "cpu_pct_mean": 0.16377952755905512,
+          "cpu_pct_max": 2.5,
+          "mem_used_gb_max": 1.22314752,
+          "net_sent_mb": 0.024272000000010507,
+          "net_recv_mb": 0.012351999999964391,
+          "disk_read_mb": 7.4588159999998425,
+          "disk_write_mb": 0.1392640000000256
         }
       ]
     },
     "node-3": {
       "first_run": {
-        "error": "không có mẫu đo hợp lệ nào trong [2026-12-02T03:57:04.596Z, 2026-12-02T03:58:50.565Z] của logs/monitor/collected/e3_node-3.csv"
+        "n_samples": 105,
+        "n_skipped_rows": 0,
+        "cpu_pct_mean": 0.24285714285714285,
+        "cpu_pct_max": 0.6,
+        "mem_used_gb_max": 3.082153984,
+        "net_sent_mb": 0.043431000001874054,
+        "net_recv_mb": 0.3235209999984363,
+        "disk_read_mb": 0.14745600000014747,
+        "disk_write_mb": 1.9578879999999117
       },
       "runs": [
         {
-          "error": "không có mẫu đo hợp lệ nào trong [2026-12-02T03:58:50.565Z, 2026-12-02T04:00:43.382Z] của logs/monitor/collected/e3_node-3.csv"
+          "n_samples": 113,
+          "n_skipped_rows": 0,
+          "cpu_pct_mean": 0.2415929203539823,
+          "cpu_pct_max": 0.6,
+          "mem_used_gb_max": 3.08197376,
+          "net_sent_mb": 0.7278949999999895,
+          "net_recv_mb": 1.7282459999987623,
+          "disk_read_mb": 0.0,
+          "disk_write_mb": 2.301951999999801
         },
         {
-          "error": "không có mẫu đo hợp lệ nào trong [2026-12-02T04:00:43.383Z, 2026-12-02T04:02:06.975Z] của logs/monitor/collected/e3_node-3.csv"
+          "n_samples": 83,
+          "n_skipped_rows": 0,
+          "cpu_pct_mean": 0.23493975903614459,
+          "cpu_pct_max": 0.7,
+          "mem_used_gb_max": 3.080749056,
+          "net_sent_mb": 0.697307999998884,
+          "net_recv_mb": 1.0549270000010438,
+          "disk_read_mb": 0.0,
+          "disk_write_mb": 1.1427840000005745
         },
         {
-          "error": "không có mẫu đo hợp lệ nào trong [2026-12-02T04:02:06.975Z, 2026-12-02T04:04:14.919Z] của logs/monitor/collected/e3_node-3.csv"
+          "n_samples": 128,
+          "n_skipped_rows": 0,
+          "cpu_pct_mean": 0.29531250000000003,
+          "cpu_pct_max": 4.8,
+          "mem_used_gb_max": 3.084464128,
+          "net_sent_mb": 3.0523680000005697,
+          "net_recv_mb": 3.8289069999991625,
+          "disk_read_mb": 0.0,
+          "disk_write_mb": 2.150399999999536
         }
       ]
     }
