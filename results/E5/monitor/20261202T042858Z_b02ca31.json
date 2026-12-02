@@ -1,0 +1,69 @@
+{
+  "result_file": "20261202T042858Z_b02ca31.json",
+  "experiment": "E5",
+  "engine": "single",
+  "level": "all",
+  "n_nodes": null,
+  "workers": null,
+  "network_label": null,
+  "cores_per_worker": null,
+  "sources": {
+    "node-1": "logs/monitor/collected/node-1.csv"
+  },
+  "missing_nodes": [],
+  "not_applicable_nodes": [
+    "node-2",
+    "node-3"
+  ],
+  "nodes": {
+    "node-1": {
+      "first_run": {
+        "n_samples": 87,
+        "n_skipped_rows": 0,
+        "cpu_pct_mean": 51.80689655172414,
+        "cpu_pct_max": 53.1,
+        "mem_used_gb_max": 2.57703936,
+        "net_sent_mb": 0.09893500000180211,
+        "net_recv_mb": 0.1285829999978887,
+        "disk_read_mb": 0.6922240000003512,
+        "disk_write_mb": 80.46182399999998
+      },
+      "runs": [
+        {
+          "n_samples": 88,
+          "n_skipped_rows": 0,
+          "cpu_pct_mean": 52.23068181818182,
+          "cpu_pct_max": 53.7,
+          "mem_used_gb_max": 2.477412352,
+          "net_sent_mb": 0.09893499999452615,
+          "net_recv_mb": 0.12943699999595992,
+          "disk_read_mb": 0.5734399999992092,
+          "disk_write_mb": 84.81587200000104
+        },
+        {
+          "n_samples": 87,
+          "n_skipped_rows": 0,
+          "cpu_pct_mean": 52.11494252873563,
+          "cpu_pct_max": 53.3,
+          "mem_used_gb_max": 2.534178816,
+          "net_sent_mb": 0.09022600000025705,
+          "net_recv_mb": 0.12205200000607874,
+          "disk_read_mb": 0.7741439999999784,
+          "disk_write_mb": 91.68486399999892
+        },
+        {
+          "n_samples": 89,
+          "n_skipped_rows": 0,
+          "cpu_pct_mean": 50.90224719101124,
+          "cpu_pct_max": 53.6,
+          "mem_used_gb_max": 2.537320448,
+          "net_sent_mb": 0.09990300000208663,
+          "net_recv_mb": 0.1301450000028126,
+          "disk_read_mb": 0.5365760000004229,
+          "disk_write_mb": 96.90726399999949
+        }
+      ]
+    }
+  },
+  "note": "Bộ đếm net_*/disk_* là hiệu mẫu cuối - mẫu đầu của khoảng chạy, tính trên MỌI interface của máy (gồm loopback và Tailscale), nên net_recv_mb không chỉ là lưu lượng HDFS/shuffle giữa các node. n_samples nhỏ thì net/disk kém tin cậy."
+}

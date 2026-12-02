@@ -1,0 +1,104 @@
+{
+  "result_file": "20261201T150921Z_d183d69.json",
+  "experiment": "E5",
+  "engine": "spark",
+  "level": 2000,
+  "n_nodes": 3,
+  "workers": [
+    "node-1",
+    "node-2",
+    "node-3"
+  ],
+  "network_label": "tailscale-internet",
+  "cores_per_worker": null,
+  "sources": {
+    "node-1": "logs/monitor/collected/node-1.csv",
+    "node-2": "logs/monitor/collected/e3_node-2.csv",
+    "node-3": "logs/monitor/collected/e3_node-3.csv"
+  },
+  "missing_nodes": [],
+  "not_applicable_nodes": [],
+  "nodes": {
+    "node-1": {
+      "first_run": {
+        "n_samples": 139,
+        "n_skipped_rows": 0,
+        "cpu_pct_mean": 6.812230215827338,
+        "cpu_pct_max": 79.1,
+        "mem_used_gb_max": 8.10747904,
+        "net_sent_mb": 263.9736689999995,
+        "net_recv_mb": 311.67351400000007,
+        "disk_read_mb": 26.898431999999957,
+        "disk_write_mb": 13.799424000000045
+      },
+      "runs": [
+        {
+          "n_samples": 133,
+          "n_skipped_rows": 0,
+          "cpu_pct_mean": 6.409022556390977,
+          "cpu_pct_max": 76.9,
+          "mem_used_gb_max": 8.529416192,
+          "net_sent_mb": 140.321551,
+          "net_recv_mb": 184.9852609999998,
+          "disk_read_mb": 0.1269760000000133,
+          "disk_write_mb": 12.472319999999854
+        },
+        {
+          "n_samples": 185,
+          "n_skipped_rows": 0,
+          "cpu_pct_mean": 4.742162162162162,
+          "cpu_pct_max": 77.1,
+          "mem_used_gb_max": 8.829403136,
+          "net_sent_mb": 263.75875199999973,
+          "net_recv_mb": 311.82854600000064,
+          "disk_read_mb": 0.012287999999898602,
+          "disk_write_mb": 20.80768000000012
+        },
+        {
+          "n_samples": 128,
+          "n_skipped_rows": 0,
+          "cpu_pct_mean": 6.5921875,
+          "cpu_pct_max": 76.9,
+          "mem_used_gb_max": 9.106808832,
+          "net_sent_mb": 263.4752090000002,
+          "net_recv_mb": 311.50643299999956,
+          "disk_read_mb": 0.0,
+          "disk_write_mb": 19.95161599999983
+        }
+      ]
+    },
+    "node-2": {
+      "first_run": {
+        "error": "không có mẫu đo hợp lệ nào trong [2026-12-01T14:59:32.205Z, 2026-12-01T15:01:51.378Z] của logs/monitor/collected/e3_node-2.csv"
+      },
+      "runs": [
+        {
+          "error": "không có mẫu đo hợp lệ nào trong [2026-12-01T15:01:51.378Z, 2026-12-01T15:04:05.520Z] của logs/monitor/collected/e3_node-2.csv"
+        },
+        {
+          "error": "không có mẫu đo hợp lệ nào trong [2026-12-01T15:04:05.520Z, 2026-12-01T15:07:10.803Z] của logs/monitor/collected/e3_node-2.csv"
+        },
+        {
+          "error": "không có mẫu đo hợp lệ nào trong [2026-12-01T15:07:10.803Z, 2026-12-01T15:09:19.016Z] của logs/monitor/collected/e3_node-2.csv"
+        }
+      ]
+    },
+    "node-3": {
+      "first_run": {
+        "error": "không có mẫu đo hợp lệ nào trong [2026-12-01T14:59:32.205Z, 2026-12-01T15:01:51.378Z] của logs/monitor/collected/e3_node-3.csv"
+      },
+      "runs": [
+        {
+          "error": "không có mẫu đo hợp lệ nào trong [2026-12-01T15:01:51.378Z, 2026-12-01T15:04:05.520Z] của logs/monitor/collected/e3_node-3.csv"
+        },
+        {
+          "error": "không có mẫu đo hợp lệ nào trong [2026-12-01T15:04:05.520Z, 2026-12-01T15:07:10.803Z] của logs/monitor/collected/e3_node-3.csv"
+        },
+        {
+          "error": "không có mẫu đo hợp lệ nào trong [2026-12-01T15:07:10.803Z, 2026-12-01T15:09:19.016Z] của logs/monitor/collected/e3_node-3.csv"
+        }
+      ]
+    }
+  },
+  "note": "Bộ đếm net_*/disk_* là hiệu mẫu cuối - mẫu đầu của khoảng chạy, tính trên MỌI interface của máy (gồm loopback và Tailscale), nên net_recv_mb không chỉ là lưu lượng HDFS/shuffle giữa các node. n_samples nhỏ thì net/disk kém tin cậy."
+}

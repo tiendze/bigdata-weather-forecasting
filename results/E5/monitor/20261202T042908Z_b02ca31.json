@@ -1,0 +1,53 @@
+{
+  "result_file": "20261202T042908Z_b02ca31.json",
+  "experiment": "E5",
+  "engine": "single",
+  "level": 100,
+  "n_nodes": null,
+  "workers": null,
+  "network_label": null,
+  "cores_per_worker": null,
+  "sources": {
+    "node-1": "logs/monitor/collected/node-1.csv"
+  },
+  "missing_nodes": [],
+  "not_applicable_nodes": [
+    "node-2",
+    "node-3"
+  ],
+  "nodes": {
+    "node-1": {
+      "first_run": {
+        "error": "không có mẫu đo hợp lệ nào trong [2026-12-02T04:29:04.882Z, 2026-12-02T04:29:05.247Z] của logs/monitor/collected/node-1.csv"
+      },
+      "runs": [
+        {
+          "n_samples": 1,
+          "n_skipped_rows": 0,
+          "cpu_pct_mean": 24.8,
+          "cpu_pct_max": 24.8,
+          "mem_used_gb_max": 2.253008896,
+          "net_sent_mb": null,
+          "net_recv_mb": null,
+          "disk_read_mb": null,
+          "disk_write_mb": null
+        },
+        {
+          "error": "không có mẫu đo hợp lệ nào trong [2026-12-02T04:29:05.438Z, 2026-12-02T04:29:05.893Z] của logs/monitor/collected/node-1.csv"
+        },
+        {
+          "n_samples": 1,
+          "n_skipped_rows": 0,
+          "cpu_pct_mean": 21.5,
+          "cpu_pct_max": 21.5,
+          "mem_used_gb_max": 2.254020608,
+          "net_sent_mb": null,
+          "net_recv_mb": null,
+          "disk_read_mb": null,
+          "disk_write_mb": null
+        }
+      ]
+    }
+  },
+  "note": "Bộ đếm net_*/disk_* là hiệu mẫu cuối - mẫu đầu của khoảng chạy, tính trên MỌI interface của máy (gồm loopback và Tailscale), nên net_recv_mb không chỉ là lưu lượng HDFS/shuffle giữa các node. n_samples nhỏ thì net/disk kém tin cậy."
+}
