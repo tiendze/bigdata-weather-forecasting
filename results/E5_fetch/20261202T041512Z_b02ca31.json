@@ -1,0 +1,72 @@
+{
+  "experiment": "E5_fetch",
+  "timestamp_utc": "2026-12-02T04:15:12Z",
+  "git_commit": "b02ca31539145d7940a1298b486b56b6a54f50e9",
+  "git_dirty": true,
+  "git_status_porcelain": [
+    " M results/E5/break_even.json",
+    " M results/E5/summary.csv",
+    " M tests/fixtures/thuml/gpu_mem_a.csv",
+    " M tests/fixtures/thuml/gpu_mem_b.csv",
+    " M tests/fixtures/thuml/result_long_term_forecast.txt",
+    " M tests/fixtures/thuml/result_long_term_forecast_tslib.txt",
+    " M tests/fixtures/thuml/train_log_excerpt.txt",
+    " M third_party/Time-Series-Library",
+    " M third_party/iTransformer",
+    "?? results/E5/20261202T034831Z_b02ca31.json",
+    "?? results/E5/20261202T034943Z_b02ca31.json",
+    "?? results/E5/20261202T035203Z_b02ca31.json",
+    "?? results/E5/20261202T035653Z_b02ca31.json",
+    "?? results/E5/20261202T040417Z_b02ca31.json",
+    "?? results/E5/20261202T040515Z_b02ca31.json",
+    "?? results/E5/20261202T040606Z_b02ca31.json",
+    "?? results/E5/20261202T040642Z_b02ca31.json",
+    "?? results/E5/20261202T040726Z_b02ca31.json",
+    "?? results/E5/20261202T040855Z_b02ca31.json",
+    "?? results/E5_fetch/",
+    "?? results/E5_prepare/20261202T034132Z_b02ca31.json",
+    "?? results/E5_prepare/20261202T034148Z_b02ca31.json",
+    "?? results/E5_prepare/20261202T034315Z_b02ca31.json",
+    "?? results/E5_prepare/20261202T034520Z_b02ca31.json",
+    "?? results/E5_prepare/20261202T034737Z_b02ca31.json",
+    "?? results/env/network_e5_n1_20261202.json",
+    "?? results/env/network_e5_n1_20261202.meta.json"
+  ],
+  "config": {
+    "hdfs_dir": "hdfs:///e5/windows/n1/nall_k112",
+    "local_dir": "/e2/e5/windows/n1/nall_k112",
+    "e2_dir": "/e2",
+    "level": "all",
+    "last_n": 112,
+    "nodes_label": "n1"
+  },
+  "env": {
+    "hostname": "LAPTOP-BOTTB07G",
+    "os": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+    "cpu": "x86_64",
+    "cpu_count": 8,
+    "ram_gb": 10.7,
+    "python": "3.10.12",
+    "packages": {
+      "torch": "2.5.1+cpu",
+      "pyspark": "3.5.3",
+      "pandas": "2.2.3",
+      "numpy": "1.26.4",
+      "pyarrow": "18.1.0"
+    },
+    "gpu": null
+  },
+  "metrics": {
+    "decision": "ok",
+    "n_files": 52,
+    "bytes": 527108938,
+    "n_present": 0,
+    "n_fetched": 52,
+    "n_failed": 0,
+    "failed": [],
+    "n_removed_stale": 0,
+    "seconds": 67.37141248900025
+  },
+  "run_index": null,
+  "notes": ""
+}

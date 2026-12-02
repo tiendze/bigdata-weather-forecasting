@@ -1,0 +1,215 @@
+{
+  "experiment": "E5",
+  "timestamp_utc": "2026-12-02T04:16:38Z",
+  "git_commit": "b02ca31539145d7940a1298b486b56b6a54f50e9",
+  "git_dirty": true,
+  "git_status_porcelain": [
+    " M results/E5/break_even.json",
+    " M results/E5/summary.csv",
+    " M tests/fixtures/thuml/gpu_mem_a.csv",
+    " M tests/fixtures/thuml/gpu_mem_b.csv",
+    " M tests/fixtures/thuml/result_long_term_forecast.txt",
+    " M tests/fixtures/thuml/result_long_term_forecast_tslib.txt",
+    " M tests/fixtures/thuml/train_log_excerpt.txt",
+    " M third_party/Time-Series-Library",
+    " M third_party/iTransformer",
+    "?? results/E5/20261202T034831Z_b02ca31.json",
+    "?? results/E5/20261202T034943Z_b02ca31.json",
+    "?? results/E5/20261202T035203Z_b02ca31.json",
+    "?? results/E5/20261202T035653Z_b02ca31.json",
+    "?? results/E5/20261202T040417Z_b02ca31.json",
+    "?? results/E5/20261202T040515Z_b02ca31.json",
+    "?? results/E5/20261202T040606Z_b02ca31.json",
+    "?? results/E5/20261202T040642Z_b02ca31.json",
+    "?? results/E5/20261202T040726Z_b02ca31.json",
+    "?? results/E5/20261202T040855Z_b02ca31.json",
+    "?? results/E5/20261202T041532Z_b02ca31.json",
+    "?? results/E5_fetch/",
+    "?? results/E5_prepare/20261202T034132Z_b02ca31.json",
+    "?? results/E5_prepare/20261202T034148Z_b02ca31.json",
+    "?? results/E5_prepare/20261202T034315Z_b02ca31.json",
+    "?? results/E5_prepare/20261202T034520Z_b02ca31.json",
+    "?? results/E5_prepare/20261202T034737Z_b02ca31.json",
+    "?? results/env/network_e5_n1_20261202.json",
+    "?? results/env/network_e5_n1_20261202.meta.json"
+  ],
+  "config": {
+    "engine": "single",
+    "model": "A_h8_l96",
+    "model_dir": "checkpoints/A_h8_l96",
+    "model_dir_local": "checkpoints/A_h8_l96",
+    "model_dir_hdfs": "hdfs:///models/A_h8_l96",
+    "n_nodes": null,
+    "workers": null,
+    "nodes_label": "n1",
+    "level": 500,
+    "n_stations": 500,
+    "last_n": 112,
+    "n_windows": 56000,
+    "n_files": 52,
+    "n_tasks": null,
+    "batch_size": 256,
+    "threads": null,
+    "windows_path": "/e2/e5/windows/n1/n500_k112",
+    "pred_path": "/e2/e5/predictions/n1/A_h8_l96_n500.parquet",
+    "hdfs_windows": "hdfs:///e5/windows/n1/n500_k112",
+    "cold_start": false,
+    "n_measured": 3,
+    "max_first_run_s": null,
+    "network_label": null,
+    "network": null,
+    "measurement": "Mỗi bản ghi = run_repeated: lần 1 ghi riêng (first_run), mean/std trên 3 lần sau. job_seconds = thời gian của MỘT lần chạy dự báo: Spark = action ghi dự báo ra HDFS (đọc cửa sổ + forward + ghi, MỘT action, không gồm đếm lại); single = một lần gọi single_process_predict (nạp model nếu chưa cache + đọc + forward + ghi Parquet cục bộ). windows_per_s = n_windows / job_seconds. summary.seconds do runner đo quanh cả lần chạy (wall, gồm đếm kết quả), KHÔNG phải job_seconds. latency_ms_per_batch = 1000 * tổng thời gian các lần gọi forward / số lần forward (một lần = một lô batch_size hàng, cùng định nghĩa ở hai engine; Spark cộng bằng accumulator trên mọi tác vụ nên là thời gian CỘNG DỒN của các executor, không phải thời gian tường). Một phiên Spark / một tiến trình Python cho cả lần gọi CLI: cold_start = true chỉ ở mức đầu của lần gọi (Spark: gồm addFile + khởi động python worker + nạp model ở mỗi worker; single: gồm nạp model), các mức sau và các lần đo là ấm. peak_rss_gb của single là RSS lớn nhất của TIẾN TRÌNH (không giảm giữa các lần/mức trong cùng lần gọi). Điểm hòa vốn dùng mean của các lần đo ấm. Số worker do người dùng dừng/bật spark-worker; code chỉ kiểm host executor thật khớp --workers trước và sau khi đo.",
+    "prepare_file": "20261202T034148Z_b02ca31.json",
+    "prepare_n_windows": 56000,
+    "prepare_executor_hosts": [
+      "laptop-bottb07g.tail61f4d5.ts.net"
+    ],
+    "prepare_station_sha1": "53cf95842109739267286efa4aeccbc5520b2b96",
+    "prepare_matches_workers": null,
+    "packing": null,
+    "cpu_count": 8,
+    "host": "LAPTOP-BOTTB07G",
+    "torch_version": "2.5.1+cpu"
+  },
+  "env": {
+    "hostname": "LAPTOP-BOTTB07G",
+    "os": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+    "cpu": "x86_64",
+    "cpu_count": 8,
+    "ram_gb": 10.7,
+    "python": "3.10.12",
+    "packages": {
+      "torch": "2.5.1+cpu",
+      "pyspark": "3.5.3",
+      "pandas": "2.2.3",
+      "numpy": "1.26.4",
+      "pyarrow": "18.1.0"
+    },
+    "gpu": null
+  },
+  "metrics": {
+    "first_run": {
+      "start_utc": "2026-12-02T04:15:35.051Z",
+      "end_utc": "2026-12-02T04:15:50.500Z",
+      "seconds": 15.448331928999323,
+      "metrics": {
+        "job_seconds": 15.447664614000132,
+        "load_seconds": 0.002478022000104829,
+        "n_windows": 56000,
+        "windows_per_s": 3625.1434374907076,
+        "n_batches": 219,
+        "latency_ms_per_batch": 66.44762866671206,
+        "peak_rss_gb": 0.4404411315917969,
+        "torch_num_threads": 4
+      }
+    },
+    "runs": [
+      {
+        "start_utc": "2026-12-02T04:15:50.500Z",
+        "end_utc": "2026-12-02T04:16:05.705Z",
+        "seconds": 15.205464030999792,
+        "metrics": {
+          "job_seconds": 15.204712882999956,
+          "load_seconds": 0.0037610230001519085,
+          "n_windows": 56000,
+          "windows_per_s": 3683.068561104651,
+          "n_batches": 219,
+          "latency_ms_per_batch": 65.46967385395679,
+          "peak_rss_gb": 0.4414825439453125,
+          "torch_num_threads": 4
+        }
+      },
+      {
+        "start_utc": "2026-12-02T04:16:05.705Z",
+        "end_utc": "2026-12-02T04:16:20.887Z",
+        "seconds": 15.18179725400023,
+        "metrics": {
+          "job_seconds": 15.180981661999795,
+          "load_seconds": 0.0028755129997080076,
+          "n_windows": 56000,
+          "windows_per_s": 3688.826009201773,
+          "n_batches": 219,
+          "latency_ms_per_batch": 65.35288777171004,
+          "peak_rss_gb": 0.4416694641113281,
+          "torch_num_threads": 4
+        }
+      },
+      {
+        "start_utc": "2026-12-02T04:16:20.887Z",
+        "end_utc": "2026-12-02T04:16:36.641Z",
+        "seconds": 15.753965298000367,
+        "metrics": {
+          "job_seconds": 15.753233389000343,
+          "load_seconds": 0.003921632999663416,
+          "n_windows": 56000,
+          "windows_per_s": 3554.8257692355314,
+          "n_batches": 219,
+          "latency_ms_per_batch": 66.63715826031365,
+          "peak_rss_gb": 0.4405174255371094,
+          "torch_num_threads": 4
+        }
+      }
+    ],
+    "summary": {
+      "job_seconds": {
+        "first_run": 15.447664614000132,
+        "mean": 15.379642644666697,
+        "std": 0.3237565843366969,
+        "n_measured": 3
+      },
+      "load_seconds": {
+        "first_run": 0.002478022000104829,
+        "mean": 0.0035193896665077773,
+        "std": 0.0005633664566893008,
+        "n_measured": 3
+      },
+      "n_windows": {
+        "first_run": 56000.0,
+        "mean": 56000.0,
+        "std": 0.0,
+        "n_measured": 3
+      },
+      "windows_per_s": {
+        "first_run": 3625.1434374907076,
+        "mean": 3642.240113180652,
+        "std": 75.75775668315835,
+        "n_measured": 3
+      },
+      "n_batches": {
+        "first_run": 219.0,
+        "mean": 219.0,
+        "std": 0.0,
+        "n_measured": 3
+      },
+      "latency_ms_per_batch": {
+        "first_run": 66.44762866671206,
+        "mean": 65.81990662866016,
+        "std": 0.7101654168796563,
+        "n_measured": 3
+      },
+      "peak_rss_gb": {
+        "first_run": 0.4404411315917969,
+        "mean": 0.44122314453125,
+        "std": 0.0006182752308915252,
+        "n_measured": 3
+      },
+      "torch_num_threads": {
+        "first_run": 4.0,
+        "mean": 4.0,
+        "std": 0.0,
+        "n_measured": 3
+      },
+      "seconds": {
+        "first_run": 15.448331928999323,
+        "mean": 15.380408861000129,
+        "std": 0.3237257138406227,
+        "n_measured": 3
+      }
+    },
+    "status": "ok",
+    "max_first_run_s": null,
+    "cap_compared": "job_seconds của lần chạy đầu (không gồm đếm lại), so với max_first_run_s"
+  },
+  "run_index": null,
+  "notes": ""
+}
