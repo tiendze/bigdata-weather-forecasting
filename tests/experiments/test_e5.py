@@ -149,7 +149,8 @@ def mixed_table():
     Hàng 0-1 là single, 2-3 là Spark 1 node."""
     return table(*singles(A, [100, 1000], 100.0), (A, "spark", 1, 100, 50.0), (A, "spark", 1, 1000, 150.0)).assign(
         batch_size=256, last_n=112, threads=[8, 8, None, None],
-        network_label=[None, None, "tailscale-internet", "tailscale-internet"])
+        network_label=[None, None, "tailscale-internet", "tailscale-internet"],
+        spark_executor_memory=[None, None, "3g", "3g"])
 
 
 def test_break_even_same_config_columns_still_computes():
@@ -159,7 +160,8 @@ def test_break_even_same_config_columns_still_computes():
 
 @pytest.mark.parametrize("col,row,value,field", [("batch_size", 3, 128, "batch_size"), ("last_n", 1, 56, "last_n"),
                                                 ("threads", 1, 26, "threads"),
-                                                ("network_label", 3, "same-wifi", "network_label")])
+                                                ("network_label", 3, "same-wifi", "network_label"),
+                                                ("spark_executor_memory", 3, "1g (mặc định)", "spark_executor_memory")])
 def test_break_even_refuses_to_stitch_runs_of_different_config(col, row, value, field):
     df = mixed_table()
     df.loc[df.index[row], col] = value                                         # một mức đo lại với cấu hình khác
@@ -185,7 +187,7 @@ def test_break_even_empty_or_single_only_is_empty():
 # ---------------------------------------------------------------- bản ghi giả -> summary
 
 def fake_record(engine, model, n_nodes, n_stations, mean, *, status="ok", first=None, std=1.0, level=None, rss=1.5,
-                cold=False, name=None):
+                cold=False, name=None, workers=None, executor_memory=None):
     first = mean * 0.5 if first is None else first
     run = lambda v: {"start_utc": "2026-11-30T10:00:00.000Z", "end_utc": "2026-11-30T10:00:09.000Z", "seconds": 9.0,
                      "metrics": {"windows_per_s": v, "job_seconds": 100.0 / v, "latency_ms_per_batch": 2.0,
@@ -197,12 +199,16 @@ def fake_record(engine, model, n_nodes, n_stations, mean, *, status="ok", first=
                               "job_seconds": {"first_run": 100 / first, "mean": 100 / mean, "std": 0.5, "n_measured": 3},
                               "latency_ms_per_batch": {"first_run": 3.0, "mean": 2.0, "std": 0.1, "n_measured": 3},
                               "seconds": {"first_run": 9.0, "mean": 9.0, "std": 0.0, "n_measured": 3}}
-    return {"experiment": "E5", "timestamp_utc": "2026-11-30T10:00:00Z", "git_commit": "abc1234", "git_dirty": False,
-            "config": {"engine": engine, "model": model, "n_nodes": n_nodes, "n_stations": n_stations,
-                       "level": level or n_stations, "nodes_label": f"n{n_nodes or 1}", "n_windows": n_stations * 100,
-                       "batch_size": 256, "threads": 4 if engine == "single" else None, "cold_start": cold,
-                       "network_label": "tailscale-internet"},
-            "metrics": metrics}
+    rec = {"experiment": "E5", "timestamp_utc": "2026-11-30T10:00:00Z", "git_commit": "abc1234", "git_dirty": False,
+           "config": {"engine": engine, "model": model, "n_nodes": n_nodes, "n_stations": n_stations,
+                      "level": level or n_stations, "nodes_label": f"n{n_nodes or 1}", "n_windows": n_stations * 100,
+                      "batch_size": 256, "threads": 4 if engine == "single" else None, "cold_start": cold,
+                      "network_label": "tailscale-internet", "workers": workers},
+           "metrics": metrics}
+    if executor_memory:                                                       # như spark_node_config: conf hiệu lực + nguồn
+        rec["config"]["node_config"] = {"spark_effective_conf": {"spark.executor.memory": {"value": executor_memory,
+                                                                                          "source": "set"}}}
+    return rec
 
 
 def dump(results, name, rec):
@@ -245,6 +251,24 @@ def test_summary_rows_columns_and_values(tmp_path):
     skipped = rows[4]                                                         # bị bỏ qua: chỉ có lần đầu
     assert skipped["status"] == "skipped_after_cap" and skipped["first_run_windows_per_s"] == 7.0
     assert skipped["windows_per_s_mean"] is None and skipped["seconds_mean"] is None
+
+
+def test_summary_rows_executor_memory_and_used_in_break_even(tmp_path):
+    res = tmp_path / "res"
+    recs = [("20261130T000001Z_a.json", fake_record("single", A, None, 100, 100.0)),
+            ("20261130T000002Z_a.json", fake_record("spark", A, 1, 100, 50.0)),                       # cũ: không ghi conf -> 1g mặc định
+            ("20261130T000003Z_a.json", fake_record("spark", A, 1, 100, 60.0, executor_memory="3g")),  # mới thay bản cũ cùng mức
+            ("20261130T000004Z_a.json", fake_record("spark", A, 1, 1000, None, status="skipped_after_cap", first=7.0,
+                                                    executor_memory="3g"))]
+    for n, r in recs:
+        dump(res, n, r)
+    rows = E.summary_rows(E.load_records(res))
+    assert {"spark_executor_memory", "used_in_break_even"} <= set(E.SUMMARY_COLUMNS) and list(rows[0]) == E.SUMMARY_COLUMNS
+    assert [r["spark_executor_memory"] for r in rows] == [None, "1g (mặc định)", "3g", "3g"]
+    assert [r["used_in_break_even"] for r in rows] == [True, False, True, False]   # bị thay / skipped thì False
+    E.write_summary_csv(res)
+    back = pd.read_csv(res / "E5" / "summary.csv")
+    assert back["used_in_break_even"].tolist() == [True, False, True, False]
 
 
 def test_write_summary_csv_and_break_even_json(tmp_path):
@@ -542,7 +566,8 @@ def test_plot_e5_writes_one_png_per_model_with_caveat_and_break_even_label(tmp_p
         assert p.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
     a_text = next(t for p, t in seen if A in p)
     assert "nội suy giữa các điểm đo" in a_text                                # Spark 1 node cắt bằng nội suy
-    assert "Tailscale" in a_text and "DERP" in a_text and "vị trí dữ liệu" in a_text
+    assert "Tailscale" in a_text and "vị trí dữ liệu" in a_text and "network_e5_" in a_text
+    assert "DERP" not in a_text                                                # không khẳng định relay khi chưa có số đo
     b_text = next(t for p, t in seen if B in p)
     assert "nội suy giữa các điểm đo" not in b_text and "không hòa vốn" in b_text  # B: Spark 1 node 500 < single 1000
 
@@ -568,3 +593,49 @@ def test_plot_e5_without_results_returns_empty_and_writes_nothing(tmp_path):
     pytest.importorskip("matplotlib")
     assert E.plot_e5(tmp_path / "res", tmp_path / "fig") == []
     assert not (tmp_path / "fig").exists() and not (tmp_path / "res").exists()
+
+
+def test_plot_e5_non_monotonic_break_even_is_stated_on_the_figure(tmp_path, monkeypatch):
+    pytest.importorskip("matplotlib")
+    from bdwf.experiments import plots
+
+    res = tmp_path / "res"
+    for i, n in enumerate([100, 1000, 5000]):
+        dump(res, f"20261130T00000{i}Z_s.json", fake_record("single", A, None, n, 100.0))
+    for i, (n, mean) in enumerate([(100, 50.0), (1000, 150.0), (5000, 60.0)]):      # hơn ở 1000 rồi lại chậm hơn ở 5000
+        dump(res, f"20261130T00001{i}Z_p.json", fake_record("spark", A, 1, n, mean))
+    assert E.break_even(pd.DataFrame(E.summary_rows(E.load_records(res)), columns=E.SUMMARY_COLUMNS))[(A, 1)]["non_monotonic"]
+    seen = []
+    real_save = plots._save
+    monkeypatch.setattr(plots, "_save", lambda fig, png: (seen.append(" ".join(
+        t.get_text() for t in fig.axes[0].texts).replace("\n", " ")), real_save(fig, png)))
+    assert len(E.plot_e5(res, tmp_path / "fig")) == 1
+    assert "nội suy giữa các điểm đo" in seen[0] and "không đơn điệu" in seen[0] and "chậm hơn ở mức lớn hơn" in seen[0]
+
+
+def test_plot_e5_monotonic_break_even_has_no_non_monotonic_note(tmp_path, monkeypatch):
+    pytest.importorskip("matplotlib")
+    from bdwf.experiments import plots
+
+    seen = []
+    real_save = plots._save
+    monkeypatch.setattr(plots, "_save", lambda fig, png: (seen.append(" ".join(
+        t.get_text() for t in fig.axes[0].texts)), real_save(fig, png)))
+    E.plot_e5(seed_results(tmp_path), tmp_path / "fig")
+    assert seen and "không đơn điệu" not in seen[0]
+
+
+def test_plot_e5_legend_names_the_workers_recorded_in_the_records(tmp_path, monkeypatch):
+    pytest.importorskip("matplotlib")
+    from bdwf.experiments import plots
+
+    res = seed_results(tmp_path)
+    for i, n in enumerate([100, 1000]):
+        dump(res, f"20261130T00001{i}Z_b.json", fake_record("spark", A, 2, n, 120.0, workers=["node-1", "node-3"]))
+    seen = []
+    real_save = plots._save
+    monkeypatch.setattr(plots, "_save", lambda fig, png: (seen.append([x.get_text() for x in fig.axes[0].get_legend().get_texts()]),
+                                                          real_save(fig, png)))
+    E.plot_e5(res, tmp_path / "fig")
+    assert "Spark 2 node (node-1 + node-3)" in seen[0]
+    assert "Spark 1 node" in seen[0]                                           # bản ghi không có workers: giữ nhãn cũ

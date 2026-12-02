@@ -32,6 +32,7 @@ tính nạp model; các lần đo sau là "ấm" và là thứ dùng cho điểm
     # (file đó do infra/scripts/check-network.ps1 -Out ... tạo NGAY TRƯỚC khi đo, như E3; không dùng lại file của E3)
     python -m bdwf.experiments.e5_predict run --engine single --model A_h8_l96 --levels 100,500 --k 112 --nodes-label n1 --threads 8
     python -m bdwf.experiments.e5_predict attach-monitor --monitor-dir logs/monitor/collected
+    python -m bdwf.experiments.e5_predict history      # results/E5/history/<app>.json: executor từng app (history server :18080)
     python -m bdwf.experiments.e5_predict summary      # results/E5/summary.csv + break_even.json
     python -m bdwf.experiments.e5_predict plot         # results/figures/e5_throughput_<model>.png (cần matplotlib: máy host)
 """
@@ -251,9 +252,9 @@ MEASUREMENT = (
     "single là RSS lớn nhất của TIẾN TRÌNH (không giảm giữa các lần/mức trong cùng lần gọi). Điểm hòa vốn dùng mean của các lần "
     "đo ấm. Số worker do người dùng dừng/bật spark-worker; code chỉ kiểm host executor thật khớp --workers trước và sau khi đo."
 )
-E5_CAVEAT = ("Lưu ý: cụm 3 laptop nối qua Tailscale (relay DERP); dữ liệu nhân bản 1 nên executor có thể đọc block của node khác "
-             "qua mạng, model gửi tới worker bằng addFile, kết quả ghi qua mạng: throughput Spark phản ánh cả mạng và vị trí dữ "
-             "liệu, không chỉ sức tính. Một tiến trình đọc bản sao cục bộ trên ext4.")
+E5_CAVEAT = ("Lưu ý: cụm 3 laptop nối qua Tailscale (ping đo ngay trước mỗi phiên: results/env/network_e5_*.json); dữ liệu nhân "
+             "bản 1 nên executor có thể đọc block của node khác qua mạng, model gửi tới worker bằng addFile, kết quả ghi qua mạng: "
+             "throughput Spark phản ánh cả mạng và vị trí dữ liệu, không chỉ sức tính. Một tiến trình đọc bản sao cục bộ trên ext4.")
 BREAK_EVEN_RULE = ("Với mỗi (model, số node): so mean windows_per_s (các lần đo ấm, bản ghi mới nhất, status = ok) của Spark với "
                    "một tiến trình ở cùng số trạm, chỉ các mức đo bởi CẢ HAI engine. Giao điểm = mức nhỏ nhất Spark >= một tiến "
                    "trình; nếu nằm giữa hai mức đo liền kề thì nội suy tuyến tính theo số trạm (ghi rõ là nội suy, không phải "
@@ -261,7 +262,9 @@ BREAK_EVEN_RULE = ("Với mỗi (model, số node): so mean windows_per_s (các 
 SUMMARY_COLUMNS = ["result_file", "timestamp_utc", "git_commit", "git_dirty", "model", "engine", "n_nodes", "nodes_label",
                    "level", "n_stations", "n_windows", "batch_size", "last_n", "threads", "cold_start", "status",
                    "first_run_windows_per_s", "windows_per_s_mean", "windows_per_s_std", "n_measured",
-                   "latency_ms_per_batch_mean", "seconds_mean", "seconds_std", "peak_rss_gb", "network_label"]
+                   "latency_ms_per_batch_mean", "seconds_mean", "seconds_std", "peak_rss_gb", "network_label",
+                   "spark_executor_memory", "used_in_break_even"]
+DEFAULT_EXECUTOR_MEMORY = "1g (mặc định)"   # bản ghi Spark không ghi spark.executor.memory (đo 1g trước khi có ghi nhận conf hiệu lực)
 
 
 def _windows_inventory(files: list[Path]) -> tuple[int, int]:
@@ -481,10 +484,20 @@ def load_records(results_dir: str | Path = "results") -> list[tuple[str, dict]]:
     return out
 
 
+def _executor_memory(config: dict) -> str | None:
+    """spark.executor.memory hiệu lực của bản ghi Spark (config.node_config.spark_effective_conf); None cho single."""
+    if config.get("engine") != "spark":
+        return None
+    conf = ((config.get("node_config") or {}).get("spark_effective_conf") or {}).get("spark.executor.memory") or {}
+    return conf.get("value") or DEFAULT_EXECUTOR_MEMORY
+
+
 def summary_rows(records: list[tuple[str, dict]]) -> list[dict]:
     """Một dòng mỗi bản ghi (giữ thứ tự), cột `SUMMARY_COLUMNS`: windows_per_s mean/std của các lần đo ấm, first_run riêng, latency
     mean, seconds = job_seconds (không phải wall của runner). Bản ghi skipped_after_cap chỉ có first_run (mean/std = None).
-    peak_rss_gb = lớn nhất qua các lần, chỉ engine single."""
+    peak_rss_gb = lớn nhất qua các lần, chỉ engine single. spark_executor_memory = spark.executor.memory hiệu lực trong
+    node_config (None cho single; "1g (mặc định)" nếu bản ghi Spark không ghi). used_in_break_even = True cho dòng status ok
+    MỚI NHẤT của mỗi (model, engine, n_nodes, mức), tức đúng dòng `break_even` lấy (Ruling 33); dòng cũ bị thay là lịch sử."""
     rows = []
     for name, rec in records:
         c, m = rec["config"], rec["metrics"]
@@ -502,8 +515,97 @@ def summary_rows(records: list[tuple[str, dict]]) -> list[dict]:
                      "windows_per_s_std": wps.get("std"), "n_measured": wps.get("n_measured"),
                      "latency_ms_per_batch_mean": lat.get("mean"), "seconds_mean": sec.get("mean"),
                      "seconds_std": sec.get("std"), "peak_rss_gb": max(rss) if rss and c["engine"] == "single" else None,
-                     "network_label": c.get("network_label")})
+                     "network_label": c.get("network_label"), "spark_executor_memory": _executor_memory(c),
+                     "used_in_break_even": False})
+    if rows:
+        used = set(_ok_latest(pd.DataFrame(rows))["result_file"])
+        for r in rows:
+            r["used_in_break_even"] = r["result_file"] in used
     return rows
+
+
+# ---------- history server: executor của từng app Spark ----------
+
+HISTORY_URL = "http://localhost:18080"
+
+
+def _http_json(url: str, timeout: float = 20.0):
+    from urllib.request import urlopen
+
+    with urlopen(url, timeout=timeout) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+
+def parse_executors(executors: list[dict]) -> list[dict]:
+    """JSON `/applications/<app>/executors` -> một dict mỗi executor (cả driver, id "driver"): id, host, totalCores, totalTasks,
+    totalDuration_s (ms -> s), s_per_task (None nếu 0 tác vụ), totalGCTime_s, totalInputBytes, totalShuffleRead, failedTasks."""
+    out = []
+    for e in executors:
+        tasks, dur = int(e.get("totalTasks") or 0), (e.get("totalDuration") or 0) / 1000
+        out.append({"id": str(e.get("id")), "host": str(e.get("hostPort", "")).rsplit(":", 1)[0],
+                    "totalCores": e.get("totalCores"), "totalTasks": tasks, "totalDuration_s": dur,
+                    "s_per_task": dur / tasks if tasks else None, "totalGCTime_s": (e.get("totalGCTime") or 0) / 1000,
+                    "totalInputBytes": e.get("totalInputBytes"), "totalShuffleRead": e.get("totalShuffleRead"),
+                    "failedTasks": int(e.get("failedTasks") or 0)})
+    return out
+
+
+def spark_apps(records: list[tuple[str, dict]]) -> dict[str, list[str]]:
+    """{spark_app_id: [tên file bản ghi E5 của app đó]} cho các bản ghi Spark có ghi app id (theo thứ tự tên file)."""
+    apps: dict[str, list[str]] = {}
+    for name, rec in records:
+        app = rec["config"].get("spark_app_id")
+        if rec["config"].get("engine") == "spark" and app:
+            apps.setdefault(app, []).append(name)
+    return apps
+
+
+def _by_host(executors: list[dict]) -> list[dict]:
+    """Gộp executor (không tính driver) theo host: tác vụ, thời gian, s/tác vụ, GC, tác vụ lỗi."""
+    agg: dict[str, dict] = {}
+    for e in executors:
+        if e["id"] == "driver":
+            continue
+        h = agg.setdefault(e["host"], {"host": e["host"], "totalCores": 0, "totalTasks": 0, "totalDuration_s": 0.0,
+                                       "totalGCTime_s": 0.0, "failedTasks": 0})
+        h["totalCores"] += e["totalCores"] or 0
+        h["totalTasks"] += e["totalTasks"]
+        h["totalDuration_s"] += e["totalDuration_s"]
+        h["totalGCTime_s"] += e["totalGCTime_s"]
+        h["failedTasks"] += e["failedTasks"]
+    return [{**h, "s_per_task": h["totalDuration_s"] / h["totalTasks"] if h["totalTasks"] else None} for h in
+            sorted(agg.values(), key=lambda h: h["host"])]
+
+
+def write_history(results_dir: str | Path, base_url: str = HISTORY_URL, app_ids: list[str] | None = None,
+                  fetch: Callable[[str], list] | None = None) -> list[Path]:
+    """Với mỗi app (`app_ids`, mặc định mọi spark_app_id của results/E5/*.json): GET `<base_url>/api/v1/applications/<app>/executors`
+    (nếu chỉ có driver thì `allexecutors`, vì executor đã dừng) và ghi results/E5/history/<app>.json: executor, tổng theo host, tổng
+    tác vụ lỗi, bản ghi E5 nguồn, thời điểm lấy. Chỉ đọc (HTTP GET). App không lấy được thì báo ra stderr và bỏ qua; trả các file đã ghi."""
+    fetch = fetch or _http_json
+    sources = spark_apps(load_records(results_dir))
+    base = base_url.rstrip("/")
+    out_dir = Path(results_dir) / "E5" / "history"
+    written = []
+    for app in (app_ids if app_ids else sorted(sources)):
+        try:
+            endpoint = "executors"
+            raw = fetch(f"{base}/api/v1/applications/{app}/{endpoint}")
+            if not any(e.get("id") != "driver" for e in raw):
+                endpoint = "allexecutors"
+                raw = fetch(f"{base}/api/v1/applications/{app}/{endpoint}")
+        except (OSError, ValueError) as e:
+            print(f"không lấy được {app} từ {base}: {e!r}", file=sys.stderr)
+            continue
+        executors = parse_executors(raw)
+        rec = {"app_id": app, "history_url": base, "endpoint": endpoint, "source_records": sources.get(app, []),
+               "fetched_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "executors": executors,
+               "by_host": _by_host(executors),
+               "failed_tasks_total": sum(e["failedTasks"] for e in executors)}
+        out_dir.mkdir(parents=True, exist_ok=True)
+        (out_dir / f"{app}.json").write_text(json.dumps(rec, ensure_ascii=False, indent=2), encoding="utf-8")
+        written.append(out_dir / f"{app}.json")
+    return written
 
 
 # ---------- điểm hòa vốn ----------
@@ -561,10 +663,12 @@ def _distinct(values) -> list:
 
 def _mix_problem(nodes: int, sp: pd.DataFrame, si: pd.DataFrame) -> str | None:
     """Bản ghi MỚI NHẤT mỗi mức mà không cùng cấu hình thì không so được (so sánh công bằng): batch_size và last_n phải giống nhau
-    trên cả Spark lẫn single; single cùng threads; Spark cùng network_label. Trả mô tả chỗ lẫn, hoặc None. Cột thiếu thì bỏ qua."""
+    trên cả Spark lẫn single; single cùng threads; Spark cùng network_label và spark_executor_memory. Trả mô tả chỗ lẫn, hoặc None.
+    Cột thiếu thì bỏ qua."""
     both = pd.concat([sp, si])
     for col, part, what in (("batch_size", both, "Spark và single"), ("last_n", both, "Spark và single"),
-                            ("threads", si, "single"), ("network_label", sp, f"Spark {nodes} node")):
+                            ("threads", si, "single"), ("network_label", sp, f"Spark {nodes} node"),
+                            ("spark_executor_memory", sp, f"Spark {nodes} node")):
         if col in part.columns:
             vals = _distinct(part[col])
             if len(vals) > 1:
@@ -632,10 +736,17 @@ def write_summary_csv(results_dir: str | Path = "results") -> Path:
 _NODE_COLORS = {1: "tab:blue", 2: "tab:orange", 3: "tab:green"}
 
 
+def _workers_suffix(g: pd.DataFrame, workers_of: dict) -> str:
+    """" (node-1 + node-3)" nếu mọi bản ghi của đường (cột result_file) có cùng tập worker; rỗng nếu thiếu hoặc khác nhau."""
+    sets = {tuple(workers_of.get(f) or ()) for f in g["result_file"]}
+    return f" ({' + '.join(next(iter(sets)))})" if len(sets) == 1 and next(iter(sets)) else ""
+
+
 def plot_e5(results_dir: str | Path, fig_dir: str | Path) -> list[Path]:
     """`e5_throughput_<model>.png` mỗi model: windows/s theo số trạm (trục log), một đường single + một đường Spark mỗi số node
     (mean ± std các lần đo ấm, bản ghi mới nhất), ngôi sao ở điểm hòa vốn (nhãn "nội suy giữa các điểm đo" nếu là nội suy), ghi
-    chú khi không hòa vốn, chú thích mạng DERP / vị trí dữ liệu. Dựng lại summary.csv + break_even.json rồi vẽ TỪ HAI FILE ĐÓ.
+    chú khi không hòa vốn, "không đơn điệu" nếu hòa vốn không đơn điệu, chú thích mạng Tailscale / vị trí dữ liệu; nhãn Spark ghi
+    tập worker thật của bản ghi (config.workers) nếu mọi bản ghi của đường đó cùng một tập. Dựng lại summary.csv + break_even.json rồi vẽ TỪ HAI FILE ĐÓ.
     Không có bản ghi thì không ghi gì (trả []). Cần matplotlib (máy host)."""
     if not load_records(results_dir):
         return []
@@ -646,6 +757,7 @@ def plot_e5(results_dir: str | Path, fig_dir: str | Path) -> list[Path]:
     d = _ok_latest(summ)
     if d.empty:
         return []
+    workers_of = {name: (rec["config"].get("workers") or None) for name, rec in load_records(results_dir)}
     from bdwf.experiments.plots import _pyplot, _save
 
     plt = _pyplot()
@@ -660,7 +772,7 @@ def plot_e5(results_dir: str | Path, fig_dir: str | Path) -> list[Path]:
             variants = g0["cfg"].nunique()                                # nhiều cấu hình lẫn trong một đường: vẽ riêng, gắn nhãn
             for cfg, g in g0.groupby("cfg", sort=True):
                 g = g.sort_values("n_stations")
-                label = ("một tiến trình" if engine == "single" else f"Spark {nodes} node") + \
+                label = ("một tiến trình" if engine == "single" else f"Spark {nodes} node{_workers_suffix(g, workers_of)}") + \
                     (f" [{cfg}]" if variants > 1 else "")
                 ax.errorbar(g["n_stations"], g["windows_per_s_mean"], yerr=g["windows_per_s_std"].fillna(0.0), capsize=3,
                         marker="s" if engine == "single" else "o", color="black" if engine == "single" else
@@ -676,6 +788,8 @@ def plot_e5(results_dir: str | Path, fig_dir: str | Path) -> list[Path]:
             ax.plot([r["n_stations"]], [r["windows_per_s"]], marker="*", markersize=15, color=color, markeredgecolor="black",
                     linestyle="none")
             how = "nội suy giữa các điểm đo" if r["method"] == "interpolated" else "điểm đo"
+            if r.get("non_monotonic"):
+                how += ";\nkhông đơn điệu: Spark lại chậm hơn ở mức lớn hơn"
             ax.annotate(f"hòa vốn Spark {r['n_nodes']} node ≈ {r['n_stations']:.0f} trạm\n({how})",
                         (r["n_stations"], r["windows_per_s"]), xytext=(8, 10 + 26 * (r["n_nodes"] - 1)),
                         textcoords="offset points", fontsize=8, color=color,
@@ -754,8 +868,15 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                                               "file đã có thì bỏ qua trừ khi --force)")
     m.add_argument("--force", action="store_true", help="ghi đè file monitor đã có")
     m.add_argument("--monitor-dir", type=Path, action="append", default=None,
-                   help=f"thư mục chứa <node>.csv hoặc e3_<node>.csv (lặp được; mặc định {[str(d) for d in e3.DEFAULT_MONITOR_DIRS]})")
+                   help=f"thư mục chứa e5_<node>.csv hoặc <node>.csv, thứ tự ưu tiên đó; E5 không đọc e3_<node>.csv (lặp được; mặc định "
+                        f"{[str(d) for d in e3.DEFAULT_MONITOR_DIRS]})")
     m.add_argument("--out-dir", type=Path, default=Path("results"))
+
+    h = sub.add_parser("history", help="lưu executor của từng app Spark E5 từ history server (REST) vào results/E5/history/<app>.json")
+    h.add_argument("--history-url", default=HISTORY_URL, help=f"gốc URL history server (mặc định {HISTORY_URL}; chạy trong bdwf-tools)")
+    h.add_argument("--app-id", action="append", default=None,
+                   help="app id cần lấy (lặp được); mặc định mọi spark_app_id có trong results/E5/*.json")
+    h.add_argument("--out-dir", type=Path, default=Path("results"))
 
     g = sub.add_parser("plot", help="vẽ results/figures/e5_throughput_<model>.png (cần matplotlib)")
     g.add_argument("--out-dir", type=Path, default=Path("results"))
@@ -892,6 +1013,11 @@ def main(argv: list[str] | None = None) -> int:
     if a.cmd == "summary":
         print(f"đã dựng {write_summary_csv(a.out_dir)}")
         return 0
+    if a.cmd == "history":
+        apps = a.app_id or sorted(spark_apps(load_records(a.out_dir)))
+        paths = write_history(a.out_dir, a.history_url, app_ids=a.app_id)
+        print(f"{len(paths)}/{len(apps)} app đã ghi vào {Path(a.out_dir) / 'E5' / 'history'}")
+        return 0 if apps and len(paths) == len(apps) else 1
     if a.cmd == "attach-monitor":
         written = e3.attach_monitor(a.out_dir, a.monitor_dir or list(e3.DEFAULT_MONITOR_DIRS), experiment="E5", force=a.force)
         for path in written:

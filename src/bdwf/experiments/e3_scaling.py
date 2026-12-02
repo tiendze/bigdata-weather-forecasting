@@ -500,7 +500,8 @@ def main(argv: list[str] | None = None) -> int:
     m.add_argument("--experiment", choices=("E3", "E2"), default="E3", help="kết quả cần gắn monitor (mặc định E3)")
     m.add_argument("--force", action="store_true", help="ghi đè file monitor đã có")
     m.add_argument("--monitor-dir", type=Path, action="append", default=None,
-                   help=f"thư mục chứa <node>.csv hoặc e3_<node>.csv (lặp được; mặc định {[str(d) for d in DEFAULT_MONITOR_DIRS]})")
+                   help=f"thư mục chứa e3_<node>.csv hoặc <node>.csv, thứ tự ưu tiên đó (E3/E2; E5 dùng e5_<node>.csv rồi <node>.csv, "
+                        f"không đọc e3_*) (lặp được; mặc định {[str(d) for d in DEFAULT_MONITOR_DIRS]})")
     m.add_argument("--out-dir", type=Path, default=Path("results"))
 
     p = sub.add_parser("plot", help="vẽ results/figures/e3_speedup.png và e3_cpu.png (cần matplotlib)")
