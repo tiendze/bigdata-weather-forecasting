@@ -120,6 +120,8 @@ def main() -> None:
     st.title("Dự báo nhiệt độ streaming (X1)")
     st.caption("Chạy trên node-1 (local, không phải cụm). Giờ UTC, nhiệt độ °C.")
     grid, stats = load_grid(args.grid), load_stats(args.stats)
+    # lựa chọn cố định (không phụ thuộc n dòng mới nhất) để Streamlit không đặt lại trạm đang chọn khi làm mới
+    stations = sorted(k.split("__")[0] for k in stats if k.endswith("__temperature"))
 
     @st.fragment(run_every=args.refresh)
     def live() -> None:
@@ -127,8 +129,11 @@ def main() -> None:
         if df.empty:
             st.info("Chưa có dự báo nào trong " + args.pred)
             return
-        station = st.selectbox("Trạm", sorted(df["station"].unique()))
+        station = st.selectbox("Trạm", stations, key="station")
         sdf = df[df["station"] == station]
+        if sdf.empty:
+            st.info(f"Trạm {station} chưa có dự báo trong {len(df)} dòng mới nhất.")
+            return
         newest = sdf.iloc[-1]
         fc = forecast_temperature(newest, stats).set_index("target_ts")["temperature_pred"]
         start = newest["ts_last"] - pd.Timedelta(days=2)
@@ -139,13 +144,14 @@ def main() -> None:
                                     "dự báo 3 giờ tới (các lần gần đây)": nxt}))
 
         lat = latency_summary(df)
-        cols = st.columns(5)
+        cols = st.columns(6)
         fmt = lambda v: "-" if v is None else f"{v:.2f} s"  # noqa: E731
         cols[0].metric("Latency gần nhất", fmt(lat["latest_s"]))
-        cols[1].metric("Latency trung vị", fmt(lat["median_s"]))
-        cols[2].metric("Số dự báo (không warm-up)", lat["n"])
-        cols[3].metric("batch_id mới nhất", int(df["batch_id"].iloc[-1]))
-        cols[4].metric("ts_last mới nhất", str(df["ts_last"].max()))
+        cols[1].metric(f"Latency trung vị ({args.n} dòng gần nhất)", fmt(lat["median_s"]))
+        cols[2].metric(f"Latency max ({args.n} dòng gần nhất)", fmt(lat["max_s"]))
+        cols[3].metric(f"Số dự báo không warm-up ({args.n} dòng gần nhất)", lat["n"])
+        cols[4].metric("batch_id mới nhất", int(df["batch_id"].iloc[-1]))
+        cols[5].metric("ts_last mới nhất", str(df["ts_last"].max()))
         st.dataframe(df.drop(columns=["y"]).tail(10), use_container_width=True)
 
     live()
