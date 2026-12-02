@@ -734,6 +734,7 @@ def write_summary_csv(results_dir: str | Path = "results") -> Path:
 # ---------- hình ----------
 
 _NODE_COLORS = {1: "tab:blue", 2: "tab:orange", 3: "tab:green"}
+_ANNOTATION_OFFSETS = {1: (30, -85), 2: (-190, 50), 3: (30, 60)}      # (x, y) điểm: nhãn các số node không chồng lên nhau/đường
 
 
 def _workers_suffix(g: pd.DataFrame, workers_of: dict) -> str:
@@ -791,9 +792,10 @@ def plot_e5(results_dir: str | Path, fig_dir: str | Path) -> list[Path]:
             if r.get("non_monotonic"):
                 how += ";\nkhông đơn điệu: Spark lại chậm hơn ở mức lớn hơn"
             ax.annotate(f"hòa vốn Spark {r['n_nodes']} node ≈ {r['n_stations']:.0f} trạm\n({how})",
-                        (r["n_stations"], r["windows_per_s"]), xytext=(8, 10 + 26 * (r["n_nodes"] - 1)),
-                        textcoords="offset points", fontsize=8, color=color,
-                        bbox={"fc": "white", "ec": "none", "alpha": 0.85})
+                        (r["n_stations"], r["windows_per_s"]), xytext=_ANNOTATION_OFFSETS.get(r["n_nodes"], (30, 60)),
+                        textcoords="offset points", fontsize=8, color=color, zorder=5,
+                        arrowprops={"arrowstyle": "-", "color": color, "lw": 0.8},
+                        bbox={"fc": "white", "ec": color, "alpha": 0.95})
         notes = ([f"không hòa vốn trong khoảng đã đo: {', '.join(no_be)}"] if no_be else []) + \
                 ([f"không so được (cấu hình đo lẫn nhau): {', '.join(mixed)}"] if mixed else [])
         if notes:
