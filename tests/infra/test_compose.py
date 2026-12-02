@@ -141,13 +141,31 @@ def test_extra_hosts_for_all_three_nodes_from_variables(path):
             f"${{NODE{n}_FQDN}}:${{NODE{n}_IP}}" for n in (1, 2, 3)), name
 
 
+def _service_block(path: Path, name: str) -> set[int]:
+    """Chỉ số các dòng thuộc service `name` (từ dòng `  name:` tới dòng thụt lề <= 2 kế tiếp)."""
+    lines = path.read_text(encoding="utf-8").splitlines()
+    start = lines.index(f"  {name}:")
+    end = next((i for i in range(start + 1, len(lines))
+                if lines[i].strip() and not lines[i].lstrip().startswith("#") and len(lines[i]) - len(lines[i].lstrip()) <= 2),
+               len(lines))
+    return set(range(start, end))
+
+
 @pytest.mark.parametrize("path", [NODE1, WORKER], ids=lambda p: p.name)
 def test_no_literal_ip_or_hostname_in_compose(path):
     # Mọi giá trị host phải đến từ ${VAR} (NFR-5): không IP, không tên miền, không localhost.
-    for line in _code_lines(path):
+    # Ngoại lệ duy nhất: service kafka của node1.yaml (X1) cố ý chỉ nghe localhost trên node-1.
+    kafka = _service_block(NODE1, "kafka") if path == NODE1 else set()
+    for i, line in enumerate(_code_lines(path)):
         assert not re.search(r"\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b", line), line
-        # ngoại lệ: Kafka X1 cố ý chỉ nghe localhost trên node-1 (các dòng KAFKA_*)
-        assert "ts.net" not in line and ("localhost" not in line or "KAFKA_" in line), line
+        assert "ts.net" not in line and ("localhost" not in line or i in kafka), line
+
+
+def test_localhost_exemption_covers_only_the_kafka_service():
+    block = _service_block(NODE1, "kafka")
+    lines = NODE1.read_text(encoding="utf-8").splitlines()
+    assert any("localhost" in lines[i] for i in block)
+    assert all(not lines[i].startswith("volumes:") for i in block)          # khối dừng trước khóa cấp cao kế tiếp
 
 
 def test_dependencies_stay_inside_the_file():

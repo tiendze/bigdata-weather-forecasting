@@ -64,7 +64,10 @@ def warmup_messages(grid_df: pd.DataFrame, start: str, steps: int) -> Iterator[d
 
 
 def replay(bootstrap: str, topic: str, messages: Iterable[dict], speedup: float, clock=time, producer=None) -> dict:
-    """Gửi message vào Kafka. Warm-up gửi ngay; mốc thứ k không-warm-up gửi lúc t0 + k*10800/speedup (lịch tuyệt đối)."""
+    """Gửi message vào Kafka. Warm-up gửi ngay; mốc thứ k không-warm-up gửi lúc t0 + k*10800/speedup (lịch tuyệt đối).
+
+    `sent_at` được gắn vào CHÍNH dict message truyền vào (sửa tại chỗ) ngay trước khi gửi. Producer do hàm tự tạo
+    (không truyền `producer`) luôn được close, kể cả khi gửi lỗi giữa chừng."""
     if speedup <= 0:
         raise ValueError(f"speedup phải > 0, gặp {speedup}")
     own = producer is None
@@ -79,26 +82,28 @@ def replay(bootstrap: str, topic: str, messages: Iterable[dict], speedup: float,
     total = warm = steps = 0
     t0 = cur_ts = first_ts = None
     max_lag = 0.0
-    for msg in messages:
-        if msg["warmup"]:
-            warm += 1
-        else:
-            if msg["ts"] != cur_ts:
-                cur_ts = msg["ts"]
-                if t0 is None:
-                    t0, first_ts = clock.time(), cur_ts
-                target = t0 + steps * interval
-                wait = target - clock.time()
-                if wait > 0:
-                    clock.sleep(wait)
-                max_lag = max(max_lag, clock.time() - target)
-                steps += 1
-        total += 1
-        msg["sent_at"] = clock.time()
-        producer.send(topic, key=msg["station"], value=msg)
-    producer.flush()
-    if own:
-        producer.close()
+    try:
+        for msg in messages:
+            if msg["warmup"]:
+                warm += 1
+            else:
+                if msg["ts"] != cur_ts:
+                    cur_ts = msg["ts"]
+                    if t0 is None:
+                        t0, first_ts = clock.time(), cur_ts
+                    target = t0 + steps * interval
+                    wait = target - clock.time()
+                    if wait > 0:
+                        clock.sleep(wait)
+                    max_lag = max(max_lag, clock.time() - target)
+                    steps += 1
+            total += 1
+            msg["sent_at"] = clock.time()
+            producer.send(topic, key=msg["station"], value=msg)
+        producer.flush()
+    finally:
+        if own:
+            producer.close()        # KafkaProducer.close() cũng flush phần còn chờ
     return {"messages": total, "warmup_messages": warm, "steps": steps, "seconds": clock.time() - started,
             "speedup": speedup, "step_interval_s": interval, "max_lag_s": max_lag,
             "first_ts": first_ts, "last_ts": cur_ts}

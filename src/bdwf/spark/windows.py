@@ -11,12 +11,16 @@ và pandas nhận `ts` dưới dạng naive theo múi giờ phiên.
 """
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 import numpy as np
 import pandas as pd
-from pyspark.sql import DataFrame
 
+from bdwf.common.channels import CHANNELS
 from bdwf.ml.windows import slice_window, window_starts
-from bdwf.spark.features import CHANNELS
+
+if TYPE_CHECKING:       # pyspark chỉ cần cho kiểu: test streaming trên host import station_windows mà không có pyspark
+    from pyspark.sql import DataFrame
 
 WINDOW_SCHEMA = "station string, t_start timestamp, x array<float>"     # x = L×8 phẳng theo hàng, đã z-score, thiếu dài = 0
 

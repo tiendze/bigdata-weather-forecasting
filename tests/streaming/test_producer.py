@@ -142,6 +142,35 @@ def test_replay_without_live_messages_has_none_timestamps():
     assert out["steps"] == 0 and out["first_ts"] is None and out["last_ts"] is None
 
 
+def test_own_producer_is_closed_when_send_fails(monkeypatch):
+    """replay tự tạo KafkaProducer: lỗi giữa chừng vẫn phải close (try/finally); sent_at gắn vào chính dict truyền vào."""
+    import sys
+    import types
+
+    made = []
+
+    class Boom(FakeProducer):
+        def __init__(self, **kw):
+            super().__init__()
+            self.closed = False
+            made.append(self)
+
+        def send(self, topic, key, value):
+            if self.sent:
+                raise RuntimeError("broker mất kết nối")
+            super().send(topic, key, value)
+
+        def close(self):
+            self.closed = True
+
+    monkeypatch.setitem(sys.modules, "kafka", types.SimpleNamespace(KafkaProducer=Boom))
+    msgs = list(iter_messages(make_grid(), T0, T0))
+    with pytest.raises(RuntimeError, match="broker"):
+        replay("x", "t", msgs, 3600.0, clock=FakeClock())
+    assert made[0].closed
+    assert "sent_at" in msgs[0]
+
+
 @pytest.mark.parametrize("speedup", [0, -1])
 def test_non_positive_speedup_raises(speedup):
     with pytest.raises(ValueError):
