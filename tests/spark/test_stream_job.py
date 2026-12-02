@@ -225,6 +225,10 @@ class _Query:
         self.calls += 1
         return self.done_after is not None and self.calls >= self.done_after
 
+    @property
+    def status(self):                   # R20: wait_until_stop đọc query.status; ở đây không còn dữ liệu chờ
+        return {"message": "Waiting for data to arrive", "isDataAvailable": False, "isTriggerActive": False}
+
 
 class _Tracker:
     def __init__(self, last_rows_at, last_batch_id=None):

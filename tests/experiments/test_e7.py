@@ -153,8 +153,9 @@ class FakeJob:
     (22 dòng warm-up + 22 x STEPS dòng thật), progress.jsonl, bản ghi stream_run và dòng "đã ghi" vào log."""
 
     def __init__(self, cmd, stdout=None, stderr=None, env=None, *, start=True, n_predictions=None, exit_code=0,
-                 stop_reason="idle"):
+                 stop_reason="idle", live_steps=STEPS):
         self.cmd, self.stdout, self.returncode, self.stop_reason = cmd, stdout, None, stop_reason
+        self.live_steps = live_steps                     # < STEPS: job dừng khi còn thiếu dự báo thật
         self.name = _arg(cmd, "--out").rsplit("/", 1)[-1]
         self.paths = E.stream_paths(self.name)
         self.n_predictions, self.exit_code, self.terminated = n_predictions, exit_code, False
@@ -167,9 +168,9 @@ class FakeJob:
 
     def wait(self, timeout=None):
         if self.returncode is None:
-            n_live = 22 * STEPS
-            df = pred_frame(np.full(n_live, 2.0), sent=2000.0 + np.repeat(np.arange(STEPS), 22) * 3.0, warm_rows=22,
-                            batch_ids=np.repeat(np.arange(STEPS), 22))       # mốc thật đầu chung batch 0 với warm-up
+            n_live, steps = 22 * self.live_steps, self.live_steps
+            df = pred_frame(np.full(n_live, 2.0), sent=2000.0 + np.repeat(np.arange(steps), 22) * 3.0, warm_rows=22,
+                            batch_ids=np.repeat(np.arange(steps), 22))       # mốc thật đầu chung batch 0 với warm-up
             Path(self.paths["local_dir"]).mkdir(parents=True)
             df.to_parquet(Path(self.paths["local_dir"]) / "part-00000.parquet")
             with open(Path(self.paths["log_dir"], "progress.jsonl"), "w", encoding="utf-8") as f:
@@ -233,6 +234,16 @@ def test_stream_once_count_mismatch(sandbox):
     sandbox(n_predictions=22 * (STEPS + 1) - 1)
     m = E.stream_once(3600, STEPS, 1, poll_s=0.01)
     assert m["status"] == "count_mismatch" and m["n_local_rows"] == 22 * (STEPS + 1)
+
+
+@pytest.mark.parametrize("live_steps", [1, 2])
+def test_stream_once_missing_live_predictions_is_incomplete(sandbox, live_steps):
+    # 1: mọi dòng thật cùng batch với warm-up (R18 bỏ hết, như 3600000x khi job dừng giữa backlog) -> vẫn "incomplete",
+    # không phải "error"; 2: còn dòng thật dùng được nhưng thiếu -> "incomplete"
+    sandbox(live_steps=live_steps)
+    m = E.stream_once(3600, STEPS, 0, poll_s=0.01)
+    assert m["status"] == "incomplete" and m["n_expected_live"] == 22 * STEPS
+    assert ("latency_p50_s" in m) == (live_steps > 1)
 
 
 def test_stream_once_stop_reason_not_idle_is_not_ok(sandbox):

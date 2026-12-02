@@ -191,13 +191,18 @@ def progress_listener(log_dir: str, run_name: str):
 
 def wait_until_stop(query, tracker, idle_stop: float, max_seconds: float) -> str:
     """Chờ tới khi query kết thúc ("terminated"), quá `max_seconds` ("max_seconds", 0 = không giới hạn) hoặc đã nhận
-    ít nhất một dòng và `idle_stop` giây liên tục không có dòng vào ("idle")."""
+    ít nhất một dòng và `idle_stop` giây liên tục không có dữ liệu chờ ("idle"). R20: trong lúc một batch có dữ liệu
+    đang chạy không có sự kiện progress nào tới, nên idle tính từ max(last_rows_at, lần cuối query.status báo
+    isDataAvailable), không chỉ từ progress cuối có dòng."""
     t0 = time.time()
+    busy_at = None
     while not query.awaitTermination(1):
         now = time.time()
         if max_seconds and now - t0 >= max_seconds:
             return "max_seconds"
-        if tracker.last_rows_at is not None and now - tracker.last_rows_at >= idle_stop:
+        if query.status.get("isDataAvailable"):
+            busy_at = now
+        if tracker.last_rows_at is not None and now - max(tracker.last_rows_at, busy_at or 0.0) >= idle_stop:
             return "idle"
     return "terminated"
 

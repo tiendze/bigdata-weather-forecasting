@@ -259,12 +259,18 @@ def _stream_run(name, speedup, steps, base, job_log, prod_log, trigger, master, 
     df = pd.read_parquet(p["local_dir"], columns=["warmup", "sent_at", "processed_at", "batch_id"])
     with open(log_dir / "progress.jsonl", encoding="utf-8") as f:
         progress = [json.loads(line) for line in f if line.strip()]
-    stats = latency_stats(df, progress, _trigger_s(trigger))
+    n_real = int((~df["warmup"].astype(bool)).sum())                 # dự báo thật, trước khi R18 bỏ dòng nào
     status = ("count_mismatch" if len(df) != run["n_predictions"] else
               f"stop_{run['stop_reason']}" if run["stop_reason"] != "idle" else
-              "incomplete" if stats["n_live"] + stats["n_excluded_warmup_batch"] != base["n_expected_live"] else "ok")
+              "incomplete" if n_real != base["n_expected_live"] else "ok")
+    try:
+        stats = latency_stats(df, progress, _trigger_s(trigger))
+    except ValueError:                      # không còn dòng thật dùng được (vd. job dừng giữa backlog): giữ status lỗi
+        if status == "ok":
+            raise
+        stats = {}
     return {"status": status, **base, "stream_run_file": rec_path, "n_predictions": run["n_predictions"],
-            "n_local_rows": len(df), "n_batches": run["n_batches"], "stop_reason": run["stop_reason"],
+            "n_local_rows": len(df), "n_real": n_real, "n_batches": run["n_batches"], "stop_reason": run["stop_reason"],
             "job_seconds": run["seconds"], **stats}
 
 
