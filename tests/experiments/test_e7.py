@@ -62,6 +62,17 @@ def test_latency_stats_progress_only_live_batches():
     assert "batch_duration_p50_ms" not in E.latency_stats(df)
 
 
+def test_latency_stats_drops_live_rows_in_warmup_batch():
+    df = pred_frame([500.0, 500.0, 1.0, 2.0, 3.0], warm_rows=3, batch_ids=np.array([0, 0, 1, 1, 2]))   # warm-up ở batch 0
+    progress = [{"batchId": b, "durationMs": {"triggerExecution": d}} for b, d in [(0, 60000), (1, 1000), (2, 3000)]]
+    s = E.latency_stats(df, progress)
+    assert s["n_live"] == 3 and s["n_excluded_warmup_batch"] == 2
+    assert s["latency_max_s"] == pytest.approx(3.0) and s["latency_p50_s"] == pytest.approx(2.0)
+    assert s["n_live_batches"] == 2 and s["batch_duration_max_ms"] == 3000
+    with pytest.raises(ValueError, match="không có dòng"):
+        E.latency_stats(pred_frame([1.0, 2.0], warm_rows=2, batch_ids=np.array([0, 0])))
+
+
 def test_latency_stats_no_live_rows_raises():
     with pytest.raises(ValueError, match="không có dòng"):
         E.latency_stats(pred_frame([], warm_rows=4))
@@ -151,7 +162,7 @@ class FakeJob:
         if self.returncode is None:
             n_live = 22 * STEPS
             df = pred_frame(np.full(n_live, 2.0), sent=2000.0 + np.repeat(np.arange(STEPS), 22) * 3.0, warm_rows=22,
-                            batch_ids=np.repeat(np.arange(1, STEPS + 1), 22))
+                            batch_ids=np.repeat(np.arange(STEPS), 22))       # mốc thật đầu chung batch 0 với warm-up
             Path(self.paths["local_dir"]).mkdir(parents=True)
             df.to_parquet(Path(self.paths["local_dir"]) / "part-00000.parquet")
             with open(Path(self.paths["log_dir"], "progress.jsonl"), "w", encoding="utf-8") as f:
@@ -202,9 +213,10 @@ def test_stream_once_ok_counts_warmup_in_r17_check(sandbox):
     m = E.stream_once(3600, STEPS, 0, poll_s=0.01)
     assert m["status"] == "ok", m
     assert m["n_local_rows"] == m["n_predictions"] == 22 * (STEPS + 1)       # gồm 22 dự báo warm-up
-    assert m["n_live"] == m["n_expected_live"] == 22 * STEPS
+    assert m["n_live"] == 22 * (STEPS - 1) and m["n_excluded_warmup_batch"] == 22       # R18
+    assert m["n_live"] + m["n_excluded_warmup_batch"] == m["n_expected_live"] == 22 * STEPS
     assert m["latency_p50_s"] == pytest.approx(2.0) and m["kept_up"] is True
-    assert m["n_live_batches"] == STEPS and m["producer_max_lag_s"] == 0.004 and m["producer_seconds"] == 9.5
+    assert m["n_live_batches"] == STEPS - 1 and m["producer_max_lag_s"] == 0.004 and m["producer_seconds"] == 9.5
     assert m["stream_run_file"] == "results/stream_run/fake.json" and m["stop_reason"] == "idle"
     assert m["run_name"].startswith("e7_s3600_r0_") and Path(m["job_log"]).is_file()
     assert not jobs[0].terminated
@@ -274,6 +286,22 @@ def test_cli_stream_writes_each_run_and_stops_after_level_never_kept_up(tmp_path
     assert c["sink"].startswith("hdfs:///predictions/e7/") and c["offered_rate"] == pytest.approx(22 * 360 / 10800)
     assert c["steps"] == 6 and c["idle_stop"] == 70 and "node-1" in c["note"]
     assert len({r["config"]["session"] for r in recs}) == 1
+
+
+def test_cli_stream_timeout_counts_as_not_kept_up(tmp_path, monkeypatch):
+    seen = []
+
+    def once(speedup, steps, idx, **kw):
+        seen.append((speedup, idx))
+        return {"status": "timeout", "run_name": "x"} if speedup == 3600 else {"status": "ok", "kept_up": True}
+
+    monkeypatch.setattr(E, "stream_once", once)
+    assert E.main(["stream", "--speeds", "360", "3600", "36000", "--out-dir", str(tmp_path)]) == 0
+    assert seen == [(s, i) for s in (360, 3600) for i in range(4)]                   # 36000 bị bỏ
+    recs = [json.loads(p.read_text(encoding="utf-8")) for p in (tmp_path / "E7").glob("*.json")]
+    timeouts = [r["metrics"] for r in recs if r["metrics"]["status"] == "timeout"]
+    assert len(timeouts) == 4 and all("latency_p50_s" not in m and "kept_up" not in m for m in timeouts)
+    assert "R18" in recs[0]["config"]["note"]
 
 
 def test_cli_dry_run_prints_commands_and_writes_nothing(tmp_path, monkeypatch, capsys):

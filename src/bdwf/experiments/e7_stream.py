@@ -12,7 +12,9 @@ và producer bằng subprocess; hàm thuần (latency_stats, dựng lệnh, summ
 - Batch (R15): predict_job --split test --last-n K (22 x K cửa sổ), cùng model, cùng máy, cùng master; "latency" =
   seconds của predict_job (dựng cửa sổ + dự báo + ghi cả lô).
 - Mỗi mức: 1 lần đầu + n lần đo (run_repeated); MỖI lần ghi ngay một results/E7/*.json (run_index); lần lỗi ghi status
-  lỗi rồi chạy tiếp. Một mức stream không theo kịp ở mọi lần đo thì vẫn đo đủ mức đó nhưng bỏ các mức nhanh hơn.
+  lỗi rồi chạy tiếp. Một mức stream không theo kịp ở mọi lần đo (kept_up = False hoặc timeout, timeout không có số)
+  thì vẫn đo đủ mức đó nhưng bỏ các mức nhanh hơn.
+- R18: dòng thật cùng micro-batch với warm-up (mốc thật đầu, xử lý chung loạt warm-up) bị bỏ khỏi mọi thống kê.
 
 Chạy trong container bdwf-tools trên node-1 (cwd /workspace, sau bash infra/scripts/package_py.sh, Kafka đang chạy):
 
@@ -62,6 +64,7 @@ CHECKPOINT_NOTE = ("checkpoint và bản sao cục bộ trên ext4 /tmp của co
                    "HDFS mất 12–55 s mỗi batch do mạng Tailscale, làm nhiễu số đo; sink chính vẫn HDFS (nhân bản 1)")
 KEPT_UP_RULE = (f"hồi quy tuyến tính latency theo (sent_at − sent_at đầu) trên các dự báo thật; kept_up = hệ số góc "
                 f"< {KEPT_UP_SLOPE}")
+WARMUP_BATCH_RULE = "bỏ dòng thật cùng micro-batch với warm-up (R18)"
 BATCH_LATENCY = "seconds của predict_job: một action dựng cửa sổ + dự báo + ghi xong toàn bộ lô 22 x K cửa sổ"
 _WROTE = re.compile(r"đã ghi (\S+\.json)")
 
@@ -72,11 +75,17 @@ def latency_stats(pred_df: pd.DataFrame, progress: list[dict] | None = None, tri
     """Thống kê trên các dự báo thật (warmup == False) của sink: latency = processed_at − sent_at (giây), phân vị
     np.percentile (nội suy tuyến tính); send_rate = n_live / (sent_at cuối − đầu); throughput = n_live / (processed_at
     cuối − sent_at đầu); backlog_slope / kept_up theo R16. Có `progress` (StreamingQueryProgress đã ghi log): chỉ các
-    batch có batch_id của dự báo thật -> trung vị / lớn nhất của durationMs.triggerExecution; có thêm `trigger_s` thì
-    đếm batch dài hơn chu kỳ trigger. Không có dự báo thật -> ValueError."""
-    live = pred_df[~pred_df["warmup"].astype(bool)]
+    batch có batch_id của các dòng thật được dùng -> trung vị / lớn nhất của durationMs.triggerExecution; có thêm
+    `trigger_s` thì đếm batch dài hơn chu kỳ trigger.
+    R18: bỏ khỏi MỌI thống kê các dòng thật cùng micro-batch (batch_id) với dòng warm-up (mốc thật đầu được xử lý cùng
+    loạt 2112 message warm-up, không đại diện trạng thái ổn định); n_live = số dòng thật thực sự dùng,
+    n_excluded_warmup_batch = số dòng bị bỏ. Không còn dòng thật nào -> ValueError."""
+    warm = pred_df["warmup"].astype(bool)
+    real = pred_df[~warm]
+    same_batch = real["batch_id"].isin(set(pred_df.loc[warm, "batch_id"]))
+    live = real[~same_batch]
     if live.empty:
-        raise ValueError("không có dòng dự báo thật (warmup = false) nào")
+        raise ValueError("không có dòng dự báo thật (warmup = false, khác micro-batch warm-up) nào")
     sent = live["sent_at"].to_numpy(dtype=float)
     processed = live["processed_at"].to_numpy(dtype=float)
     lat = processed - sent
@@ -85,7 +94,7 @@ def latency_stats(pred_df: pd.DataFrame, progress: list[dict] | None = None, tri
     span = float(x.max())
     slope = float(np.polyfit(x, lat, 1)[0]) if span > 0 else None
     p50, p95, p99 = np.percentile(lat, [50, 95, 99])
-    out = {"n_live": n, "latency_p50_s": float(p50), "latency_p95_s": float(p95), "latency_p99_s": float(p99),
+    out = {"n_live": n, "n_excluded_warmup_batch": int(same_batch.sum()), "latency_p50_s": float(p50), "latency_p95_s": float(p95), "latency_p99_s": float(p99),
            "latency_max_s": float(lat.max()), "latency_mean_s": float(lat.mean()),
            "send_rate_msg_s": n / span if span > 0 else None,
            "throughput_msg_s": n / float(processed.max() - sent.min()),
@@ -235,7 +244,7 @@ def stream_once(speedup: int, steps: int, idx: int, *, trigger: str = "5s", mast
         progress = [json.loads(line) for line in f if line.strip()]
     stats = latency_stats(df, progress, _trigger_s(trigger))
     status = ("count_mismatch" if len(df) != run["n_predictions"] else
-              "incomplete" if stats["n_live"] != base["n_expected_live"] else "ok")
+              "incomplete" if stats["n_live"] + stats["n_excluded_warmup_batch"] != base["n_expected_live"] else "ok")
     return {"status": status, **base, "stream_run_file": rec_path, "n_predictions": run["n_predictions"],
             "n_local_rows": len(df), "n_batches": run["n_batches"], "stop_reason": run["stop_reason"],
             "job_seconds": run["seconds"], **stats}
@@ -289,7 +298,7 @@ def stream_config(speedup: int, a: argparse.Namespace, session: str) -> dict:
             "bootstrap": BOOTSTRAP, "checkpoint": f"file://{LOCAL_ROOT}/<run_name>/checkpoint",
             "checkpoint_note": CHECKPOINT_NOTE, "local_copy": f"file://{LOCAL_ROOT}/<run_name>/predictions",
             "sink": f"{HDFS_ROOT}/<run_name>", "idle_stop": idle_stop_for(speedup), "kept_up_rule": KEPT_UP_RULE,
-            "n_measured": a.measured, "note": NOTE}
+            "n_measured": a.measured, "note": NOTE + "; " + WARMUP_BATCH_RULE}
 
 
 def batch_config(k: int, a: argparse.Namespace, session: str) -> dict:
@@ -471,9 +480,10 @@ def _cmd_stream(a: argparse.Namespace) -> int:
         measured = _repeat(stream_config(sp, a, session), a.measured,
                            lambda i, sp=sp, steps=steps: stream_once(sp, steps, i, trigger=a.trigger, master=a.master,
                                                                      driver_memory=a.driver_memory), a.out_dir)
-        kept = [m.get("kept_up") for m in measured if m.get("status") == "ok"]
+        kept = [False if m.get("status") == "timeout" else m.get("kept_up") for m in measured   # timeout = không theo kịp
+                if m.get("status") in ("ok", "timeout")]
         if kept and not any(kept):
-            print(f"DỪNG: {sp}× không theo kịp ở mọi lần đo (backlog_slope >= {KEPT_UP_SLOPE}); bỏ các mức nhanh hơn")
+            print(f"DỪNG: {sp}× không theo kịp ở mọi lần đo (backlog_slope >= {KEPT_UP_SLOPE} hoặc timeout); bỏ các mức nhanh hơn")
             break
     if not a.dry_run:
         print(f"đã dựng {write_summary_csv(a.out_dir)}")
