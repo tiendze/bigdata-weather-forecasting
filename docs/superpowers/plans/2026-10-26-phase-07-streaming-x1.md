@@ -55,7 +55,7 @@
 **Interfaces:** `latest_predictions(pred_path: str, n: int) -> pd.DataFrame` (đọc phần cuối của sink, chỉ vài nghìn dòng); Streamlit vẽ nhiệt độ thật vs dự báo cho một trạm chọn được, latency gần nhất.
 
 **Tiêu chí kiểm tra:**
-- [ ] Test hàm đọc dữ liệu trên Parquet giả. **[Claude chạy]**
+- [x] Test hàm đọc dữ liệu trên Parquet giả. **[Claude chạy]**
 - [ ] Mở dashboard thấy dữ liệu cập nhật khi producer chạy; ảnh chụp lưu `results/figures/x1_dashboard.png`. **[Người dùng chạy]**
 
 ### Task 4: E7 — batch vs streaming
