@@ -43,8 +43,8 @@
 **Interfaces:** `update_station_state(key, pdf_iter, state) -> Iterator[pd.DataFrame]` (hàm cho `applyInPandasWithState`; giữ tối đa `LOOKBACK` mốc, sắp theo ts, bỏ message trùng/đến muộn hơn mốc cuối; khi đủ 96 thì xuất một cửa sổ); `stream_job.py --bootstrap … --topic observations --model hdfs:///models/<run> --out hdfs:///predictions/stream_<run_id> --trigger 5s`.
 
 **Tiêu chí kiểm tra:**
-- [ ] Test hàm state thuần Python: chưa đủ 96 → không xuất; đủ 96 → cửa sổ trùng `slice_window` trên chuỗi gốc; message trùng không làm lệch cửa sổ; message đến trễ (ts cũ hơn) bị bỏ và được đếm. **[Claude chạy]**
-- [ ] Chạy job + producer 1 ngày dữ liệu → `/predictions/stream_*` có dự báo, mỗi dòng có `sent_at`, `processed_at`; đối chiếu một dự báo với kết quả batch của Phase 6 cho cùng cửa sổ (atol 1e-5). **[Người dùng chạy]**
+- [x] Test hàm state thuần Python: chưa đủ 96 → không xuất; đủ 96 → cửa sổ trùng `slice_window` trên chuỗi gốc; message trùng không làm lệch cửa sổ; message đến trễ (ts cũ hơn) bị bỏ và được đếm. **[Claude chạy]**
+- [x] Chạy job + producer 1 ngày dữ liệu → `/predictions/stream_*` có dự báo, mỗi dòng có `sent_at`, `processed_at`; đối chiếu một dự báo với kết quả batch của Phase 6 cho cùng cửa sổ (atol 1e-5). **[Người dùng chạy]**
 
 ### Task 3: Dashboard / bảng kết quả
 
