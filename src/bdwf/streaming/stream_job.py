@@ -150,7 +150,7 @@ def progress_listener(log_dir: str, run_name: str):
     class ProgressLog(StreamingQueryListener):
         def __init__(self):
             self.n_batches = self.n_input_rows = 0
-            self.last_rows_at = None
+            self.last_rows_at = self.last_batch_id = None
             self._started = False
 
         def _mark_started(self):
@@ -170,6 +170,7 @@ def progress_listener(log_dir: str, run_name: str):
                 f.write(json.dumps(json.loads(p.json)) + "\n")
             self.n_batches += 1
             self.n_input_rows += p.numInputRows
+            self.last_batch_id = p.batchId
             if p.numInputRows > 0:
                 self.last_rows_at = time.time()
             self._mark_started()
@@ -194,6 +195,15 @@ def wait_until_stop(query, tracker, idle_stop: float, max_seconds: float) -> str
         if tracker.last_rows_at is not None and now - tracker.last_rows_at >= idle_stop:
             return "idle"
     return "terminated"
+
+
+def drain_listener(query, listener, timeout: float = 10.0) -> None:
+    """Sự kiện listener tới bất đồng bộ: sau khi dừng, chờ (tối đa `timeout` giây) tới khi listener đã thấy progress
+    của batch cuối mà query báo, để số đếm trong stream_run không thiếu batch cuối."""
+    last = query.lastProgress
+    deadline = time.time() + timeout
+    while last is not None and listener.last_batch_id != last["batchId"] and time.time() < deadline:
+        time.sleep(0.2)
 
 
 # ---------------------------------------------------------------- kiểm trước khi chạy và đối chiếu
@@ -305,8 +315,9 @@ def run(a: argparse.Namespace) -> dict:
     finally:
         query.stop()
     seconds = time.time() - t0
+    drain_listener(query, listener)
     spark.streams.removeListener(listener)
-    n_predictions = spark.read.parquet(a.out).count() if listener.n_batches else 0
+    n_predictions = spark.read.parquet(a.out).count() if query.lastProgress is not None else 0   # chưa batch nào: chưa có --out
 
     config = {"bootstrap": a.bootstrap, "topic": a.topic, "features": a.features, "model": a.model, "out": a.out,
               "checkpoint": a.checkpoint, "local_copy": a.local_copy, "trigger": a.trigger,

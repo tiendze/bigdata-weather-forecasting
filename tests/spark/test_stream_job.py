@@ -130,6 +130,7 @@ def test_stream_predictions_match_batch_predictions(spark, tmp_path):
 
     # log tiến độ: started.json + một dòng progress mỗi micro-batch
     assert listener.n_input_rows == sum(map(len, batches)) and listener.last_rows_at is not None
+    assert listener.last_batch_id == q.lastProgress["batchId"]
     assert json.loads((tmp_path / "log" / "started.json").read_text(encoding="utf-8"))["run_name"] == "stream_test"
     lines = (tmp_path / "log" / "progress.jsonl").read_text(encoding="utf-8").splitlines()
     assert len(lines) == listener.n_batches >= 5
@@ -207,8 +208,21 @@ class _Query:
 
 
 class _Tracker:
-    def __init__(self, last_rows_at):
-        self.last_rows_at = last_rows_at
+    def __init__(self, last_rows_at, last_batch_id=None):
+        self.last_rows_at, self.last_batch_id = last_rows_at, last_batch_id
+
+
+def test_drain_listener_waits_for_last_batch_then_gives_up():
+    q = _Query()
+    q.lastProgress = {"batchId": 3}
+    t = time.time()
+    S.drain_listener(q, _Tracker(None, last_batch_id=3), timeout=5)               # đã thấy batch cuối: không chờ
+    q0 = _Query()
+    q0.lastProgress = None
+    S.drain_listener(q0, _Tracker(None), timeout=5)                               # chưa có batch nào: không chờ
+    assert time.time() - t < 1
+    S.drain_listener(q, _Tracker(None, last_batch_id=2), timeout=0.3)             # thiếu batch cuối: chờ tới hạn
+    assert time.time() - t >= 0.3
 
 
 def test_wait_until_stop_reasons():
