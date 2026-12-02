@@ -1,0 +1,48 @@
+{
+  "experiment": "stream_check",
+  "timestamp_utc": "2026-12-02T13:45:31Z",
+  "git_commit": "f9a76e530a1f8ead86be56eff7e6e89e4101d17d",
+  "git_dirty": true,
+  "git_status_porcelain": [
+    " M tests/fixtures/thuml/gpu_mem_a.csv",
+    " M tests/fixtures/thuml/gpu_mem_b.csv",
+    " M tests/fixtures/thuml/result_long_term_forecast.txt",
+    " M tests/fixtures/thuml/result_long_term_forecast_tslib.txt",
+    " M tests/fixtures/thuml/train_log_excerpt.txt",
+    " M third_party/Time-Series-Library",
+    " M third_party/iTransformer",
+    "?? results/stream_run/"
+  ],
+  "config": {
+    "stream": "hdfs:///predictions/stream_p7t2_r2",
+    "batch": "hdfs:///predictions/A_h8_l96_vn_test",
+    "atol": 1e-05
+  },
+  "env": {
+    "hostname": "LAPTOP-BOTTB07G",
+    "os": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+    "cpu": "x86_64",
+    "cpu_count": 8,
+    "ram_gb": 10.7,
+    "python": "3.10.12",
+    "packages": {
+      "torch": "2.5.1+cpu",
+      "pyspark": "3.5.3",
+      "pandas": "2.2.3",
+      "numpy": "1.26.4",
+      "pyarrow": "18.1.0"
+    },
+    "gpu": null
+  },
+  "metrics": {
+    "n_stream": 198,
+    "n_joined": 198,
+    "n_unmatched": 0,
+    "max_abs_diff": 8.344650268554688e-07,
+    "n_mismatch": 0,
+    "atol": 1e-05,
+    "passed": true
+  },
+  "run_index": null,
+  "notes": ""
+}

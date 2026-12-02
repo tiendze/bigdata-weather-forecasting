@@ -1,0 +1,65 @@
+{
+  "experiment": "stream_run",
+  "timestamp_utc": "2026-12-02T13:40:39Z",
+  "git_commit": "f9a76e530a1f8ead86be56eff7e6e89e4101d17d",
+  "git_dirty": true,
+  "git_status_porcelain": [
+    " M tests/fixtures/thuml/gpu_mem_a.csv",
+    " M tests/fixtures/thuml/gpu_mem_b.csv",
+    " M tests/fixtures/thuml/result_long_term_forecast.txt",
+    " M tests/fixtures/thuml/result_long_term_forecast_tslib.txt",
+    " M tests/fixtures/thuml/train_log_excerpt.txt",
+    " M third_party/Time-Series-Library",
+    " M third_party/iTransformer"
+  ],
+  "config": {
+    "bootstrap": "localhost:9092",
+    "topic": "observations",
+    "features": "hdfs:///features/vn_3h",
+    "model": "hdfs:///models/A_h8_l96",
+    "out": "hdfs:///predictions/stream_p7t2_r2",
+    "checkpoint": "hdfs:///predictions/stream_p7t2_r2_checkpoint",
+    "checkpoint_qualified": "hdfs://laptop-bottb07g.tail61f4d5.ts.net:8020/predictions/stream_p7t2_r2_checkpoint",
+    "out_qualified": "hdfs://laptop-bottb07g.tail61f4d5.ts.net:8020/predictions/stream_p7t2_r2",
+    "local_copy": "logs/stream/stream_p7t2_r2/predictions",
+    "trigger": "5 seconds",
+    "starting_offsets": "latest",
+    "shuffle_partitions": 4,
+    "batch_size": 256,
+    "spark_master": "local[4]",
+    "session_timezone": "UTC",
+    "run_name": "stream_p7t2_r2",
+    "run_id": "A_h8_l96",
+    "lookback": 96,
+    "horizon": 8,
+    "idle_stop": 60.0,
+    "max_seconds": 0.0,
+    "note": "chạy local trên node-1, không phải cụm (R2)"
+  },
+  "env": {
+    "hostname": "LAPTOP-BOTTB07G",
+    "os": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+    "cpu": "x86_64",
+    "cpu_count": 8,
+    "ram_gb": 10.7,
+    "python": "3.10.12",
+    "packages": {
+      "torch": "2.5.1+cpu",
+      "pyspark": "3.5.3",
+      "pandas": "2.2.3",
+      "numpy": "1.26.4",
+      "pyarrow": "18.1.0"
+    },
+    "gpu": null
+  },
+  "metrics": {
+    "n_batches": 6,
+    "n_input_rows": 2288,
+    "n_predictions": 198,
+    "seconds": 395.8243098258972,
+    "stop_reason": "idle",
+    "progress_log": "logs/stream/stream_p7t2_r2/progress.jsonl"
+  },
+  "run_index": null,
+  "notes": ""
+}
