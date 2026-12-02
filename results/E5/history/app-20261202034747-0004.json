@@ -1,0 +1,51 @@
+{
+  "app_id": "app-20261202034747-0004",
+  "history_url": "http://localhost:18080",
+  "endpoint": "executors",
+  "source_records": [
+    "20261202T034831Z_b02ca31.json",
+    "20261202T034943Z_b02ca31.json",
+    "20261202T035203Z_b02ca31.json",
+    "20261202T035653Z_b02ca31.json",
+    "20261202T040417Z_b02ca31.json"
+  ],
+  "fetched_utc": "2026-12-02T07:03:58Z",
+  "executors": [
+    {
+      "id": "driver",
+      "host": "laptop-bottb07g.tail61f4d5.ts.net",
+      "totalCores": 0,
+      "totalTasks": 0,
+      "totalDuration_s": 998.752,
+      "s_per_task": null,
+      "totalGCTime_s": 0.0,
+      "totalInputBytes": 0,
+      "totalShuffleRead": 0,
+      "failedTasks": 0
+    },
+    {
+      "id": "0",
+      "host": "laptop-bottb07g.tail61f4d5.ts.net",
+      "totalCores": 6,
+      "totalTasks": 2681,
+      "totalDuration_s": 5116.882,
+      "s_per_task": 1.9085721745617306,
+      "totalGCTime_s": 48.423,
+      "totalInputBytes": 4483076061,
+      "totalShuffleRead": 6713823,
+      "failedTasks": 0
+    }
+  ],
+  "by_host": [
+    {
+      "host": "laptop-bottb07g.tail61f4d5.ts.net",
+      "totalCores": 6,
+      "totalTasks": 2681,
+      "totalDuration_s": 5116.882,
+      "totalGCTime_s": 48.423,
+      "failedTasks": 0,
+      "s_per_task": 1.9085721745617306
+    }
+  ],
+  "failed_tasks_total": 0
+}

@@ -1,0 +1,70 @@
+{
+  "app_id": "app-20261201142552-0001",
+  "history_url": "http://localhost:18080",
+  "endpoint": "executors",
+  "source_records": [
+    "20261201T142805Z_d183d69.json",
+    "20261201T143046Z_d183d69.json",
+    "20261201T143540Z_d183d69.json"
+  ],
+  "fetched_utc": "2026-12-02T07:03:57Z",
+  "executors": [
+    {
+      "id": "driver",
+      "host": "laptop-bottb07g.tail61f4d5.ts.net",
+      "totalCores": 0,
+      "totalTasks": 0,
+      "totalDuration_s": 732.314,
+      "s_per_task": null,
+      "totalGCTime_s": 0.0,
+      "totalInputBytes": 0,
+      "totalShuffleRead": 0,
+      "failedTasks": 0
+    },
+    {
+      "id": "2",
+      "host": "laptop-bottb07g.tail61f4d5.ts.net",
+      "totalCores": 6,
+      "totalTasks": 444,
+      "totalDuration_s": 2419.056,
+      "s_per_task": 5.448324324324324,
+      "totalGCTime_s": 8.823,
+      "totalInputBytes": 277939306,
+      "totalShuffleRead": 6136,
+      "failedTasks": 0
+    },
+    {
+      "id": "1",
+      "host": "laptop-4s5ik2d8.tail61f4d5.ts.net",
+      "totalCores": 8,
+      "totalTasks": 519,
+      "totalDuration_s": 3071.416,
+      "s_per_task": 5.917949903660887,
+      "totalGCTime_s": 14.065,
+      "totalInputBytes": 291787762,
+      "totalShuffleRead": 1905121,
+      "failedTasks": 0
+    }
+  ],
+  "by_host": [
+    {
+      "host": "laptop-4s5ik2d8.tail61f4d5.ts.net",
+      "totalCores": 8,
+      "totalTasks": 519,
+      "totalDuration_s": 3071.416,
+      "totalGCTime_s": 14.065,
+      "failedTasks": 0,
+      "s_per_task": 5.917949903660887
+    },
+    {
+      "host": "laptop-bottb07g.tail61f4d5.ts.net",
+      "totalCores": 6,
+      "totalTasks": 444,
+      "totalDuration_s": 2419.056,
+      "totalGCTime_s": 8.823,
+      "failedTasks": 0,
+      "s_per_task": 5.448324324324324
+    }
+  ],
+  "failed_tasks_total": 0
+}

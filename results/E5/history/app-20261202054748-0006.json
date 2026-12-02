@@ -1,0 +1,93 @@
+{
+  "app_id": "app-20261202054748-0006",
+  "history_url": "http://localhost:18080",
+  "endpoint": "executors",
+  "source_records": [
+    "20261202T054912Z_d221ae1.json",
+    "20261202T055053Z_d221ae1.json",
+    "20261202T055354Z_d221ae1.json",
+    "20261202T055913Z_d221ae1.json",
+    "20261202T060612Z_d221ae1.json"
+  ],
+  "fetched_utc": "2026-12-02T07:03:58Z",
+  "executors": [
+    {
+      "id": "driver",
+      "host": "laptop-bottb07g.tail61f4d5.ts.net",
+      "totalCores": 0,
+      "totalTasks": 0,
+      "totalDuration_s": 1111.901,
+      "s_per_task": null,
+      "totalGCTime_s": 0.0,
+      "totalInputBytes": 0,
+      "totalShuffleRead": 0,
+      "failedTasks": 0
+    },
+    {
+      "id": "2",
+      "host": "laptop-bottb07g.tail61f4d5.ts.net",
+      "totalCores": 6,
+      "totalTasks": 561,
+      "totalDuration_s": 3804.321,
+      "s_per_task": 6.781320855614973,
+      "totalGCTime_s": 7.842,
+      "totalInputBytes": 1011489448,
+      "totalShuffleRead": 24544,
+      "failedTasks": 0
+    },
+    {
+      "id": "1",
+      "host": "laptop-4s5ik2d8.tail61f4d5.ts.net",
+      "totalCores": 8,
+      "totalTasks": 617,
+      "totalDuration_s": 6430.117,
+      "s_per_task": 10.421583468395463,
+      "totalGCTime_s": 29.86,
+      "totalInputBytes": 1160480882,
+      "totalShuffleRead": 309482,
+      "failedTasks": 0
+    },
+    {
+      "id": "0",
+      "host": "teddy.tail61f4d5.ts.net",
+      "totalCores": 12,
+      "totalTasks": 1503,
+      "totalDuration_s": 4011.798,
+      "s_per_task": 2.669193612774451,
+      "totalGCTime_s": 59.632,
+      "totalInputBytes": 2023993269,
+      "totalShuffleRead": 6386375,
+      "failedTasks": 0
+    }
+  ],
+  "by_host": [
+    {
+      "host": "laptop-4s5ik2d8.tail61f4d5.ts.net",
+      "totalCores": 8,
+      "totalTasks": 617,
+      "totalDuration_s": 6430.117,
+      "totalGCTime_s": 29.86,
+      "failedTasks": 0,
+      "s_per_task": 10.421583468395463
+    },
+    {
+      "host": "laptop-bottb07g.tail61f4d5.ts.net",
+      "totalCores": 6,
+      "totalTasks": 561,
+      "totalDuration_s": 3804.321,
+      "totalGCTime_s": 7.842,
+      "failedTasks": 0,
+      "s_per_task": 6.781320855614973
+    },
+    {
+      "host": "teddy.tail61f4d5.ts.net",
+      "totalCores": 12,
+      "totalTasks": 1503,
+      "totalDuration_s": 4011.798,
+      "totalGCTime_s": 59.632,
+      "failedTasks": 0,
+      "s_per_task": 2.669193612774451
+    }
+  ],
+  "failed_tasks_total": 0
+}
