@@ -207,6 +207,12 @@ docker exec bdwf-kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localho
 docker exec bdwf-kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --describe --topic observations
 ```
 
+Dashboard (FR-SRV-3): chép `/features/vn_3h/stats.json` từ HDFS về `data/vn_3h_stats.json`, rồi mở dashboard đọc bản sao cục bộ của sink dự báo (đổi `<run>` thành tên lần chạy job streaming) trong `bdwf-tools`, xem tại http://localhost:8501 trên node-1 (tự cập nhật mỗi 5 giây):
+
+```bash
+docker exec -w /workspace bdwf-tools streamlit run src/bdwf/streaming/dashboard.py --server.headless true -- --pred logs/stream/<run>/predictions --grid data/vn_3h_grid --stats data/vn_3h_stats.json
+```
+
 ## Kết quả kiểm tra điều kiện Docker
 
 `docker info --format "{{.OperatingSystem}} {{.ServerVersion}}"` trên node-1, ngày 2026-10-29:
