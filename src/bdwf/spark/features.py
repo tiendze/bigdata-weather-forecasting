@@ -9,8 +9,7 @@ from __future__ import annotations
 from pyspark.sql import DataFrame
 from pyspark.sql import functions as F
 
-CHANNELS = ["temperature", "dew_point_temperature", "relative_humidity", "pressure",
-            "wind_speed", "wind_dir_sin", "wind_dir_cos", "visibility"]
+from bdwf.common.channels import CHANNELS  # noqa: F401  (import lại để `from bdwf.spark.features import CHANNELS` vẫn chạy)
 
 CALM = 999.0        # NOAA ghi hướng gió 999 khi lặng gió (không có hướng)
 

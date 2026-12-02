@@ -197,6 +197,16 @@ Dự phòng khi không vào được GitHub: trên node-1 (PowerShell, gốc rep
 
 Trong Ubuntu, thư mục gốc repo. node-1: `docker exec -w /workspace bdwf-tools bash infra/scripts/print_versions.sh node-1 tailscale-3-node`. node-2/3 (không có container tools): `docker run --rm --network host -v "$PWD:/workspace" -w /workspace -e PYTHONPATH=/workspace/src --entrypoint bash bdwf-node:0.1 infra/scripts/print_versions.sh node-2 tailscale-3-node`.
 
+## Kafka cho streaming (Phase 7, X1)
+
+Chỉ chạy trên node-1 (KRaft một node, `apache/kafka:3.8.1`, profile `streaming` nên `up -d` thường không bật). Kafka chỉ nghe `localhost:9092` vì job streaming chạy master local trên node-1; không mở cổng này ra Tailscale. Image `bdwf-node:0.1` cần build lại để có jar `spark-sql-kafka` và `kafka-python`.
+
+```bash
+docker compose -f infra/compose/node1.yaml --profile streaming up -d kafka
+docker exec bdwf-kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --create --topic observations --partitions 4 --replication-factor 1
+docker exec bdwf-kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --describe --topic observations
+```
+
 ## Kết quả kiểm tra điều kiện Docker
 
 `docker info --format "{{.OperatingSystem}} {{.ServerVersion}}"` trên node-1, ngày 2026-10-29:

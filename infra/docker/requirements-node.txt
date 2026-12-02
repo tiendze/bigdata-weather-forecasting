@@ -8,3 +8,6 @@ pyyaml
 psutil
 pytest
 pyspark==3.5.3
+# X1, Phase 7: producer Kafka (kafka-python) và dashboard (streamlit)
+kafka-python==2.0.2
+streamlit==1.39.0

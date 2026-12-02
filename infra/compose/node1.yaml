@@ -89,6 +89,29 @@ services:
       - ../../src:/opt/bdwf/src:ro
       - ../../logs/monitor:/logs/monitor
 
+  # Kafka cho streaming X1 (Phase 7, FR-SRV-3): KRaft một node, chỉ chạy trên node-1, chỉ nghe localhost vì job
+  # streaming chạy master local trên node-1 (chung đồng hồ với producer). Không mở cổng 9092/9093 ra Tailscale.
+  # Bật bằng: docker compose -f infra/compose/node1.yaml --profile streaming up -d kafka
+  kafka:
+    image: apache/kafka:3.8.1
+    container_name: bdwf-kafka
+    network_mode: host
+    env_file: .env
+    profiles: ["streaming"]
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://localhost:9092,CONTROLLER://localhost:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_HEAP_OPTS: "-Xmx512m -Xms512m"
+
 volumes:
   hdfs-nn:
   hdfs-dn:

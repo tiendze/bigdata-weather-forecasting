@@ -57,7 +57,19 @@ def test_every_service_uses_host_network_and_env_file(path):
     for name, svc in _load(path)["services"].items():
         assert svc["network_mode"] == "host", name
         assert svc["env_file"] == ".env", name
-        assert svc["image"] == "bdwf-node:0.1", name
+        # kafka (X1, Phase 7) dùng image chính thức của Apache, không phải image bdwf-node
+        assert svc["image"] == ("apache/kafka:3.8.1" if name == "kafka" else "bdwf-node:0.1"), name
+
+
+def test_kafka_is_streaming_profile_localhost_only_and_no_volume():
+    svcs = _load(NODE1)["services"]
+    kafka = svcs["kafka"]
+    assert kafka["profiles"] == ["streaming"]
+    assert "volumes" not in kafka
+    assert kafka["environment"]["KAFKA_ADVERTISED_LISTENERS"] == "PLAINTEXT://localhost:9092"
+    for name, svc in svcs.items():
+        if name != "kafka":
+            assert "profiles" not in svc, name
 
 
 @pytest.mark.parametrize("path", [NODE1, WORKER], ids=lambda p: p.name)
@@ -70,7 +82,7 @@ def test_datanode_and_worker_restart_unless_stopped(path):
 
 def test_node1_services():
     svcs = _load(NODE1)["services"]
-    assert set(svcs) == {"namenode", "datanode", "spark-master", "spark-worker", "history", "tools", "monitor"}
+    assert set(svcs) == {"namenode", "datanode", "spark-master", "spark-worker", "history", "tools", "monitor", "kafka"}
     # container_name và command khớp single-node.yaml để lệnh docker exec/script cũ vẫn chạy
     for name, svc in _load(SINGLE)["services"].items():
         assert svcs[name]["container_name"] == svc["container_name"]
@@ -123,6 +135,8 @@ def test_monitor_mounts_src_and_logs(path):
 @pytest.mark.parametrize("path", [NODE1, WORKER], ids=lambda p: p.name)
 def test_extra_hosts_for_all_three_nodes_from_variables(path):
     for name, svc in _load(path)["services"].items():
+        if name == "kafka":  # chỉ nghe localhost, không cần biết các node khác
+            continue
         assert sorted(svc["extra_hosts"]) == sorted(
             f"${{NODE{n}_FQDN}}:${{NODE{n}_IP}}" for n in (1, 2, 3)), name
 
@@ -132,7 +146,8 @@ def test_no_literal_ip_or_hostname_in_compose(path):
     # Mọi giá trị host phải đến từ ${VAR} (NFR-5): không IP, không tên miền, không localhost.
     for line in _code_lines(path):
         assert not re.search(r"\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b", line), line
-        assert "ts.net" not in line and "localhost" not in line, line
+        # ngoại lệ: Kafka X1 cố ý chỉ nghe localhost trên node-1 (các dòng KAFKA_*)
+        assert "ts.net" not in line and ("localhost" not in line or "KAFKA_" in line), line
 
 
 def test_dependencies_stay_inside_the_file():
@@ -301,6 +316,20 @@ def test_readme_documents_volume_migration_with_labels_and_version_check():
     readme = readme[readme.index("## Cụm 3 máy"):]
     assert readme.index("docker build") < readme.index("tar czf") < readme.index("tar xzf") < readme.index(
         "/v/current/VERSION") < readme.index("docker compose -f infra/compose/node1.yaml up -d")
+
+
+def test_dockerfile_bakes_kafka_jars_and_requirements_have_kafka_python_streamlit():
+    # X1 (Phase 7): spark-sql-kafka đóng sẵn vào image, kiểm SHA-1; kafka-python cho producer, streamlit cho dashboard
+    docker = REPO / "infra" / "docker"
+    df = (docker / "Dockerfile").read_text(encoding="utf-8")
+    for needle in ("spark-sql-kafka-0-10_2.12/${KAFKA_CONNECTOR_VERSION}", "spark-token-provider-kafka-0-10_2.12/",
+                   "kafka-clients/${KAFKA_CLIENTS_VERSION}", "commons-pool2/${COMMONS_POOL2_VERSION}",
+                   "ARG KAFKA_CONNECTOR_VERSION=3.5.3", "ARG KAFKA_CLIENTS_VERSION=3.4.1",
+                   "ARG COMMONS_POOL2_VERSION=2.11.1", "ARG MAVEN_MIRROR=https://repo1.maven.org/maven2", "sha1sum -c"):
+        assert needle in df, needle
+    assert re.search(r"ARG SPARK_VERSION=3\.5\.3", df)
+    req = (docker / "requirements-node.txt").read_text(encoding="utf-8")
+    assert "kafka-python==2.0.2" in req and "streamlit==1.39.0" in req
 
 
 @pytest.mark.parametrize("path", [NODE1, WORKER], ids=lambda p: p.name)

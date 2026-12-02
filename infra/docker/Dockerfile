@@ -8,6 +8,10 @@ ARG HADOOP_VERSION=3.4.1
 ARG SPARK_VERSION=3.5.3
 ARG TORCH_VERSION=2.5.1
 ARG APACHE_MIRROR=https://repo.huaweicloud.com/apache
+ARG MAVEN_MIRROR=https://repo1.maven.org/maven2
+ARG KAFKA_CONNECTOR_VERSION=3.5.3
+ARG KAFKA_CLIENTS_VERSION=3.4.1
+ARG COMMONS_POOL2_VERSION=2.11.1
 
 ENV DEBIAN_FRONTEND=noninteractive \
     LANG=C.UTF-8 \
@@ -38,6 +42,20 @@ RUN fetch_apache.sh "hadoop/common/hadoop-${HADOOP_VERSION}/hadoop-${HADOOP_VERS
 
 RUN fetch_apache.sh "spark/spark-${SPARK_VERSION}/spark-${SPARK_VERSION}-bin-hadoop3.tgz" "/opt/spark-${SPARK_VERSION}-bin-hadoop3" \
  && mv "/opt/spark-${SPARK_VERSION}-bin-hadoop3" /opt/spark
+
+# X1 (Phase 7): đóng sẵn spark-sql-kafka vào /opt/spark/jars (không dùng --packages lúc chạy, vì Ivy cần mạng).
+# KAFKA_CONNECTOR_VERSION phải bằng SPARK_VERSION. Mỗi jar kiểm SHA-1 của Maven Central (file .sha1 có thể chỉ chứa
+# hash, không có tên file); lệch thì build dừng.
+RUN set -eu; \
+    for jar in \
+      "org/apache/spark/spark-sql-kafka-0-10_2.12/${KAFKA_CONNECTOR_VERSION}/spark-sql-kafka-0-10_2.12-${KAFKA_CONNECTOR_VERSION}.jar" \
+      "org/apache/spark/spark-token-provider-kafka-0-10_2.12/${KAFKA_CONNECTOR_VERSION}/spark-token-provider-kafka-0-10_2.12-${KAFKA_CONNECTOR_VERSION}.jar" \
+      "org/apache/kafka/kafka-clients/${KAFKA_CLIENTS_VERSION}/kafka-clients-${KAFKA_CLIENTS_VERSION}.jar" \
+      "org/apache/commons/commons-pool2/${COMMONS_POOL2_VERSION}/commons-pool2-${COMMONS_POOL2_VERSION}.jar"; do \
+      f="/opt/spark/jars/$(basename "$jar")"; \
+      curl -fsSL "${MAVEN_MIRROR}/$jar" -o "$f"; \
+      echo "$(curl -fsSL "${MAVEN_MIRROR}/$jar.sha1" | tr -d ' \n\r' | cut -c1-40)  $f" | sha1sum -c -; \
+    done
 
 COPY requirements-node.txt /tmp/requirements-node.txt
 RUN pip3 install "torch==${TORCH_VERSION}" --index-url https://download.pytorch.org/whl/cpu \
