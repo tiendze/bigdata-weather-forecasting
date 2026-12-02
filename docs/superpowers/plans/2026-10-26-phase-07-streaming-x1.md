@@ -31,7 +31,7 @@
 **Interfaces:** `iter_messages(grid_df: pd.DataFrame, start: str, end: str) -> Iterator[dict]` (theo thứ tự thời gian, rồi theo trạm; mỗi message: station, ts, 8 kênh, 8 mask); `replay(bootstrap: str, topic: str, messages, speedup: float, clock=time) -> dict` (1 mốc 3 giờ = `10800 / speedup` giây; ghi `sent_at`; trả về số message, thời gian thật).
 
 **Tiêu chí kiểm tra:**
-- [ ] Test: thứ tự message; khoảng nghỉ đúng theo `speedup` (đồng hồ giả); message JSON có đủ khóa. **[Claude chạy]**
+- [x] Test: thứ tự message; khoảng nghỉ đúng theo `speedup` (đồng hồ giả); message JSON có đủ khóa. **[Claude chạy]**
 - [ ] `kafka-topics.sh --describe --topic observations` thấy topic; producer gửi được 1 ngày dữ liệu. **[Người dùng chạy]**
 
 ### Task 2: Job Structured Streaming giữ 96 mốc/trạm và dự báo
