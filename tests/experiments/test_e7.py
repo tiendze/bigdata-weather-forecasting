@@ -146,8 +146,9 @@ class FakeJob:
     """spark-submit giả của stream_job: ghi started.json khi khởi động (nếu `start`), lúc wait() thì ghi sink cục bộ
     (22 dòng warm-up + 22 x STEPS dòng thật), progress.jsonl, bản ghi stream_run và dòng "đã ghi" vào log."""
 
-    def __init__(self, cmd, stdout=None, stderr=None, env=None, *, start=True, n_predictions=None, exit_code=0):
-        self.cmd, self.stdout, self.returncode = cmd, stdout, None
+    def __init__(self, cmd, stdout=None, stderr=None, env=None, *, start=True, n_predictions=None, exit_code=0,
+                 stop_reason="idle"):
+        self.cmd, self.stdout, self.returncode, self.stop_reason = cmd, stdout, None, stop_reason
         self.name = _arg(cmd, "--out").rsplit("/", 1)[-1]
         self.paths = E.stream_paths(self.name)
         self.n_predictions, self.exit_code, self.terminated = n_predictions, exit_code, False
@@ -171,7 +172,7 @@ class FakeJob:
             rec = Path("results/stream_run/fake.json")
             rec.parent.mkdir(parents=True, exist_ok=True)
             n_pred = len(df) if self.n_predictions is None else self.n_predictions
-            rec.write_text(json.dumps({"metrics": {"n_predictions": n_pred, "n_batches": STEPS + 1, "stop_reason": "idle",
+            rec.write_text(json.dumps({"metrics": {"n_predictions": n_pred, "n_batches": STEPS + 1, "stop_reason": self.stop_reason,
                                                    "seconds": 42.0}}), encoding="utf-8")
             self.stdout.write("26/12/02 INFO SparkContext\nđã ghi results/stream_run/fake.json\n")
             self.returncode = self.exit_code
@@ -228,29 +229,47 @@ def test_stream_once_count_mismatch(sandbox):
     assert m["status"] == "count_mismatch" and m["n_local_rows"] == 22 * (STEPS + 1)
 
 
-def test_stream_once_started_timeout_raises_and_stops_job(sandbox):
+def test_stream_once_stop_reason_not_idle_is_not_ok(sandbox):
+    sandbox(stop_reason="terminated")
+    m = E.stream_once(3600, STEPS, 0, poll_s=0.01)
+    assert m["status"] == "stop_terminated"
+
+
+def test_stream_once_started_timeout_is_error_with_paths_and_stops_job(sandbox):
     jobs = sandbox(start=False)
-    with pytest.raises(TimeoutError, match="started.json"):
-        E.stream_once(3600, STEPS, 0, started_timeout=0.05, poll_s=0.01)
+    m = E.stream_once(3600, STEPS, 0, started_timeout=0.05, poll_s=0.01)
+    assert m["status"] == "error" and "TimeoutError" in m["error"] and "started.json" in m["error"]
+    assert m["run_name"].startswith("e7_s3600_r0_") and m["job_log"].endswith("_job.log")
+    assert m["producer_log"].endswith("_producer.log") and "latency_p50_s" not in m
     assert jobs[0].terminated
 
 
-def test_stream_once_job_exits_early_raises(sandbox, monkeypatch):
+def test_stream_once_job_exits_early_is_error(sandbox, monkeypatch):
     jobs = sandbox(start=False)
-    orig = FakeJob.poll
     monkeypatch.setattr(FakeJob, "poll", lambda self: 1)
-    with pytest.raises(RuntimeError, match="thoát"):
-        E.stream_once(3600, STEPS, 0, started_timeout=5, poll_s=0.01)
-    monkeypatch.setattr(FakeJob, "poll", orig)
+    m = E.stream_once(3600, STEPS, 0, started_timeout=5, poll_s=0.01)
+    assert m["status"] == "error" and "RuntimeError" in m["error"] and "thoát" in m["error"]
     assert len(jobs) == 1
+
+
+def test_stream_once_producer_failure_is_error_with_producer_log(sandbox, monkeypatch):
+    jobs = sandbox()
+
+    def boom(cmd, **kw):
+        raise E.subprocess.CalledProcessError(1, cmd)
+
+    monkeypatch.setattr(E.subprocess, "run", boom)
+    m = E.stream_once(3600, STEPS, 0, poll_s=0.01)
+    assert m["status"] == "error" and "CalledProcessError" in m["error"] and m["producer_log"].endswith("_producer.log")
+    assert jobs[0].terminated
 
 
 def test_batch_once_reads_predict_record(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     calls = []
 
-    def run(cmd, stdout=None, stderr=None, env=None, check=False):
-        calls.append(cmd)
+    def run(cmd, stdout=None, stderr=None, env=None, check=False, timeout=None):
+        calls.append((cmd, timeout))
         Path("results/predict").mkdir(parents=True)
         Path("results/predict/p.json").write_text(json.dumps(
             {"metrics": {"n_windows": 132, "seconds": 12.0, "windows_per_s": 11.0}}), encoding="utf-8")
@@ -258,9 +277,22 @@ def test_batch_once_reads_predict_record(tmp_path, monkeypatch):
 
     monkeypatch.setattr(E.subprocess, "run", run)
     m = E.batch_once(6, 1)
-    assert _arg(calls[0], "--last-n") == "6" and _arg(calls[0], "--out") == "hdfs:///predictions/e7/batch_k6_r1"
+    assert _arg(calls[0][0], "--last-n") == "6" and _arg(calls[0][0], "--out") == "hdfs:///predictions/e7/batch_k6_r1"
+    assert calls[0][1] == E.BATCH_TIMEOUT_S == 1800
     assert m == {"status": "ok", "n_windows": 132, "seconds": 12.0, "windows_per_s": 11.0,
                  "predict_file": "results/predict/p.json", "job_log": m["job_log"]}
+
+
+def test_batch_once_timeout_status(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+
+    def run(cmd, timeout=None, **kw):
+        raise E.subprocess.TimeoutExpired(cmd, timeout)
+
+    monkeypatch.setattr(E.subprocess, "run", run)
+    m = E.batch_once(6, 0)
+    assert m["status"] == "timeout" and m["timeout_s"] == 1800 and m["job_log"].endswith(".log")
+    assert "seconds" not in m
 
 
 # ---------- CLI: ghi từng lần, lỗi không dừng, dừng mức nhanh hơn ----------
@@ -360,8 +392,23 @@ def test_summary_first_run_separate_mean_std_and_failed_excluded(tmp_path):
     assert b.seconds_std == pytest.approx(2.0) and b.n_windows == 132
 
 
+def test_summary_counts_timeout_as_not_kept_up(tmp_path):
+    d = tmp_path / "E7"
+    for i, st in enumerate(["ok", "ok", "ok", "timeout"]):                 # 2 lần đo kept_up + 1 lần đo timeout
+        write_rec(d, f"a_r{i}.json", "stream", 360000, "S", i, stream_m(3.0) if st == "ok" else {"status": "timeout"})
+    for i in range(4):                                                    # timeout mọi lần: không có số
+        write_rec(d, f"b_r{i}.json", "stream", 3600000, "S", i, {"status": "timeout"})
+    s = pd.read_csv(E.write_summary_csv(tmp_path))
+    a = s[s.speedup == 360000].iloc[0]
+    assert bool(a.kept_up_all) is False and a.n_kept_up == 2 and a.n_timeout == 1 and a.n_measured_ok == 2
+    b = s[s.speedup == 3600000].iloc[0]
+    assert bool(b.kept_up_all) is False and b.n_kept_up == 0 and b.n_timeout == 3 and pd.isna(b.latency_p50_s_mean)
+
+
 def test_plot_writes_two_pngs(tmp_path):
     d = tmp_path / "E7"
+    for i in range(4):
+        write_rec(d, f"t_r{i}.json", "stream", 360000, "S", i, {"status": "timeout"})
     for lvl, k, base in ((360, 6, 2.0), (3600, 56, 3.0)):
         for i in range(4):
             write_rec(d, f"s{lvl}_r{i}.json", "stream", lvl, "S", i, stream_m(base + i, kept=lvl == 360))

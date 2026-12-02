@@ -20,8 +20,11 @@ Chạy trong container bdwf-tools trên node-1 (cwd /workspace, sau bash infra/s
 
     python -m bdwf.experiments.e7_stream stream [--speeds 360 3600 ...] [--dry-run]
     python -m bdwf.experiments.e7_stream batch [--k 6 56 ...] [--dry-run]
-    python -m bdwf.experiments.e7_stream summary      # results/E7/summary.csv
-    python -m bdwf.experiments.e7_stream plot         # results/figures/e7_latency.png, e7_batch_vs_stream.png (matplotlib)
+    python -m bdwf.experiments.e7_stream summary      # results/E7/summary.csv (chạy được cả trong container lẫn host)
+
+Vẽ hình chạy trên HOST (.venv; matplotlib không có trong image bdwf-tools), sau khi results/E7 đã có trên máy:
+
+    python -m bdwf.experiments.e7_stream plot         # results/figures/e7_latency.png, e7_batch_vs_stream.png
 """
 from __future__ import annotations
 
@@ -51,6 +54,7 @@ START = "2024-01-01 00:00"           # đầu tập test (R1)
 SPEED_STEPS = {360: 6, 3600: 56, 36000: 560, 360000: 5600, 3600000: 5848}      # R14: ≈168 s phát thật mỗi lần
 SPEED_TO_K = {360: 6, 3600: 56, 36000: 560, 360000: 5600, 3600000: 5841}       # R15: 5841 = số cửa sổ test mỗi trạm
 KEPT_UP_SLOPE = 0.1                  # R16
+BATCH_TIMEOUT_S = 1800               # predict_job treo thì không chặn cả lượt quét
 FEATURES, MODEL = "hdfs:///features/vn_3h", "hdfs:///models/A_h8_l96"
 GRID, BOOTSTRAP, TOPIC = "data/vn_3h_grid", "localhost:9092", "observations"
 PY_FILES = "/workspace/dist/bdwf.zip"
@@ -204,16 +208,27 @@ def _wait_started(path: Path, job, timeout: float, poll_s: float, job_log: Path)
 
 def stream_once(speedup: int, steps: int, idx: int, *, trigger: str = "5s", master: str = "local[4]",
                 driver_memory: str = "2g", started_timeout: float = 300.0, poll_s: float = 1.0) -> dict:
-    """Một lần đo stream: job (Popen, log logs/e7/<tên>_job.log) -> chờ started.json -> producer (chờ xong) -> chờ job tự
-    dừng (idle) tối đa thời gian phát + idle_stop + 600 s, quá thì dừng job, status "timeout" -> đọc stream_run, bản sao
-    cục bộ, progress.jsonl -> latency_stats + kiểm R17 (status "count_mismatch") và đủ dự báo thật ("incomplete").
-    Job thoát sớm / không ghi started.json kịp: ném lỗi (đã dừng job)."""
+    """Một lần đo stream: job (Popen, log logs/e7/<tên>_job.log) -> chờ started.json -> producer (chờ xong, log
+    logs/e7/<tên>_producer.log) -> chờ job tự dừng (idle) tối đa thời gian phát + idle_stop + 600 s, quá thì dừng job,
+    status "timeout" -> đọc stream_run, bản sao cục bộ, progress.jsonl -> latency_stats. Status khác "ok":
+    "count_mismatch" (R17), "stop_<lý do>" (job dừng không phải vì idle), "incomplete" (thiếu dự báo thật),
+    "job_failed", "timeout", "error" (job thoát sớm, started.json không tới kịp, producer lỗi, ...: kèm thông báo lỗi).
+    Mọi kết quả đều có run_name, job_log, producer_log; job luôn được dừng nếu còn chạy."""
     name = run_name(speedup, idx, _stamp())
-    p = stream_paths(name)
-    log_dir = Path(p["log_dir"])
     Path(LOG_ROOT).mkdir(parents=True, exist_ok=True)
     job_log, prod_log = Path(LOG_ROOT) / f"{name}_job.log", Path(LOG_ROOT) / f"{name}_producer.log"
-    base = {"run_name": name, "job_log": str(job_log)}
+    base = {"run_name": name, "job_log": str(job_log), "producer_log": str(prod_log)}
+    try:
+        return _stream_run(name, speedup, steps, base, job_log, prod_log, trigger, master, driver_memory,
+                           started_timeout, poll_s)
+    except Exception as e:                                  # noqa: BLE001 - lỗi của một lần chạy được ghi lại
+        return {"status": "error", "error": f"{type(e).__name__}: {e}", **base}
+
+
+def _stream_run(name, speedup, steps, base, job_log, prod_log, trigger, master, driver_memory, started_timeout,
+                poll_s) -> dict:
+    p = stream_paths(name)
+    log_dir = Path(p["log_dir"])
     with open(job_log, "w", encoding="utf-8") as fh:
         job = subprocess.Popen(stream_cmd(name, speedup, trigger=trigger, master=master, driver_memory=driver_memory),
                                stdout=fh, stderr=subprocess.STDOUT, env=_env())
@@ -244,6 +259,7 @@ def stream_once(speedup: int, steps: int, idx: int, *, trigger: str = "5s", mast
         progress = [json.loads(line) for line in f if line.strip()]
     stats = latency_stats(df, progress, _trigger_s(trigger))
     status = ("count_mismatch" if len(df) != run["n_predictions"] else
+              f"stop_{run['stop_reason']}" if run["stop_reason"] != "idle" else
               "incomplete" if stats["n_live"] + stats["n_excluded_warmup_batch"] != base["n_expected_live"] else "ok")
     return {"status": status, **base, "stream_run_file": rec_path, "n_predictions": run["n_predictions"],
             "n_local_rows": len(df), "n_batches": run["n_batches"], "stop_reason": run["stop_reason"],
@@ -251,13 +267,16 @@ def stream_once(speedup: int, steps: int, idx: int, *, trigger: str = "5s", mast
 
 
 def batch_once(k: int, idx: int, *, master: str = "local[4]", driver_memory: str = "2g") -> dict:
-    """Một lần predict_job (chờ xong, log logs/e7/batch_k<K>_r<i>_<UTC>.log) -> seconds, n_windows, windows_per_s từ bản
-    ghi results/predict của dòng "đã ghi". Job lỗi: ném lỗi."""
+    """Một lần predict_job (chờ tối đa BATCH_TIMEOUT_S, quá thì status "timeout"; log logs/e7/batch_k<K>_r<i>_<UTC>.log)
+    -> seconds, n_windows, windows_per_s từ bản ghi results/predict của dòng "đã ghi". Job lỗi: ném lỗi."""
     Path(LOG_ROOT).mkdir(parents=True, exist_ok=True)
     job_log = Path(LOG_ROOT) / f"batch_k{k}_r{idx}_{_stamp()}.log"
     with open(job_log, "w", encoding="utf-8") as fh:
-        subprocess.run(predict_cmd(k, idx, master=master, driver_memory=driver_memory), stdout=fh,
-                       stderr=subprocess.STDOUT, env=_env(), check=True)
+        try:
+            subprocess.run(predict_cmd(k, idx, master=master, driver_memory=driver_memory), stdout=fh,
+                           stderr=subprocess.STDOUT, env=_env(), check=True, timeout=BATCH_TIMEOUT_S)
+        except subprocess.TimeoutExpired:                   # subprocess.run đã kill job
+            return {"status": "timeout", "timeout_s": BATCH_TIMEOUT_S, "job_log": str(job_log)}
     rec_path = written_path(job_log.read_text(encoding="utf-8", errors="replace"))
     if rec_path is None:
         raise RuntimeError(f"không thấy dòng 'đã ghi results/predict/...' trong {job_log}")
@@ -267,7 +286,8 @@ def batch_once(k: int, idx: int, *, master: str = "local[4]", driver_memory: str
 
 
 def _guarded(fn) -> dict:
-    """Lần chạy lỗi -> metrics status "error" (không bịa số), để chạy tiếp các lần / mức khác."""
+    """Lần chạy lỗi -> metrics status "error" (không bịa số), để chạy tiếp các lần / mức khác (stream_once tự bắt lỗi của
+    nó để kèm đường dẫn log; đây là lưới cho batch_once)."""
     try:
         return fn()
     except Exception as e:                                  # noqa: BLE001 - mọi lỗi của một lần chạy đều ghi lại
@@ -287,6 +307,13 @@ def _repeat(config: dict, n_measured: int, once, out_dir) -> list[dict]:
         return m
 
     return [r["metrics"] for r in run_repeated(run_and_write, n_measured)["runs"]]
+
+
+def _kept_flags(measured: list[dict]) -> list:
+    """kept_up của các lần đo status ok / timeout; timeout = không theo kịp (không có số). Dùng chung cho quy tắc dừng
+    sớm và summary."""
+    return [False if m.get("status") == "timeout" else m.get("kept_up") for m in measured
+            if m.get("status") in ("ok", "timeout")]
 
 
 def stream_config(speedup: int, a: argparse.Namespace, session: str) -> dict:
@@ -316,7 +343,7 @@ SUM_METRICS = ["latency_p50_s", "latency_p95_s", "latency_p99_s", "latency_max_s
 SUMMARY_COLUMNS = (["engine", "speedup", "k", "steps", "n_windows", "offered_rate", "session", "n_runs", "n_failed",
                     "n_measured_ok", "first_run_status"] + [f"first_run_{m}" for m in SUM_METRICS]
                    + [c for m in SUM_METRICS for c in (f"{m}_mean", f"{m}_std")]
-                   + ["kept_up_all", "n_kept_up", "backlog_slope_mean", "producer_max_lag_s_max"])
+                   + ["kept_up_all", "n_kept_up", "n_timeout", "backlog_slope_mean", "producer_max_lag_s_max"])
 
 
 def load_records(results_dir) -> list[dict]:
@@ -335,7 +362,9 @@ def _mean_std(vals: list) -> tuple:
 
 def summary_rows(records: list[dict]) -> list[dict]:
     """Một dòng mỗi (engine, speedup | k), chỉ phiên (session) MỚI NHẤT của khóa đó: lần đầu (run_index 0) ghi riêng,
-    mean ± std trên các lần đo (run_index >= 1) status ok; n_failed đếm mọi lần status khác ok của phiên."""
+    mean ± std trên các lần đo (run_index >= 1) status ok; n_failed đếm mọi lần status khác ok của phiên. Stream:
+    kept_up_all / n_kept_up theo _kept_flags (lần đo timeout = không theo kịp, như quy tắc dừng sớm), n_timeout = số lần
+    đo timeout."""
     groups: dict[tuple, list[dict]] = {}
     for r in records:
         c = r["config"]
@@ -346,7 +375,8 @@ def summary_rows(records: list[dict]) -> list[dict]:
         recs = [r for r in recs if r["config"]["session"] == session]
         c = recs[-1]["config"]
         first = next((r["metrics"] for r in recs if r["run_index"] == 0), {})
-        measured = [r["metrics"] for r in recs if r["run_index"] and r["metrics"].get("status") == "ok"]
+        runs = [r["metrics"] for r in recs if r["run_index"]]
+        measured = [m for m in runs if m.get("status") == "ok"]
         ok_all = [r["metrics"] for r in recs if r["metrics"].get("status") == "ok"]
         row = {"engine": engine, "speedup": c.get("speedup"), "k": c.get("k"), "steps": c.get("steps"),
                "n_windows": (c["n_stations"] * c["steps"] if engine == "stream"
@@ -358,8 +388,9 @@ def summary_rows(records: list[dict]) -> list[dict]:
             row[f"first_run_{m}"] = first.get(m) if first.get("status") == "ok" else None
             row[f"{m}_mean"], row[f"{m}_std"] = _mean_std([x.get(m) for x in measured])
         if engine == "stream":
-            kept = [x.get("kept_up") for x in measured]
+            kept = _kept_flags(runs)
             row.update(kept_up_all=all(kept) if kept else None, n_kept_up=sum(bool(v) for v in kept),
+                       n_timeout=sum(m.get("status") == "timeout" for m in runs),
                        backlog_slope_mean=_mean_std([x.get("backlog_slope") for x in measured])[0],
                        producer_max_lag_s_max=max((x["producer_max_lag_s"] for x in measured
                                                    if x.get("producer_max_lag_s") is not None), default=None))
@@ -381,7 +412,8 @@ def write_summary_csv(results_dir="results") -> Path:
 
 def plot_e7(results_dir, fig_dir) -> list[Path]:
     """Dựng lại summary.csv rồi vẽ TỪ file đó: e7_latency.png (p50/p95/p99 theo tốc độ phát lại, trục log, mean ± std
-    các lần đo, dấu x đỏ ở mức không theo kịp) và e7_batch_vs_stream.png (mỗi cặp speedup | K của SPEED_TO_K: thời gian
+    các lần đo, dấu x đen ở mức không theo kịp; mức có lần đo timeout thì thêm đường dọc nét đứt, vì timeout không có
+    số latency) và e7_batch_vs_stream.png (mỗi cặp speedup | K của SPEED_TO_K: thời gian
     batch so với latency p50/p99 của stream, trục y log). Hình nào không có dữ liệu thì không ghi."""
     from bdwf.experiments.plots import _pyplot, _save
 
@@ -399,6 +431,10 @@ def plot_e7(results_dir, fig_dir) -> list[Path]:
         if not behind.empty:
             ax.scatter(behind["speedup"], behind["latency_p99_s_mean"], marker="x", s=150, color="black", zorder=5,
                        label="không theo kịp (backlog tăng, R16)")
+        timeouts = s[(s["engine"] == "stream") & (s["n_timeout"].fillna(0) > 0)]
+        for j, sp in enumerate(timeouts["speedup"]):
+            ax.axvline(sp, linestyle="--", color="gray",
+                       label="có lần đo timeout: không theo kịp, không có số" if j == 0 else None)
         ax.set_xscale("log")
         ax.set_yscale("log")
         ax.set_xlabel("Tốc độ phát lại (×, log); mean ± std các lần đo (lần đầu ghi riêng)\n" + NOTE, fontsize=8)
@@ -448,8 +484,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         p.add_argument("--out-dir", type=Path, default=Path("results"))
         if name == "stream":
             p.add_argument("--trigger", default="5s", help="chu kỳ micro-batch, dạng <số>s")
-    for name in ("summary", "plot"):
-        p = sub.add_parser(name)
+    for name, help_ in (("summary", "dựng lại results/E7/summary.csv"),
+                        ("plot", "vẽ results/figures/e7_*.png; chạy trên host (.venv), image bdwf-tools không có matplotlib")):
+        p = sub.add_parser(name, help=help_)
         p.add_argument("--out-dir", type=Path, default=Path("results"))
         if name == "plot":
             p.add_argument("--fig-dir", type=Path, default=Path("results/figures"))
@@ -480,8 +517,7 @@ def _cmd_stream(a: argparse.Namespace) -> int:
         measured = _repeat(stream_config(sp, a, session), a.measured,
                            lambda i, sp=sp, steps=steps: stream_once(sp, steps, i, trigger=a.trigger, master=a.master,
                                                                      driver_memory=a.driver_memory), a.out_dir)
-        kept = [False if m.get("status") == "timeout" else m.get("kept_up") for m in measured   # timeout = không theo kịp
-                if m.get("status") in ("ok", "timeout")]
+        kept = _kept_flags(measured)
         if kept and not any(kept):
             print(f"DỪNG: {sp}× không theo kịp ở mọi lần đo (backlog_slope >= {KEPT_UP_SLOPE} hoặc timeout); bỏ các mức nhanh hơn")
             break
