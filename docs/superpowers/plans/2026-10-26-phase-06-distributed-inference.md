@@ -90,7 +90,7 @@ Job: `predict_job.py --features hdfs:///features/<vn|global>_3h --model hdfs:///
 **Tiêu chí kiểm tra:**
 - [x] Chuẩn bị: `build_dataset(scope="global")` trên curated của các năm thang E2 (Parquet). **[Người dùng chạy]**
 - [x] Test `break_even`: trường hợp có giao điểm, không có giao điểm (trả `None` + lý do), giao điểm nằm đúng tại một mức đo. **[Claude chạy]**
-- [ ] Thang (chốt khi bổ sung bước, dựa trên số trạm thật): ví dụ {100, 500, 1 000, 2 000, 5 000, tất cả} trạm × {một tiến trình, Spark 1/2/3 node} × {Baseline A, DLinear}; `run_repeated` 1 + 3 lần; latency/lô, throughput, CPU/RAM từng node. **[Người dùng chạy]**
-- [ ] `summary.csv` mean ± std; hình throughput theo số trạm, đánh dấu điểm hòa vốn; nêu chỗ bị mạng chặn (đọc block từ xa, broadcast model).
+- [x] Thang (chốt khi bổ sung bước, dựa trên số trạm thật): ví dụ {100, 500, 1 000, 2 000, 5 000, tất cả} trạm × {một tiến trình, Spark 1/2/3 node} × {Baseline A, DLinear}; `run_repeated` 1 + 3 lần; latency/lô, throughput, CPU/RAM từng node. **[Người dùng chạy]**
+- [x] `summary.csv` mean ± std; hình throughput theo số trạm, đánh dấu điểm hòa vốn; nêu chỗ bị mạng chặn (đọc block từ xa, broadcast model).
 
 **Phase 6 xong khi:** `/predictions/` có kết quả của cụm; `results/E5/summary.csv` và hình cho thấy throughput theo số trạm/số node và điểm hòa vốn thật (hoặc ghi rõ là không có hòa vốn trong khoảng đã đo).
