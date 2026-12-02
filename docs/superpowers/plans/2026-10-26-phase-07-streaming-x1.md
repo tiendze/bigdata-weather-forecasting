@@ -32,7 +32,7 @@
 
 **Tiêu chí kiểm tra:**
 - [x] Test: thứ tự message; khoảng nghỉ đúng theo `speedup` (đồng hồ giả); message JSON có đủ khóa. **[Claude chạy]**
-- [ ] `kafka-topics.sh --describe --topic observations` thấy topic; producer gửi được 1 ngày dữ liệu. **[Người dùng chạy]**
+- [x] `kafka-topics.sh --describe --topic observations` thấy topic; producer gửi được 1 ngày dữ liệu. **[Người dùng chạy]**
 
 ### Task 2: Job Structured Streaming giữ 96 mốc/trạm và dự báo
 
