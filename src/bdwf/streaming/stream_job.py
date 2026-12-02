@@ -145,6 +145,10 @@ def progress_listener(log_dir: str, run_name: str):
     n_input_rows, last_rows_at (time.time() lúc nhận progress có dòng vào) cho `wait_until_stop`."""
     from pyspark.sql.streaming import StreamingQueryListener
 
+    old = [n for n in ("started.json", "progress.jsonl") if os.path.exists(os.path.join(log_dir, n))]
+    if old:
+        raise FileExistsError(f"{log_dir} đã có {old} của lần chạy trước: dùng --out (hoặc --log-dir) MỚI cho mỗi lần "
+                              f"chạy (dùng lại sẽ resume checkpoint cũ và báo producer chạy quá sớm)")
     os.makedirs(log_dir, exist_ok=True)
 
     class ProgressLog(StreamingQueryListener):
@@ -244,6 +248,15 @@ def compare_stream(spark: SparkSession, stream: str, batch: str, atol: float) ->
 
 # ---------------------------------------------------------------- CLI
 
+def qualify_path(spark: SparkSession, path: str) -> str:
+    """Đường dẫn đầy đủ scheme + authority theo Hadoop FileSystem.makeQualified: "hdfs:///x" ->
+    "hdfs://<namenode>:8020/x", không scheme -> theo fs.defaultFS. Cần cho checkpointLocation: streaming dùng Hadoop
+    FileContext, vốn báo "Uri without authority" với "hdfs:///…" (FileSystem/spark.read thì tự điền)."""
+    jvm = spark.sparkContext._jvm
+    p = jvm.org.apache.hadoop.fs.Path(path)
+    return p.getFileSystem(spark._jsc.hadoopConfiguration()).makeQualified(p).toString()
+
+
 def parse_trigger(value: str) -> str:
     """"5s" -> "5 seconds" (Spark nhận "5 seconds"); giá trị khác giữ nguyên."""
     m = re.fullmatch(r"(\d+)\s*s", value.strip())
@@ -301,13 +314,14 @@ def run(a: argparse.Namespace) -> dict:
     check_inputs(cfg, meta, stats)
     lookback, horizon = int(cfg["lookback"]), int(cfg["horizon"])
     run_id = posixpath.basename(model)
+    listener = progress_listener(a.log_dir, a.run_name)                     # fail sớm nếu log-dir của lần chạy cũ
+    out_q, checkpoint_q = qualify_path(spark, a.out), qualify_path(spark, a.checkpoint)
 
     parsed = parse_messages(read_kafka(spark, a.bootstrap, a.topic, a.starting_offsets))
     preds = build_predictions(parsed, stats, model, run_id, a.batch_size, lookback)
-    listener = progress_listener(a.log_dir, a.run_name)
     spark.streams.addListener(listener)
     t0 = time.time()
-    query = start_stream(preds, a.out, local_uri(a.local_copy), a.checkpoint, {"processingTime": a.trigger})
+    query = start_stream(preds, out_q, local_uri(a.local_copy), checkpoint_q, {"processingTime": a.trigger})
     try:
         stop_reason = wait_until_stop(query, listener, a.idle_stop, a.max_seconds)
     except KeyboardInterrupt:
@@ -317,10 +331,11 @@ def run(a: argparse.Namespace) -> dict:
     seconds = time.time() - t0
     drain_listener(query, listener)
     spark.streams.removeListener(listener)
-    n_predictions = spark.read.parquet(a.out).count() if query.lastProgress is not None else 0   # chưa batch nào: chưa có --out
+    n_predictions = spark.read.parquet(out_q).count() if query.lastProgress is not None else 0   # chưa batch nào: chưa có --out
 
     config = {"bootstrap": a.bootstrap, "topic": a.topic, "features": a.features, "model": a.model, "out": a.out,
-              "checkpoint": a.checkpoint, "local_copy": a.local_copy, "trigger": a.trigger,
+              "checkpoint": a.checkpoint, "checkpoint_qualified": checkpoint_q, "out_qualified": out_q,
+              "local_copy": a.local_copy, "trigger": a.trigger,
               "starting_offsets": a.starting_offsets, "shuffle_partitions": a.shuffle_partitions,
               "batch_size": a.batch_size, "spark_master": spark.sparkContext.master,
               "session_timezone": spark.conf.get("spark.sql.session.timeZone"), "run_name": a.run_name,

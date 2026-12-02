@@ -167,6 +167,25 @@ def test_compare_command_detects_differences(spark, tmp_path, results_in_tmp):
     assert len(list(results_in_tmp.glob("stream_check/*.json"))) == 2
 
 
+def test_qualify_path_fills_scheme_and_authority(spark, tmp_path):
+    """Checkpoint của streaming đi qua Hadoop FileContext (không tự điền authority cho "hdfs:///…"): driver phải
+    chuẩn hóa bằng FileSystem.makeQualified. Trong test fs.defaultFS = file:///."""
+    p = (tmp_path / "ckpt").as_posix()
+    assert S.qualify_path(spark, "file://" + p) == "file:" + p
+    assert S.qualify_path(spark, p) == "file:" + p                                 # không scheme -> theo fs.defaultFS
+    assert S.qualify_path(spark, p + "/") == "file:" + p
+
+
+def test_listener_refuses_reused_log_dir(spark, tmp_path):
+    for name in ("started.json", "progress.jsonl"):
+        d = tmp_path / name.split(".")[0]
+        d.mkdir()
+        (d / name).write_text("{}", encoding="utf-8")
+        with pytest.raises(FileExistsError, match="--out"):
+            S.progress_listener(str(d), "r")
+    S.progress_listener(str(tmp_path / "moi"), "r")                                  # thư mục mới: được
+
+
 def test_check_inputs_rejects_proposed_wrong_commit_and_missing_stats():
     cfg = {"role": "A", "n_channels": 8, "data_meta_commit": "abc"}
     meta = {"git_commit": "abc", "stations": ["VMS1"]}
