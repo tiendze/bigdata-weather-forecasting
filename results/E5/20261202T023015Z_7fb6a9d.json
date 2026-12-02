@@ -1,0 +1,345 @@
+{
+  "experiment": "E5",
+  "timestamp_utc": "2026-12-02T02:30:15Z",
+  "git_commit": "7fb6a9dc58731949d62c36d84de15612b756601f",
+  "git_dirty": true,
+  "git_status_porcelain": [
+    " M tests/fixtures/thuml/gpu_mem_a.csv",
+    " M tests/fixtures/thuml/gpu_mem_b.csv",
+    " M tests/fixtures/thuml/result_long_term_forecast.txt",
+    " M tests/fixtures/thuml/result_long_term_forecast_tslib.txt",
+    " M tests/fixtures/thuml/train_log_excerpt.txt",
+    " M third_party/Time-Series-Library",
+    " M third_party/iTransformer",
+    "?? results/E5_prepare/20261202T022236Z_7fb6a9d.json",
+    "?? results/E5_prepare/20261202T022319Z_7fb6a9d.json",
+    "?? results/E5_prepare/20261202T022429Z_7fb6a9d.json",
+    "?? results/E5_prepare/20261202T022614Z_7fb6a9d.json",
+    "?? results/E5_prepare/20261202T022903Z_7fb6a9d.json",
+    "?? results/env/network_e5_n2_20261201.json",
+    "?? results/env/network_e5_n2_20261201.meta.json"
+  ],
+  "config": {
+    "engine": "spark",
+    "model": "A_h8_l96",
+    "model_dir": "hdfs:///models/A_h8_l96",
+    "model_dir_local": "checkpoints/A_h8_l96",
+    "model_dir_hdfs": "hdfs:///models/A_h8_l96",
+    "n_nodes": 2,
+    "workers": [
+      "node-1",
+      "node-3"
+    ],
+    "nodes_label": "n2",
+    "level": 100,
+    "n_stations": 100,
+    "last_n": 112,
+    "n_windows": 11200,
+    "n_files": 52,
+    "n_tasks": 52,
+    "batch_size": 256,
+    "threads": null,
+    "windows_path": "hdfs:///e5/windows/n2/n100_k112",
+    "pred_path": "hdfs:///e5/predictions/n2/A_h8_l96_n100",
+    "hdfs_windows": "hdfs:///e5/windows/n2/n100_k112",
+    "cold_start": true,
+    "n_measured": 3,
+    "max_first_run_s": null,
+    "network_label": "tailscale-internet",
+    "network": {
+      "laptop-4s5ik2d8.tail61f4d5.ts.net": {
+        "ping_ms": 6,
+        "ports_open": {
+          "7077": false,
+          "7078": false,
+          "7079": false,
+          "8020": false,
+          "9864": true,
+          "9866": true,
+          "9867": true,
+          "9870": false,
+          "8080": false,
+          "8081": false,
+          "18080": false
+        },
+        "iperf_mbps": null
+      },
+      "teddy.tail61f4d5.ts.net": {
+        "ping_ms": 28,
+        "ports_open": {
+          "7077": false,
+          "7078": false,
+          "7079": false,
+          "8020": false,
+          "9864": true,
+          "9866": true,
+          "9867": true,
+          "9870": false,
+          "8080": false,
+          "8081": true,
+          "18080": false
+        },
+        "iperf_mbps": null
+      }
+    },
+    "measurement": "Mỗi bản ghi = run_repeated: lần 1 ghi riêng (first_run), mean/std trên 3 lần sau. job_seconds = thời gian của MỘT lần chạy dự báo: Spark = action ghi dự báo ra HDFS (đọc cửa sổ + forward + ghi, MỘT action, không gồm đếm lại); single = một lần gọi single_process_predict (nạp model nếu chưa cache + đọc + forward + ghi Parquet cục bộ). windows_per_s = n_windows / job_seconds. summary.seconds do runner đo quanh cả lần chạy (wall, gồm đếm kết quả), KHÔNG phải job_seconds. latency_ms_per_batch = 1000 * tổng thời gian các lần gọi forward / số lần forward (một lần = một lô batch_size hàng, cùng định nghĩa ở hai engine; Spark cộng bằng accumulator trên mọi tác vụ nên là thời gian CỘNG DỒN của các executor, không phải thời gian tường). Một phiên Spark / một tiến trình Python cho cả lần gọi CLI: cold_start = true chỉ ở mức đầu của lần gọi (Spark: gồm addFile + khởi động python worker + nạp model ở mỗi worker; single: gồm nạp model), các mức sau và các lần đo là ấm. peak_rss_gb của single là RSS lớn nhất của TIẾN TRÌNH (không giảm giữa các lần/mức trong cùng lần gọi). Điểm hòa vốn dùng mean của các lần đo ấm. Số worker do người dùng dừng/bật spark-worker; code chỉ kiểm host executor thật khớp --workers trước và sau khi đo.",
+    "prepare_file": "20261202T022236Z_7fb6a9d.json",
+    "prepare_n_windows": 11200,
+    "prepare_executor_hosts": [
+      "laptop-bottb07g.tail61f4d5.ts.net",
+      "teddy.tail61f4d5.ts.net"
+    ],
+    "prepare_station_sha1": "477918de7bc4076059b6870559f3fa6828d43bde",
+    "prepare_matches_workers": true,
+    "packing": "one-file",
+    "worker_hosts": [
+      "laptop-bottb07g",
+      "teddy"
+    ],
+    "cluster": "2-node",
+    "spark_master": "spark://laptop-bottb07g.tail61f4d5.ts.net:7077",
+    "executor_hosts": [
+      "laptop-bottb07g.tail61f4d5.ts.net",
+      "teddy.tail61f4d5.ts.net"
+    ],
+    "node_config": {
+      "spark_master": "spark://laptop-bottb07g.tail61f4d5.ts.net:7077",
+      "spark_conf": {
+        "spark.executor.memory": "3g",
+        "spark.driver.extraJavaOptions": "-Djava.net.preferIPv6Addresses=false -XX:+IgnoreUnrecognizedVMOptions --add-opens=java.base/java.lang=ALL-UNNAMED --add-opens=java.base/java.lang.invoke=ALL-UNNAMED --add-opens=java.base/java.lang.reflect=ALL-UNNAMED --add-opens=java.base/java.io=ALL-UNNAMED --add-opens=java.base/java.net=ALL-UNNAMED --add-opens=java.base/java.nio=ALL-UNNAMED --add-opens=java.base/java.util=ALL-UNNAMED --add-opens=java.base/java.util.concurrent=ALL-UNNAMED --add-opens=java.base/java.util.concurrent.atomic=ALL-UNNAMED --add-opens=java.base/jdk.internal.ref=ALL-UNNAMED --add-opens=java.base/sun.nio.ch=ALL-UNNAMED --add-opens=java.base/sun.nio.cs=ALL-UNNAMED --add-opens=java.base/sun.security.action=ALL-UNNAMED --add-opens=java.base/sun.util.calendar=ALL-UNNAMED --add-opens=java.security.jgss/sun.security.krb5=ALL-UNNAMED -Djdk.reflect.useDirectMethodHandle=false",
+        "spark.executor.id": "driver",
+        "spark.driver.port": "7078",
+        "spark.driver.host": "laptop-bottb07g.tail61f4d5.ts.net",
+        "spark.master": "spark://laptop-bottb07g.tail61f4d5.ts.net:7077",
+        "spark.executor.extraJavaOptions": "-Djava.net.preferIPv6Addresses=false -XX:+IgnoreUnrecognizedVMOptions --add-opens=java.base/java.lang=ALL-UNNAMED --add-opens=java.base/java.lang.invoke=ALL-UNNAMED --add-opens=java.base/java.lang.reflect=ALL-UNNAMED --add-opens=java.base/java.io=ALL-UNNAMED --add-opens=java.base/java.net=ALL-UNNAMED --add-opens=java.base/java.nio=ALL-UNNAMED --add-opens=java.base/java.util=ALL-UNNAMED --add-opens=java.base/java.util.concurrent=ALL-UNNAMED --add-opens=java.base/java.util.concurrent.atomic=ALL-UNNAMED --add-opens=java.base/jdk.internal.ref=ALL-UNNAMED --add-opens=java.base/sun.nio.ch=ALL-UNNAMED --add-opens=java.base/sun.nio.cs=ALL-UNNAMED --add-opens=java.base/sun.security.action=ALL-UNNAMED --add-opens=java.base/sun.util.calendar=ALL-UNNAMED --add-opens=java.security.jgss/sun.security.krb5=ALL-UNNAMED -Djdk.reflect.useDirectMethodHandle=false",
+        "spark.sql.codegen.maxFields": "100",
+        "spark.sql.parquet.enableVectorizedReader": "true",
+        "spark.sql.files.maxPartitionBytes": "134217728b",
+        "spark.sql.files.openCostInBytes": "134217728b"
+      },
+      "spark_effective_conf": {
+        "spark.executor.memory": {
+          "value": "3g",
+          "source": "set"
+        },
+        "spark.executor.cores": {
+          "value": null,
+          "source": "default"
+        },
+        "spark.driver.memory": {
+          "value": "1g",
+          "source": "default"
+        },
+        "spark.cores.max": {
+          "value": null,
+          "source": "default"
+        },
+        "spark.locality.wait": {
+          "value": "3s",
+          "source": "default"
+        }
+      },
+      "default_parallelism": 18,
+      "driver": {
+        "host": "laptop-bottb07g.tail61f4d5.ts.net",
+        "port": 7079
+      },
+      "executors": [
+        {
+          "host": "laptop-bottb07g.tail61f4d5.ts.net",
+          "port": 7080,
+          "total_on_heap_storage_memory": 1743991603
+        },
+        {
+          "host": "teddy.tail61f4d5.ts.net",
+          "port": 7079,
+          "total_on_heap_storage_memory": 1743991603
+        }
+      ]
+    },
+    "node_config_before": {
+      "spark_master": "spark://laptop-bottb07g.tail61f4d5.ts.net:7077",
+      "spark_conf": {
+        "spark.executor.memory": "3g",
+        "spark.driver.extraJavaOptions": "-Djava.net.preferIPv6Addresses=false -XX:+IgnoreUnrecognizedVMOptions --add-opens=java.base/java.lang=ALL-UNNAMED --add-opens=java.base/java.lang.invoke=ALL-UNNAMED --add-opens=java.base/java.lang.reflect=ALL-UNNAMED --add-opens=java.base/java.io=ALL-UNNAMED --add-opens=java.base/java.net=ALL-UNNAMED --add-opens=java.base/java.nio=ALL-UNNAMED --add-opens=java.base/java.util=ALL-UNNAMED --add-opens=java.base/java.util.concurrent=ALL-UNNAMED --add-opens=java.base/java.util.concurrent.atomic=ALL-UNNAMED --add-opens=java.base/jdk.internal.ref=ALL-UNNAMED --add-opens=java.base/sun.nio.ch=ALL-UNNAMED --add-opens=java.base/sun.nio.cs=ALL-UNNAMED --add-opens=java.base/sun.security.action=ALL-UNNAMED --add-opens=java.base/sun.util.calendar=ALL-UNNAMED --add-opens=java.security.jgss/sun.security.krb5=ALL-UNNAMED -Djdk.reflect.useDirectMethodHandle=false",
+        "spark.executor.id": "driver",
+        "spark.driver.port": "7078",
+        "spark.driver.host": "laptop-bottb07g.tail61f4d5.ts.net",
+        "spark.master": "spark://laptop-bottb07g.tail61f4d5.ts.net:7077",
+        "spark.executor.extraJavaOptions": "-Djava.net.preferIPv6Addresses=false -XX:+IgnoreUnrecognizedVMOptions --add-opens=java.base/java.lang=ALL-UNNAMED --add-opens=java.base/java.lang.invoke=ALL-UNNAMED --add-opens=java.base/java.lang.reflect=ALL-UNNAMED --add-opens=java.base/java.io=ALL-UNNAMED --add-opens=java.base/java.net=ALL-UNNAMED --add-opens=java.base/java.nio=ALL-UNNAMED --add-opens=java.base/java.util=ALL-UNNAMED --add-opens=java.base/java.util.concurrent=ALL-UNNAMED --add-opens=java.base/java.util.concurrent.atomic=ALL-UNNAMED --add-opens=java.base/jdk.internal.ref=ALL-UNNAMED --add-opens=java.base/sun.nio.ch=ALL-UNNAMED --add-opens=java.base/sun.nio.cs=ALL-UNNAMED --add-opens=java.base/sun.security.action=ALL-UNNAMED --add-opens=java.base/sun.util.calendar=ALL-UNNAMED --add-opens=java.security.jgss/sun.security.krb5=ALL-UNNAMED -Djdk.reflect.useDirectMethodHandle=false",
+        "spark.sql.codegen.maxFields": "100",
+        "spark.sql.parquet.enableVectorizedReader": "true",
+        "spark.sql.files.maxPartitionBytes": "134217728b",
+        "spark.sql.files.openCostInBytes": "134217728b"
+      },
+      "spark_effective_conf": {
+        "spark.executor.memory": {
+          "value": "3g",
+          "source": "set"
+        },
+        "spark.executor.cores": {
+          "value": null,
+          "source": "default"
+        },
+        "spark.driver.memory": {
+          "value": "1g",
+          "source": "default"
+        },
+        "spark.cores.max": {
+          "value": null,
+          "source": "default"
+        },
+        "spark.locality.wait": {
+          "value": "3s",
+          "source": "default"
+        }
+      },
+      "default_parallelism": 18,
+      "driver": {
+        "host": "laptop-bottb07g.tail61f4d5.ts.net",
+        "port": 7079
+      },
+      "executors": [
+        {
+          "host": "laptop-bottb07g.tail61f4d5.ts.net",
+          "port": 7080,
+          "total_on_heap_storage_memory": 1743991603
+        },
+        {
+          "host": "teddy.tail61f4d5.ts.net",
+          "port": 7079,
+          "total_on_heap_storage_memory": 1743991603
+        }
+      ]
+    },
+    "default_parallelism": 18,
+    "spark_task_cpus": "1",
+    "spark_executor_cores": null,
+    "spark_cores_max": null,
+    "workers_match_after_run": true,
+    "after_run_problem": null,
+    "spark_app_id": "app-20261202022911-0001",
+    "dfs_replication": "1"
+  },
+  "env": {
+    "hostname": "LAPTOP-BOTTB07G",
+    "os": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+    "cpu": "x86_64",
+    "cpu_count": 8,
+    "ram_gb": 10.7,
+    "python": "3.10.12",
+    "packages": {
+      "torch": "2.5.1+cpu",
+      "pyspark": "3.5.3",
+      "pandas": "2.2.3",
+      "numpy": "1.26.4",
+      "pyarrow": "18.1.0"
+    },
+    "gpu": null
+  },
+  "metrics": {
+    "first_run": {
+      "start_utc": "2026-12-02T02:29:32.326Z",
+      "end_utc": "2026-12-02T02:29:48.355Z",
+      "seconds": 16.028860401999964,
+      "metrics": {
+        "job_seconds": 14.439405073999978,
+        "n_windows": 11200,
+        "windows_per_s": 775.6552255859248,
+        "n_batches": 52,
+        "forward_seconds": 21.066570227000284,
+        "latency_ms_per_batch": 405.1263505192362
+      }
+    },
+    "runs": [
+      {
+        "start_utc": "2026-12-02T02:29:48.357Z",
+        "end_utc": "2026-12-02T02:29:55.497Z",
+        "seconds": 7.140660764000131,
+        "metrics": {
+          "job_seconds": 5.584034126999995,
+          "n_windows": 11200,
+          "windows_per_s": 2005.7184009398532,
+          "n_batches": 52,
+          "forward_seconds": 19.665011681000124,
+          "latency_ms_per_batch": 378.1733015576947
+        }
+      },
+      {
+        "start_utc": "2026-12-02T02:29:55.497Z",
+        "end_utc": "2026-12-02T02:30:03.345Z",
+        "seconds": 7.847449634999975,
+        "metrics": {
+          "job_seconds": 5.743371073999924,
+          "n_windows": 11200,
+          "windows_per_s": 1950.0742431047295,
+          "n_batches": 52,
+          "forward_seconds": 23.728892482001584,
+          "latency_ms_per_batch": 456.32485542310735
+        }
+      },
+      {
+        "start_utc": "2026-12-02T02:30:03.345Z",
+        "end_utc": "2026-12-02T02:30:12.545Z",
+        "seconds": 9.199874988000147,
+        "metrics": {
+          "job_seconds": 7.5273079710000275,
+          "n_windows": 11200,
+          "windows_per_s": 1487.9157386876577,
+          "n_batches": 52,
+          "forward_seconds": 23.92441345599923,
+          "latency_ms_per_batch": 460.0848741538314
+        }
+      }
+    ],
+    "summary": {
+      "job_seconds": {
+        "first_run": 14.439405073999978,
+        "mean": 6.284904390666649,
+        "std": 1.078898539246723,
+        "n_measured": 3
+      },
+      "n_windows": {
+        "first_run": 11200.0,
+        "mean": 11200.0,
+        "std": 0.0,
+        "n_measured": 3
+      },
+      "windows_per_s": {
+        "first_run": 775.6552255859248,
+        "mean": 1814.5694609107468,
+        "std": 284.2552704119034,
+        "n_measured": 3
+      },
+      "n_batches": {
+        "first_run": 52.0,
+        "mean": 52.0,
+        "std": 0.0,
+        "n_measured": 3
+      },
+      "forward_seconds": {
+        "first_run": 21.066570227000284,
+        "mean": 22.439439206333645,
+        "std": 2.4047127027598254,
+        "n_measured": 3
+      },
+      "latency_ms_per_batch": {
+        "first_run": 405.1263505192362,
+        "mean": 431.5276770448778,
+        "std": 46.24447505307357,
+        "n_measured": 3
+      },
+      "seconds": {
+        "first_run": 16.028860401999964,
+        "mean": 8.06266179566675,
+        "std": 1.0463402939078392,
+        "n_measured": 3
+      }
+    },
+    "status": "ok",
+    "max_first_run_s": null,
+    "cap_compared": "job_seconds của lần chạy đầu (không gồm đếm lại), so với max_first_run_s"
+  },
+  "run_index": null,
+  "notes": ""
+}

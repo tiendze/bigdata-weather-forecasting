@@ -1,16 +1,38 @@
 {
-  "generated_utc": "2026-12-01T15:35:22Z",
-  "git_commit": "d183d6938f9d4fc67bc8543932dd4113dc596d5c",
+  "generated_utc": "2026-12-02T02:45:27Z",
+  "git_commit": "7fb6a9dc58731949d62c36d84de15612b756601f",
   "git_dirty": true,
   "source_summary": "summary.csv",
   "rule": "Với mỗi (model, số node): so mean windows_per_s (các lần đo ấm, bản ghi mới nhất, status = ok) của Spark với một tiến trình ở cùng số trạm, chỉ các mức đo bởi CẢ HAI engine. Giao điểm = mức nhỏ nhất Spark >= một tiến trình; nếu nằm giữa hai mức đo liền kề thì nội suy tuyến tính theo số trạm (ghi rõ là nội suy, không phải điểm đo); không ngoại suy xuống dưới mức đo nhỏ nhất.",
   "results": {
+    "A_h8_l96|n2": {
+      "model": "A_h8_l96",
+      "n_nodes": 2,
+      "n_stations": null,
+      "method": "none",
+      "reason": "không có đo một tiến trình cho model này nên không so được với Spark 2 node",
+      "non_monotonic": false,
+      "levels_compared": [],
+      "between": null,
+      "windows_per_s": null
+    },
     "A_h8_l96|n3": {
       "model": "A_h8_l96",
       "n_nodes": 3,
       "n_stations": null,
       "method": "none",
       "reason": "không có đo một tiến trình cho model này nên không so được với Spark 3 node",
+      "non_monotonic": false,
+      "levels_compared": [],
+      "between": null,
+      "windows_per_s": null
+    },
+    "B_h8_l96|n2": {
+      "model": "B_h8_l96",
+      "n_nodes": 2,
+      "n_stations": null,
+      "method": "none",
+      "reason": "không có đo một tiến trình cho model này nên không so được với Spark 2 node",
       "non_monotonic": false,
       "levels_compared": [],
       "between": null,
