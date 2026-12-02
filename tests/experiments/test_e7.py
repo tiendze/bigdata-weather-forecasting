@@ -121,6 +121,12 @@ def test_producer_cmd_end_from_steps():
     assert _arg(cmd, "--grid") == "data/vn_3h_grid" and _arg(cmd, "--topic") == "observations"
 
 
+def test_dfs_replication_conf_in_both_spark_submits():          # R19
+    for cmd in (E.stream_cmd("e7_s360_r0_X", 360), E.predict_cmd(6, 0)):
+        i = cmd.index("--conf")
+        assert cmd[i + 1] == "spark.hadoop.dfs.replication=1" and i < cmd.index("--py-files")
+
+
 def test_predict_cmd_same_model_master_last_n():
     cmd = E.predict_cmd(5841, 2)
     assert _arg(cmd, "--master") == "local[4]" and _arg(cmd, "--driver-memory") == "2g"
@@ -318,6 +324,23 @@ def test_cli_stream_writes_each_run_and_stops_after_level_never_kept_up(tmp_path
     assert c["sink"].startswith("hdfs:///predictions/e7/") and c["offered_rate"] == pytest.approx(22 * 360 / 10800)
     assert c["steps"] == 6 and c["idle_stop"] == 70 and "node-1" in c["note"]
     assert len({r["config"]["session"] for r in recs}) == 1
+    assert c["dfs_replication"] == "1" and "spark.hadoop.dfs.replication=1" in c["dfs_replication_via"]
+
+
+def test_new_invocation_is_new_session_and_summary_uses_only_latest(tmp_path, monkeypatch):
+    stamps = iter(["20261202T145343Z", "20261202T160000Z"])                # một stamp mỗi lần gọi CLI
+    monkeypatch.setattr(E, "_stamp", lambda: next(stamps))
+    p50 = {"v": 68.0}
+    monkeypatch.setattr(E, "stream_once", lambda sp, steps, i, **kw: {"status": "ok", "latency_p50_s": p50["v"],
+                                                                         "kept_up": True})
+    E.main(["stream", "--speeds", "360", "--out-dir", str(tmp_path)])      # lần chạy hỏng (nhân bản 2): giữ làm lịch sử
+    p50["v"] = 3.0
+    E.main(["stream", "--speeds", "360", "--out-dir", str(tmp_path)])
+    recs = [json.loads(p.read_text(encoding="utf-8")) for p in (tmp_path / "E7").glob("*.json")]
+    assert len(recs) == 8 and {r["config"]["session"] for r in recs} == {"20261202T145343Z", "20261202T160000Z"}
+    s = pd.read_csv(tmp_path / "E7" / "summary.csv")
+    assert len(s) == 1 and s.iloc[0].session == "20261202T160000Z" and s.iloc[0].n_runs == 4
+    assert s.iloc[0].latency_p50_s_mean == pytest.approx(3.0) and s.iloc[0].first_run_latency_p50_s == pytest.approx(3.0)
 
 
 def test_cli_stream_timeout_counts_as_not_kept_up(tmp_path, monkeypatch):

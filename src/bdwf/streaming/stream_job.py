@@ -10,7 +10,8 @@ node-1 với `sent_at` của producer.
 
 Chạy master local trong bdwf-tools trên node-1, không phải cụm (R2); master KHÔNG viết cứng (get_spark):
 
-    spark-submit --master local[4] --py-files /workspace/dist/bdwf.zip /workspace/src/bdwf/streaming/stream_job.py run \
+    spark-submit --master local[4] --conf spark.hadoop.dfs.replication=1 --py-files /workspace/dist/bdwf.zip \
+        /workspace/src/bdwf/streaming/stream_job.py run \
         --bootstrap localhost:9092 --topic observations --features hdfs:///features/vn_3h \
         --model hdfs:///models/A_h8_l96 --out hdfs:///predictions/stream_<run_id> --trigger 5s
     spark-submit ... stream_job.py compare --stream hdfs:///predictions/stream_<run_id> \

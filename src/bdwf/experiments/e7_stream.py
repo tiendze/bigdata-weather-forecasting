@@ -54,6 +54,7 @@ START = "2024-01-01 00:00"           # đầu tập test (R1)
 SPEED_STEPS = {360: 6, 3600: 56, 36000: 560, 360000: 5600, 3600000: 5848}      # R14: ≈168 s phát thật mỗi lần
 SPEED_TO_K = {360: 6, 3600: 56, 36000: 560, 360000: 5600, 3600000: 5841}       # R15: 5841 = số cửa sổ test mỗi trạm
 KEPT_UP_SLOPE = 0.1                  # R16
+DFS_REPL_CONF = "spark.hadoop.dfs.replication=1"   # R19: đặt trong code job là chưa đủ (sink E7 đã ghi nhân bản 2)
 BATCH_TIMEOUT_S = 1800               # predict_job treo thì không chặn cả lượt quét
 FEATURES, MODEL = "hdfs:///features/vn_3h", "hdfs:///models/A_h8_l96"
 GRID, BOOTSTRAP, TOPIC = "data/vn_3h_grid", "localhost:9092", "observations"
@@ -142,7 +143,8 @@ def stream_paths(name: str) -> dict:
 
 
 def _spark(master: str, driver_memory: str, script: str) -> list[str]:
-    return ["spark-submit", "--master", master, "--driver-memory", driver_memory, "--py-files", PY_FILES, script]
+    return ["spark-submit", "--master", master, "--driver-memory", driver_memory, "--conf", DFS_REPL_CONF,
+            "--py-files", PY_FILES, script]
 
 
 def stream_cmd(name: str, speedup: int, *, trigger: str = "5s", master: str = "local[4]",
@@ -316,6 +318,9 @@ def _kept_flags(measured: list[dict]) -> list:
             if m.get("status") in ("ok", "timeout")]
 
 
+_DFS_CONFIG = {"dfs_replication": "1", "dfs_replication_via": f"spark-submit --conf {DFS_REPL_CONF} (R19)"}
+
+
 def stream_config(speedup: int, a: argparse.Namespace, session: str) -> dict:
     steps = SPEED_STEPS[speedup]
     return {"engine": "stream", "session": session, "speedup": speedup, "steps": steps, "start": START,
@@ -325,7 +330,7 @@ def stream_config(speedup: int, a: argparse.Namespace, session: str) -> dict:
             "bootstrap": BOOTSTRAP, "checkpoint": f"file://{LOCAL_ROOT}/<run_name>/checkpoint",
             "checkpoint_note": CHECKPOINT_NOTE, "local_copy": f"file://{LOCAL_ROOT}/<run_name>/predictions",
             "sink": f"{HDFS_ROOT}/<run_name>", "idle_stop": idle_stop_for(speedup), "kept_up_rule": KEPT_UP_RULE,
-            "n_measured": a.measured, "note": NOTE + "; " + WARMUP_BATCH_RULE}
+            "n_measured": a.measured, **_DFS_CONFIG, "note": NOTE + "; " + WARMUP_BATCH_RULE}
 
 
 def batch_config(k: int, a: argparse.Namespace, session: str) -> dict:
@@ -333,7 +338,7 @@ def batch_config(k: int, a: argparse.Namespace, session: str) -> dict:
             "paired_speedup": next(s for s, kk in SPEED_TO_K.items() if kk == k), "master": a.master,
             "driver_memory": a.driver_memory, "model": MODEL, "features": FEATURES,
             "out": f"{HDFS_ROOT}/batch_k{k}_r<run_index>", "latency_definition": BATCH_LATENCY,
-            "n_measured": a.measured, "note": "chạy local trên node-1, không phải cụm (R2)"}
+            "n_measured": a.measured, **_DFS_CONFIG, "note": "chạy local trên node-1, không phải cụm (R2)"}
 
 
 # ---------- tóm tắt ----------
