@@ -56,7 +56,7 @@
 
 **Tiêu chí kiểm tra:**
 - [x] Test hàm đọc dữ liệu trên Parquet giả. **[Claude chạy]**
-- [ ] Mở dashboard thấy dữ liệu cập nhật khi producer chạy; ảnh chụp lưu `results/figures/x1_dashboard.png`. **[Người dùng chạy]**
+- [x] Mở dashboard thấy dữ liệu cập nhật khi producer chạy; ảnh chụp lưu `results/figures/x1_dashboard.png`. **[Người dùng chạy]**
 
 ### Task 4: E7 — batch vs streaming
 
