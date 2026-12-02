@@ -492,6 +492,31 @@ def test_attach_monitor_e5_single_only_node1_applicable_spark_needs_all(tmp_path
     assert len(E.load_records(res)) == 2                                       # monitor/ không bị đọc như bản ghi
 
 
+def test_attach_monitor_e5_ignores_stale_e3_csv_but_e3_still_prefers_it(tmp_path):
+    # e3_<node>.csv là monitor cũ của phiên E3: chỉ E3 được ưu tiên nó; E5 đọc <node>.csv (service chạy liên tục)
+    res = tmp_path / "res"
+    rec = fake_record("spark", A, 3, 100, 300.0)
+    rec["config"]["workers"] = ["node-2"]
+    rec["metrics"]["first_run"]["start_utc"], rec["metrics"]["first_run"]["end_utc"] = \
+        "2026-11-30T10:00:00.000Z", "2026-11-30T10:00:09.000Z"
+    for r in rec["metrics"]["runs"]:
+        r["start_utc"], r["end_utc"] = "2026-11-30T10:00:10.000Z", "2026-11-30T10:00:19.000Z"
+    dump(res, "20261130T000001Z_p.json", rec)
+    mon = tmp_path / "mon"
+    mon_csv(mon / "node-2.csv", "node-2", cpu=50.0)
+    mon_csv(mon / "e3_node-2.csv", "node-2", cpu=80.0)
+    e5 = e3.attach_monitor(res, [mon], experiment="E5")
+    out = json.loads(e5[0].read_text(encoding="utf-8"))
+    assert out["sources"]["node-2"].endswith("/node-2.csv") and not out["sources"]["node-2"].endswith("e3_node-2.csv")
+    assert out["nodes"]["node-2"]["first_run"]["cpu_pct_mean"] == 50.0
+    mon_csv(mon / "e5_node-2.csv", "node-2", cpu=70.0)                          # file riêng của E5 (nếu có) thì ưu tiên
+    out = json.loads(e3.attach_monitor(res, [mon], experiment="E5", force=True)[0].read_text(encoding="utf-8"))
+    assert out["sources"]["node-2"].endswith("e5_node-2.csv")
+    assert e3._node_csv("node-2", [mon], "E3").name == "e3_node-2.csv"          # E3 giữ nguyên hành vi
+    assert e3._node_csv("node-2", [mon], "E2").name == "e3_node-2.csv"          # E2 giữ nguyên hành vi hiện tại
+    assert e3._node_csv("node-2", [mon]).name == "e3_node-2.csv"                # chữ ký cũ vẫn chạy
+
+
 def test_plot_e5_writes_one_png_per_model_with_caveat_and_break_even_label(tmp_path, monkeypatch):
     pytest.importorskip("matplotlib")
     from bdwf.experiments import plots

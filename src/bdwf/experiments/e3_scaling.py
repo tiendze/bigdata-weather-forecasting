@@ -291,9 +291,11 @@ def _nan_to_none(v):
     return v
 
 
-def _node_csv(node: str, dirs: list[Path]) -> Path | None:
-    """`e3_<node>.csv` (monitor chạy riêng cho E3) ưu tiên hơn `<node>.csv` (service monitor chạy liên tục)."""
-    for name in (f"e3_{node}.csv", f"{node}.csv"):
+def _node_csv(node: str, dirs: list[Path], experiment: str = "E3") -> Path | None:
+    """File riêng của thí nghiệm ưu tiên hơn `<node>.csv` (service monitor chạy liên tục): E3 và E2 dùng `e3_<node>.csv`
+    (hành vi cũ), E5 dùng `e5_<node>.csv`. E5 không bao giờ đọc `e3_*` (phiên đo E3 cũ, không phủ cửa sổ E5)."""
+    prefix = "e5_" if experiment == "E5" else "e3_"
+    for name in (f"{prefix}{node}.csv", f"{node}.csv"):
         for d in dirs:
             if (Path(d) / name).is_file():
                 return Path(d) / name
@@ -339,7 +341,7 @@ def attach_monitor(results_dir: str | Path, monitor_dirs: list[Path], *, experim
             if pandas_one_host and node != "node-1":
                 not_applicable.append(node)
                 continue
-            src = _node_csv(node, list(monitor_dirs))
+            src = _node_csv(node, list(monitor_dirs), experiment)
             if src is None:
                 missing.append(node)
                 continue
