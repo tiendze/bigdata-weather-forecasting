@@ -439,6 +439,50 @@ def test_summary_counts_timeout_as_not_kept_up(tmp_path):
     assert bool(b.kept_up_all) is False and b.n_kept_up == 0 and b.n_timeout == 3 and pd.isna(b.latency_p50_s_mean)
 
 
+def test_summary_has_n_live_and_excluded_means_for_stream_only(tmp_path):                     # M2
+    d = tmp_path / "E7"
+    for i, (nl, ne) in enumerate([(100, 5), (200, 7), (300, 9), (400, 11)]):                      # lần 0 = lần đầu, không tính
+        write_rec(d, f"s_r{i}.json", "stream", 360, "S", i, {**stream_m(2.0), "n_live": nl, "n_excluded_warmup_batch": ne})
+    write_rec(d, "s_r4.json", "stream", 360, "S", 4, {"status": "error", "n_live": 9999})                  # không ok: bỏ
+    write_rec(d, "b_r1.json", "batch", 6, "S", 1, {"status": "ok", "seconds": 1.0, "windows_per_s": 1.0, "n_windows": 132})
+    s = pd.read_csv(E.write_summary_csv(tmp_path))
+    assert list(s.columns) == E.SUMMARY_COLUMNS and {"n_live_mean", "n_excluded_warmup_batch_mean"} <= set(s.columns)
+    r = s[s.engine == "stream"].iloc[0]
+    assert r.n_live_mean == pytest.approx(300.0) and r.n_excluded_warmup_batch_mean == pytest.approx(9.0)
+    assert s[s.engine == "batch"][["n_live_mean", "n_excluded_warmup_batch_mean"]].isna().all().all()
+
+
+def test_session_date_and_labels_only_when_sessions_differ():                                   # I1
+    assert E.session_date("20261203T081157Z") == "2026-12-03" and E.session_date("S") == "S"
+    same = pd.DataFrame({"speedup": [360, 3600], "session": ["20261202T154754Z", "20261202T154754Z"]})
+    assert E.session_labels(same) == {}
+    diff = pd.DataFrame({"speedup": [360, 3600000], "session": ["20261202T154754Z", "20261203T081157Z"]})
+    assert E.session_labels(diff) == {360: "phiên 2026-12-02", 3600000: "phiên 2026-12-03"}
+
+
+def test_wrap_caption_keeps_every_line_within_width_and_keeps_all_text():                       # I2
+    parts = ["batch = " + E.BATCH_LATENCY + "; stream = " + E.STREAM_LATENCY_SCOPE, E.SESSION_FOOTNOTE]
+    out = E.wrap_caption(*parts, width=90)
+    assert all(len(line) <= 90 for line in out.split("\n")) and out.count("\n") >= 3
+    assert " ".join(out.split()) == " ".join(" ".join(parts).split())
+    assert "KHÔNG gồm thời gian ghi sink" in out and "seconds của predict_job" in out
+
+
+def test_is_behind_only_for_kept_up_false():                                                    # M3
+    assert E._is_behind(False) and E._is_behind("False") and not E._is_behind(True) and not E._is_behind(float("nan"))
+
+
+def test_plot_with_different_sessions_and_not_kept_up_pair_writes_pngs(tmp_path):
+    d = tmp_path / "E7"
+    for lvl, k, sess, kept in ((360, 6, "20261202T154754Z", True), (3600, 56, "20261203T081157Z", False)):
+        for i in range(4):
+            write_rec(d, f"s{lvl}_r{i}.json", "stream", lvl, sess, i, stream_m(2.0 + i, kept=kept))
+            write_rec(d, f"b{k}_r{i}.json", "batch", k, "20261202T170702Z", i,
+                      {"status": "ok", "seconds": 20.0 + i, "windows_per_s": 1.0, "n_windows": 22 * k})
+    paths = E.plot_e7(tmp_path, tmp_path / "figures")
+    assert sorted(p.name for p in paths) == ["e7_batch_vs_stream.png", "e7_latency.png"]
+
+
 def test_plot_writes_two_pngs(tmp_path):
     d = tmp_path / "E7"
     for i in range(4):

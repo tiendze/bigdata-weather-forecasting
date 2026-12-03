@@ -38,6 +38,7 @@ import shlex
 import statistics
 import subprocess
 import sys
+import textwrap
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -71,6 +72,9 @@ KEPT_UP_RULE = (f"hồi quy tuyến tính latency theo (sent_at − sent_at đ�
                 f"< {KEPT_UP_SLOPE}")
 WARMUP_BATCH_RULE = "bỏ dòng thật cùng micro-batch với warm-up (R18)"
 BATCH_LATENCY = "seconds của predict_job: một action dựng cửa sổ + dự báo + ghi xong toàn bộ lô 22 x K cửa sổ"
+STREAM_LATENCY_SCOPE = ("latency stream = processed_at − sent_at, gắn ngay sau forward của mô hình, KHÔNG gồm thời gian ghi sink "
+                       "(HDFS + bản sao cục bộ), còn seconds của batch gồm cả ghi")
+SESSION_FOOTNOTE = "các mức đo ở phiên khác nhau: xem summary.csv cột session"
 _WROTE = re.compile(r"đã ghi (\S+\.json)")
 
 
@@ -112,6 +116,30 @@ def latency_stats(pred_df: pd.DataFrame, progress: list[dict] | None = None, tri
         if trigger_s is not None:
             out["n_batches_over_trigger"] = sum(d > trigger_s * 1000 for d in dur)
     return out
+
+
+def session_date(session) -> str:
+    """"20261203T081157Z" -> "2026-12-03"; chuỗi không đúng dạng thì giữ nguyên."""
+    m = re.match(r"(\d{4})(\d{2})(\d{2})T", str(session))
+    return f"{m[1]}-{m[2]}-{m[3]}" if m else str(session)
+
+
+def session_labels(df: pd.DataFrame) -> dict:
+    """{speedup: "phiên YYYY-MM-DD"} cho các hàng stream của summary khi các mức thuộc phiên (session) khác nhau; cùng một
+    phiên thì {} (không cần ghi chú). Chỉ đọc cột session của summary, không suy đoán trạng thái cụm."""
+    if df["session"].nunique() <= 1:
+        return {}
+    return {int(sp): f"phiên {session_date(s)}" for sp, s in zip(df["speedup"], df["session"])}
+
+
+def wrap_caption(*parts: str, width: int = 95) -> str:
+    """Mỗi phần một đoạn, tự xuống dòng ở `width` ký tự để chú thích không bị cắt ở mép hình."""
+    return "\n".join(textwrap.fill(p, width=width) for p in parts)
+
+
+def _is_behind(kept_up_all) -> bool:
+    """True khi mức không theo kịp (kept_up_all == False); NaN / True / None -> False."""
+    return str(kept_up_all) == "False"
 
 
 def steps_end(start: str, steps: int) -> str:
@@ -354,7 +382,8 @@ SUM_METRICS = ["latency_p50_s", "latency_p95_s", "latency_p99_s", "latency_max_s
 SUMMARY_COLUMNS = (["engine", "speedup", "k", "steps", "n_windows", "offered_rate", "session", "n_runs", "n_failed",
                     "n_measured_ok", "first_run_status"] + [f"first_run_{m}" for m in SUM_METRICS]
                    + [c for m in SUM_METRICS for c in (f"{m}_mean", f"{m}_std")]
-                   + ["kept_up_all", "n_kept_up", "n_timeout", "backlog_slope_mean", "producer_max_lag_s_max"])
+                   + ["kept_up_all", "n_kept_up", "n_timeout", "backlog_slope_mean", "producer_max_lag_s_max",
+                      "n_live_mean", "n_excluded_warmup_batch_mean"])
 
 
 def load_records(results_dir) -> list[dict]:
@@ -404,7 +433,9 @@ def summary_rows(records: list[dict]) -> list[dict]:
                        n_timeout=sum(m.get("status") == "timeout" for m in runs),
                        backlog_slope_mean=_mean_std([x.get("backlog_slope") for x in measured])[0],
                        producer_max_lag_s_max=max((x["producer_max_lag_s"] for x in measured
-                                                   if x.get("producer_max_lag_s") is not None), default=None))
+                                                   if x.get("producer_max_lag_s") is not None), default=None),
+                       n_live_mean=_mean_std([x.get("n_live") for x in measured])[0],
+                       n_excluded_warmup_batch_mean=_mean_std([x.get("n_excluded_warmup_batch") for x in measured])[0])
         rows.append(row)
     return rows
 
@@ -438,7 +469,7 @@ def plot_e7(results_dir, fig_dir) -> list[Path]:
         for q, color in (("p50", "tab:blue"), ("p95", "tab:orange"), ("p99", "tab:red")):
             ax.errorbar(st["speedup"], st[f"latency_{q}_s_mean"], yerr=st[f"latency_{q}_s_std"].fillna(0.0), capsize=3,
                         marker="o", color=color, label=f"latency {q}")
-        behind = st[st["kept_up_all"].astype(str) == "False"]
+        behind = st[st["kept_up_all"].map(_is_behind)]
         if not behind.empty:
             ax.scatter(behind["speedup"], behind["latency_p99_s_mean"], marker="x", s=150, color="black", zorder=5,
                        label="không theo kịp (backlog tăng, R16)")
@@ -446,10 +477,18 @@ def plot_e7(results_dir, fig_dir) -> list[Path]:
         for j, sp in enumerate(timeouts["speedup"]):
             ax.axvline(sp, linestyle="--", color="gray",
                        label="có lần đo timeout: không theo kịp, không có số" if j == 0 else None)
+        labels = session_labels(st)
+        for i, (sp, y) in enumerate(zip(st["speedup"], st["latency_p99_s_mean"])):
+            if int(sp) in labels:                      # mức đầu tiên canh trái để chữ không đè trục y
+                ax.annotate(labels[int(sp)], (sp, y), textcoords="offset points", xytext=(-6 if i == 0 else 0, 9),
+                            ha="left" if i == 0 else "center", fontsize=6.5, color="dimgray")
+        parts = ["Tốc độ phát lại (×, log); mean ± std các lần đo (lần đầu ghi riêng)", NOTE, STREAM_LATENCY_SCOPE]
+        if labels:
+            parts.append(SESSION_FOOTNOTE)
         ax.set_xscale("log")
         ax.set_yscale("log")
-        ax.set_xlabel("Tốc độ phát lại (×, log); mean ± std các lần đo (lần đầu ghi riêng)\n" + NOTE, fontsize=8)
-        ax.set_ylabel("Latency đầu-cuối (giây, log)")
+        ax.set_xlabel(wrap_caption(*parts, width=100), fontsize=7.5)
+        ax.set_ylabel("Latency đầu-cuối tới forward (giây, log; chưa gồm ghi sink)")
         ax.set_title("E7: latency streaming theo tốc độ phát lại (A_h8_l96, local[4])")
         ax.legend(fontsize=8)
         written.append(Path(fig_dir) / "e7_latency.png")
@@ -467,12 +506,20 @@ def plot_e7(results_dir, fig_dir) -> list[Path]:
             ax.errorbar(xs, [r[f"{m}_mean"] for r in rows], yerr=[0.0 if pd.isna(r[f"{m}_std"]) else r[f"{m}_std"]
                                                                    for r in rows],
                         capsize=3, marker=marker, color=color, label=label)
+        labels = session_labels(st)
+        behind_x = [x for x, (_, _, r, _) in zip(xs, pairs) if _is_behind(r["kept_up_all"])]
+        if behind_x:
+            ax.scatter(behind_x, [pairs[x][2]["latency_p99_s_mean"] for x in behind_x], marker="x", s=150, color="black",
+                       zorder=5, label="stream không theo kịp (backlog tăng, R16)")
         ax.set_xticks(xs, [f"{sp:,}× | K={k}\n{int(r['n_windows']):,} / {int(b['n_windows']):,} cửa sổ"
-                           for sp, k, r, b in pairs], fontsize=7)
+                           + (f"\n{labels[sp]}" if sp in labels else "") for sp, k, r, b in pairs], fontsize=7)
         ax.set_yscale("log")
         ax.set_ylabel("Giây (log)")
-        ax.set_xlabel("Cặp tốc độ stream | K cửa sổ/trạm của batch (số cửa sổ stream / batch)\n"
-                      "batch = " + BATCH_LATENCY + "; stream = processed_at − sent_at mỗi message", fontsize=7)
+        parts = ["Cặp tốc độ stream | K cửa sổ/trạm của batch (số cửa sổ stream / batch)",
+                 "batch = " + BATCH_LATENCY + "; " + STREAM_LATENCY_SCOPE, NOTE]
+        if labels:
+            parts.append(SESSION_FOOTNOTE + " (dưới nhãn trục x là phiên của stream)")
+        ax.set_xlabel(wrap_caption(*parts, width=105), fontsize=7)
         ax.set_title("E7: batch so với streaming trên cùng số cửa sổ (local[4] node-1)")
         ax.legend(fontsize=8)
         written.append(Path(fig_dir) / "e7_batch_vs_stream.png")
