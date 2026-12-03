@@ -68,7 +68,7 @@
 
 **Tiêu chí kiểm tra:**
 - [x] Test `latency_stats` trên dữ liệu giả có phân phối biết trước. **[Claude chạy]**
-- [ ] Đo ở các hệ số phát lại (chốt khi bổ sung bước, ví dụ 360× / 3 600× / 36 000×, tức 1 mốc mỗi 30 s / 3 s / 0,3 s) tới khi hệ thống không theo kịp (backlog tăng); ghi điểm đó. **[Người dùng chạy]**
-- [ ] `summary.csv` + hình latency theo tốc độ phát lại, so với batch.
+- [x] Đo ở các hệ số phát lại (chốt khi bổ sung bước, ví dụ 360× / 3 600× / 36 000×, tức 1 mốc mỗi 30 s / 3 s / 0,3 s) tới khi hệ thống không theo kịp (backlog tăng); ghi điểm đó. **[Người dùng chạy]**
+- [x] `summary.csv` + hình latency theo tốc độ phát lại, so với batch.
 
 **Phase 7 xong khi:** luồng Kafka → Streaming → dự báo → dashboard chạy được; `results/E7/` có latency p50/p95/p99 và throughput thật ở nhiều tốc độ phát lại.
