@@ -164,7 +164,7 @@ def test_compare_command_detects_differences(spark, tmp_path, results_in_tmp):
     assert off["passed"] is False and off["max_abs_diff"] == pytest.approx(0.5) and off["n_joined"] == 1
     assert S.compare_stream(spark, str(tmp_path / "short"), str(tmp_path / "batch"), 1e-5)["passed"] is False
     assert S.compare_stream(spark, str(tmp_path / "other"), str(tmp_path / "batch"), 1e-5)["passed"] is False
-    assert len(list(results_in_tmp.glob("stream_check/*.json"))) == 2
+    assert len(list(results_in_tmp.glob("benchmarks/E7/checks/*.json"))) == 2
 
 
 def test_qualify_path_fills_scheme_and_authority(spark, tmp_path):

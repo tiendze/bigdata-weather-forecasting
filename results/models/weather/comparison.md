@@ -43,24 +43,24 @@ Lớn nhất theo trị tuyệt đối: |Δ MSE| 0.0010 (h=720), |Δ MAE| 0.0013
 
 | Cấu hình | Horizon | giây/epoch (trung bình) | số epoch | đỉnh GPU memory.used (MiB) | File kết quả |
 |---|---|---|---|---|---|
-| iTransformer (repo chính thức) | 96 | 18.53 | 6 | 475 | `results/weather_repro/20261026T160928Z_02e57e1.json` |
-| iTransformer (repo chính thức) | 192 | 18.79 | 9 | 477 | `results/weather_repro/20261026T160928Z_02e57e1_1.json` |
-| iTransformer (repo chính thức) | 336 | 19.01 | 7 | 479 | `results/weather_repro/20261026T160928Z_02e57e1_2.json` |
-| iTransformer (repo chính thức) | 720 | 20.23 | 8 | 493 | `results/weather_repro/20261026T160928Z_02e57e1_3.json` |
-| iTransformer (TSLib) | 96 | 18.40 | 6 | 477 | `results/weather_repro/20261026T160928Z_02e57e1_4.json` |
-| iTransformer (TSLib) | 192 | 18.67 | 6 | 477 | `results/weather_repro/20261026T160928Z_02e57e1_5.json` |
-| iTransformer (TSLib) | 336 | 18.96 | 6 | 479 | `results/weather_repro/20261026T160928Z_02e57e1_6.json` |
-| iTransformer (TSLib) | 720 | 20.40 | 7 | 495 | `results/weather_repro/20261026T160928Z_02e57e1_7.json` |
-| DLinear (TSLib) | 96 | 7.18 | 7 | 285 | `results/weather_repro/20261026T160929Z_02e57e1.json` |
-| DLinear (TSLib) | 192 | 7.53 | 5 | 287 | `results/weather_repro/20261026T160929Z_02e57e1_1.json` |
-| DLinear (TSLib) | 336 | 8.29 | 6 | 291 | `results/weather_repro/20261026T160929Z_02e57e1_2.json` |
-| DLinear (TSLib) | 720 | 9.58 | 6 | 307 | `results/weather_repro/20261026T160929Z_02e57e1_3.json` |
+| iTransformer (repo chính thức) | 96 | 18.53 | 6 | 475 | `results/models/weather/runs/20261026T160928Z_02e57e1.json` |
+| iTransformer (repo chính thức) | 192 | 18.79 | 9 | 477 | `results/models/weather/runs/20261026T160928Z_02e57e1_1.json` |
+| iTransformer (repo chính thức) | 336 | 19.01 | 7 | 479 | `results/models/weather/runs/20261026T160928Z_02e57e1_2.json` |
+| iTransformer (repo chính thức) | 720 | 20.23 | 8 | 493 | `results/models/weather/runs/20261026T160928Z_02e57e1_3.json` |
+| iTransformer (TSLib) | 96 | 18.40 | 6 | 477 | `results/models/weather/runs/20261026T160928Z_02e57e1_4.json` |
+| iTransformer (TSLib) | 192 | 18.67 | 6 | 477 | `results/models/weather/runs/20261026T160928Z_02e57e1_5.json` |
+| iTransformer (TSLib) | 336 | 18.96 | 6 | 479 | `results/models/weather/runs/20261026T160928Z_02e57e1_6.json` |
+| iTransformer (TSLib) | 720 | 20.40 | 7 | 495 | `results/models/weather/runs/20261026T160928Z_02e57e1_7.json` |
+| DLinear (TSLib) | 96 | 7.18 | 7 | 285 | `results/models/weather/runs/20261026T160929Z_02e57e1.json` |
+| DLinear (TSLib) | 192 | 7.53 | 5 | 287 | `results/models/weather/runs/20261026T160929Z_02e57e1_1.json` |
+| DLinear (TSLib) | 336 | 8.29 | 6 | 291 | `results/models/weather/runs/20261026T160929Z_02e57e1_2.json` |
+| DLinear (TSLib) | 720 | 9.58 | 6 | 307 | `results/models/weather/runs/20261026T160929Z_02e57e1_3.json` |
 <!-- TABLE:END -->
 
 ## Giải thích chênh lệch
 
 Phần này do nhóm viết tay, sau khi sinh các bảng trên. Mọi con số lấy từ các bảng trên (sinh từ `comparison.csv`, mỗi dòng
-trỏ về một file JSON trong `results/weather_repro/`). Mỗi nguyên nhân ghi rõ là **sự kiện** (đã kiểm chứng, có nguồn)
+trỏ về một file JSON trong `results/models/weather/runs/`). Mỗi nguyên nhân ghi rõ là **sự kiện** (đã kiểm chứng, có nguồn)
 hay **giả thuyết** (chưa kiểm chứng; nhóm chưa chạy thí nghiệm nào để loại trừ). Yêu cầu: G1.
 
 ### 1. Tái hiện so với paper
@@ -99,7 +99,7 @@ hay **giả thuyết** (chưa kiểm chứng; nhóm chưa chạy thí nghiệm n
 
 | # | Sự kiện | Nguồn |
 |---|---|---|
-| F1 | Môi trường chạy: Tesla T4, Python 3.13.15, torch 2.11.0+cu128, CUDA 12.8, numpy 2.1.3, pandas 2.3.3 (12 file JSON ghi cùng một `env`) | trường `env` trong `results/weather_repro/*.json`, `logs/weather/env.json` |
+| F1 | Môi trường chạy: Tesla T4, Python 3.13.15, torch 2.11.0+cu128, CUDA 12.8, numpy 2.1.3, pandas 2.3.3 (12 file JSON ghi cùng một `env`) | trường `env` trong `results/models/weather/runs/*.json`, `logs/weather/env.json` |
 | F2 | Seed cố định trong `run.py` và khác nhau: repo chính thức 2023, TSLib 2021; ở đường chạy mặc định (không bật augmentation) cờ `--seed` của TSLib không có tác dụng; `utils/augmentation.py:334` và `:352` có dùng `args.seed` khi chạy augmentation (với Dataset_Custom: `data_provider/data_loader.py:308-309`, chỉ khi `augmentation_ratio > 0`, mặc định 0 ở `run.py:117`) | `third_party/iTransformer/run.py:9-12`, `third_party/Time-Series-Library/run.py:10-13`, `third_party/README.md` mục 5 |
 | F3 | Mọi lệnh dùng `--itr 1`: mỗi (cấu hình, horizon) chỉ chạy **một lần**, không có độ lệch chuẩn | `third_party/README.md` mục 8.3 |
 | F4 | iTransformer chính thức chạy qua launcher NumPy 2 do nhóm viết (thêm bí danh `np.Inf = np.inf`, chạy nguyên `run.py` bằng `runpy`), vì Kaggle dùng NumPy 2 đã bỏ `np.Inf` mà `third_party/iTransformer/utils/tools.py:34` còn dùng. Bí danh này chỉ là tên khác của cùng một giá trị nên không đổi phép tính | `notebooks/kaggle_weather_repro.ipynb`, `tests/experiments/test_compat_launcher.py` |

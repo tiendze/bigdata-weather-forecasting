@@ -137,9 +137,9 @@ def test_predict_cmd_same_model_master_last_n():
 
 
 def test_written_path_takes_last_match_among_spark_logs():
-    log = ("26/12/02 13:33:29 WARN NativeCodeLoader: x\nđã ghi results/stream_run/a.json\n"
-           "26/12/02 INFO y\nđã ghi results/stream_run/b.json\n26/12/02 INFO ShutdownHookManager\n")
-    assert E.written_path(log) == "results/stream_run/b.json"
+    log = ("26/12/02 13:33:29 WARN NativeCodeLoader: x\nđã ghi results/benchmarks/E7/stream_runs/a.json\n"
+           "26/12/02 INFO y\nđã ghi results/benchmarks/E7/stream_runs/b.json\n26/12/02 INFO ShutdownHookManager\n")
+    assert E.written_path(log) == "results/benchmarks/E7/stream_runs/b.json"
     assert E.written_path("không có gì") is None
 
 
@@ -176,12 +176,12 @@ class FakeJob:
             with open(Path(self.paths["log_dir"], "progress.jsonl"), "w", encoding="utf-8") as f:
                 for b in range(STEPS + 1):
                     f.write(json.dumps({"batchId": b, "numInputRows": 22, "durationMs": {"triggerExecution": 1000 + b}}) + "\n")
-            rec = Path("results/stream_run/fake.json")
+            rec = Path("results/benchmarks/E7/stream_runs/fake.json")
             rec.parent.mkdir(parents=True, exist_ok=True)
             n_pred = len(df) if self.n_predictions is None else self.n_predictions
             rec.write_text(json.dumps({"metrics": {"n_predictions": n_pred, "n_batches": STEPS + 1, "stop_reason": self.stop_reason,
                                                    "seconds": 42.0}}), encoding="utf-8")
-            self.stdout.write("26/12/02 INFO SparkContext\nđã ghi results/stream_run/fake.json\n")
+            self.stdout.write("26/12/02 INFO SparkContext\nđã ghi results/benchmarks/E7/stream_runs/fake.json\n")
             self.returncode = self.exit_code
         return self.returncode
 
@@ -225,7 +225,7 @@ def test_stream_once_ok_counts_warmup_in_r17_check(sandbox):
     assert m["n_live"] + m["n_excluded_warmup_batch"] == m["n_expected_live"] == 22 * STEPS
     assert m["latency_p50_s"] == pytest.approx(2.0) and m["kept_up"] is True
     assert m["n_live_batches"] == STEPS - 1 and m["producer_max_lag_s"] == 0.004 and m["producer_seconds"] == 9.5
-    assert m["stream_run_file"] == "results/stream_run/fake.json" and m["stop_reason"] == "idle"
+    assert m["stream_run_file"] == "results/benchmarks/E7/stream_runs/fake.json" and m["stop_reason"] == "idle"
     assert m["run_name"].startswith("e7_s3600_r0_") and Path(m["job_log"]).is_file()
     assert not jobs[0].terminated
 
@@ -287,17 +287,17 @@ def test_batch_once_reads_predict_record(tmp_path, monkeypatch):
 
     def run(cmd, stdout=None, stderr=None, env=None, check=False, timeout=None):
         calls.append((cmd, timeout))
-        Path("results/predict").mkdir(parents=True)
-        Path("results/predict/p.json").write_text(json.dumps(
+        Path("results/pipeline/predict").mkdir(parents=True)
+        Path("results/pipeline/predict/p.json").write_text(json.dumps(
             {"metrics": {"n_windows": 132, "seconds": 12.0, "windows_per_s": 11.0}}), encoding="utf-8")
-        stdout.write("INFO x\nđã ghi results/predict/p.json\n")
+        stdout.write("INFO x\nđã ghi results/pipeline/predict/p.json\n")
 
     monkeypatch.setattr(E.subprocess, "run", run)
     m = E.batch_once(6, 1)
     assert _arg(calls[0][0], "--last-n") == "6" and _arg(calls[0][0], "--out") == "hdfs:///predictions/e7/batch_k6_r1"
     assert calls[0][1] == E.BATCH_TIMEOUT_S == 1800
     assert m == {"status": "ok", "n_windows": 132, "seconds": 12.0, "windows_per_s": 11.0,
-                 "predict_file": "results/predict/p.json", "job_log": m["job_log"]}
+                 "predict_file": "results/pipeline/predict/p.json", "job_log": m["job_log"]}
 
 
 def test_batch_once_timeout_status(tmp_path, monkeypatch):
@@ -326,7 +326,7 @@ def test_cli_stream_writes_each_run_and_stops_after_level_never_kept_up(tmp_path
     monkeypatch.setattr(E, "stream_once", once)
     assert E.main(["stream", "--speeds", "360000", "360", "3600", "36000", "--out-dir", str(tmp_path)]) == 0
     assert seen == [(s, i) for s in (360, 3600, 36000) for i in range(4)]          # 360000 bị bỏ: 36000 không theo kịp
-    recs = [json.loads(p.read_text(encoding="utf-8")) for p in sorted((tmp_path / "E7").glob("*.json"))]
+    recs = [json.loads(p.read_text(encoding="utf-8")) for p in sorted((tmp_path / "benchmarks/E7").glob("*.json"))]
     assert len(recs) == 12 and {r["config"]["engine"] for r in recs} == {"stream"}
     bad = [r for r in recs if r["metrics"]["status"] != "ok"]
     assert len(bad) == 1 and "job hỏng" in bad[0]["metrics"]["error"] and bad[0]["run_index"] == 2
@@ -347,9 +347,9 @@ def test_new_invocation_is_new_session_and_summary_uses_only_latest(tmp_path, mo
     E.main(["stream", "--speeds", "360", "--out-dir", str(tmp_path)])      # lần chạy hỏng (nhân bản 2): giữ làm lịch sử
     p50["v"] = 3.0
     E.main(["stream", "--speeds", "360", "--out-dir", str(tmp_path)])
-    recs = [json.loads(p.read_text(encoding="utf-8")) for p in (tmp_path / "E7").glob("*.json")]
+    recs = [json.loads(p.read_text(encoding="utf-8")) for p in (tmp_path / "benchmarks/E7").glob("*.json")]
     assert len(recs) == 8 and {r["config"]["session"] for r in recs} == {"20261202T145343Z", "20261202T160000Z"}
-    s = pd.read_csv(tmp_path / "E7" / "summary.csv")
+    s = pd.read_csv(tmp_path / "benchmarks/E7" / "summary.csv")
     assert len(s) == 1 and s.iloc[0].session == "20261202T160000Z" and s.iloc[0].n_runs == 4
     assert s.iloc[0].latency_p50_s_mean == pytest.approx(3.0) and s.iloc[0].first_run_latency_p50_s == pytest.approx(3.0)
 
@@ -364,7 +364,7 @@ def test_cli_stream_timeout_counts_as_not_kept_up(tmp_path, monkeypatch):
     monkeypatch.setattr(E, "stream_once", once)
     assert E.main(["stream", "--speeds", "360", "3600", "36000", "--out-dir", str(tmp_path)]) == 0
     assert seen == [(s, i) for s in (360, 3600) for i in range(4)]                   # 36000 bị bỏ
-    recs = [json.loads(p.read_text(encoding="utf-8")) for p in (tmp_path / "E7").glob("*.json")]
+    recs = [json.loads(p.read_text(encoding="utf-8")) for p in (tmp_path / "benchmarks/E7").glob("*.json")]
     timeouts = [r["metrics"] for r in recs if r["metrics"]["status"] == "timeout"]
     assert len(timeouts) == 4 and all("latency_p50_s" not in m and "kept_up" not in m for m in timeouts)
     assert "R18" in recs[0]["config"]["note"]
@@ -401,7 +401,7 @@ def stream_m(p50, kept=True, status="ok"):
 
 
 def test_summary_first_run_separate_mean_std_and_failed_excluded(tmp_path):
-    d = tmp_path / "E7"
+    d = tmp_path / "benchmarks/E7"
     write_rec(d, "old_r0.json", "stream", 360, "S1", 0, stream_m(99.0))                   # phiên cũ: bị thay
     for i, v in enumerate([10.0, 2.0, 4.0, 6.0]):
         write_rec(d, f"s360_r{i}.json", "stream", 360, "S2", i, stream_m(v))
@@ -427,7 +427,7 @@ def test_summary_first_run_separate_mean_std_and_failed_excluded(tmp_path):
 
 
 def test_summary_counts_timeout_as_not_kept_up(tmp_path):
-    d = tmp_path / "E7"
+    d = tmp_path / "benchmarks/E7"
     for i, st in enumerate(["ok", "ok", "ok", "timeout"]):                 # 2 lần đo kept_up + 1 lần đo timeout
         write_rec(d, f"a_r{i}.json", "stream", 360000, "S", i, stream_m(3.0) if st == "ok" else {"status": "timeout"})
     for i in range(4):                                                    # timeout mọi lần: không có số
@@ -440,7 +440,7 @@ def test_summary_counts_timeout_as_not_kept_up(tmp_path):
 
 
 def test_summary_has_n_live_and_excluded_means_for_stream_only(tmp_path):                     # M2
-    d = tmp_path / "E7"
+    d = tmp_path / "benchmarks/E7"
     for i, (nl, ne) in enumerate([(100, 5), (200, 7), (300, 9), (400, 11)]):                      # lần 0 = lần đầu, không tính
         write_rec(d, f"s_r{i}.json", "stream", 360, "S", i, {**stream_m(2.0), "n_live": nl, "n_excluded_warmup_batch": ne})
     write_rec(d, "s_r4.json", "stream", 360, "S", 4, {"status": "error", "n_live": 9999})                  # không ok: bỏ
@@ -473,7 +473,7 @@ def test_is_behind_only_for_kept_up_false():                                    
 
 
 def test_plot_with_different_sessions_and_not_kept_up_pair_writes_pngs(tmp_path):
-    d = tmp_path / "E7"
+    d = tmp_path / "benchmarks/E7"
     for lvl, k, sess, kept in ((360, 6, "20261202T154754Z", True), (3600, 56, "20261203T081157Z", False)):
         for i in range(4):
             write_rec(d, f"s{lvl}_r{i}.json", "stream", lvl, sess, i, stream_m(2.0 + i, kept=kept))
@@ -484,7 +484,7 @@ def test_plot_with_different_sessions_and_not_kept_up_pair_writes_pngs(tmp_path)
 
 
 def test_plot_writes_two_pngs(tmp_path):
-    d = tmp_path / "E7"
+    d = tmp_path / "benchmarks/E7"
     for i in range(4):
         write_rec(d, f"t_r{i}.json", "stream", 360000, "S", i, {"status": "timeout"})
     for lvl, k, base in ((360, 6, 2.0), (3600, 56, 3.0)):
@@ -496,4 +496,4 @@ def test_plot_writes_two_pngs(tmp_path):
     assert sorted(p.name for p in paths) == ["e7_batch_vs_stream.png", "e7_latency.png"]
     for p in paths:
         assert p.read_bytes()[:4] == PNG_MAGIC
-    assert (tmp_path / "E7" / "summary.csv").is_file()
+    assert (tmp_path / "benchmarks/E7" / "summary.csv").is_file()

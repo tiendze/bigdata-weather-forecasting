@@ -3,8 +3,8 @@
 E1: so sánh PSV và Parquet gốc của NOAA GHCNh trên cùng tập trạm/năm: dung lượng trên HDFS, thời gian đọc toàn bộ
 và thời gian một truy vấn lọc (E1). Chạy trong container có Spark (cụm 3 node), ví dụ:
 
-    python -m bdwf.experiments.e1_formats --psv-manifest results/manifests/ladder_1_node-1.csv ... \\
-        --parquet-manifest results/manifests/e1_parquet_1_node-1.csv ... --network-json results/E1/network.json
+    python -m bdwf.experiments.e1_formats --psv-manifest results/cluster/manifests/ladder_1_node-1.csv ... \\
+        --parquet-manifest results/cluster/manifests/e1_parquet_1_node-1.csv ... --network-json results/benchmarks/E1/network.json
 
 Chỉ truyền DANH SÁCH FILE (từ manifest), không truyền thư mục `year=YYYY` vì thư mục đó chứa cả dữ liệu thang E2/E3.
 Pyspark và `bdwf.spark` import trễ để phần còn lại (manifest, bảng tóm tắt) chạy được không cần Spark.
@@ -17,7 +17,7 @@ import json
 import sys
 from pathlib import Path
 
-from bdwf.common.results import write_result
+from bdwf.common.results import result_directory, result_files, write_result
 from bdwf.common.timing import Timer
 from bdwf.experiments.runner import run_repeated
 from bdwf.ingest.manifest import read_manifest
@@ -188,11 +188,11 @@ def summary_rows(records: list[tuple[str, dict]]) -> list[dict]:
 
 
 def write_summary_csv(results_dir: str | Path = "results") -> Path:
-    """Dựng lại `<results_dir>/E1/summary.csv` từ các file kết quả E1 trong `<results_dir>/E1/*.json` (sắp theo tên).
+    """Dựng lại `<results_dir>/benchmarks/E1/summary.csv` từ các bản ghi E1 (sắp theo tên).
     Chỉ nhận JSON là dict có `experiment == "E1"`; file khác (network.json, danh sách, JSON hỏng) bị bỏ qua."""
-    d = Path(results_dir) / "E1"
+    d = result_directory(results_dir, "E1")
     records = []
-    for p in sorted(d.glob("*.json")):
+    for p in result_files(results_dir, "E1"):
         try:
             rec = json.loads(p.read_text(encoding="utf-8"))
         except ValueError:
@@ -200,6 +200,7 @@ def write_summary_csv(results_dir: str | Path = "results") -> Path:
         if isinstance(rec, dict) and rec.get("experiment") == "E1":
             records.append((p.name, rec))
     out = d / "summary.csv"
+    out.parent.mkdir(parents=True, exist_ok=True)
     with open(out, "w", encoding="utf-8", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=SUMMARY_COLUMNS)
         w.writeheader()

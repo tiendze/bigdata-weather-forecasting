@@ -68,7 +68,7 @@ def test_kafka_is_streaming_profile_localhost_only_and_no_volume():
     assert "volumes" not in kafka
     assert kafka["environment"]["KAFKA_ADVERTISED_LISTENERS"] == "PLAINTEXT://localhost:9092"
     for name, svc in svcs.items():
-        if name != "kafka":
+        if name not in {"kafka", "resourcemanager", "nodemanager"}:
             assert "profiles" not in svc, name
 
 
@@ -82,7 +82,8 @@ def test_datanode_and_worker_restart_unless_stopped(path):
 
 def test_node1_services():
     svcs = _load(NODE1)["services"]
-    assert set(svcs) == {"namenode", "datanode", "spark-master", "spark-worker", "history", "tools", "monitor", "kafka"}
+    assert set(svcs) == {"namenode", "datanode", "spark-master", "spark-worker", "history", "tools", "monitor",
+                         "kafka", "resourcemanager", "nodemanager"}
     # container_name và command khớp single-node.yaml để lệnh docker exec/script cũ vẫn chạy
     for name, svc in _load(SINGLE)["services"].items():
         assert svcs[name]["container_name"] == svc["container_name"]
@@ -90,9 +91,9 @@ def test_node1_services():
     assert svcs["monitor"]["container_name"] == "bdwf-monitor"
 
 
-def test_worker_has_only_datanode_worker_monitor_and_optional_tools():
+def test_worker_has_datanode_worker_monitor_and_optional_tools_and_yarn():
     svcs = _load(WORKER)["services"]
-    assert set(svcs) == {"datanode", "spark-worker", "monitor", "tools"}
+    assert set(svcs) == {"datanode", "spark-worker", "monitor", "tools", "nodemanager"}
     for banned in ("namenode", "spark-master", "history"):
         assert banned not in svcs
     # tools không lên khi `up -d` thường (Ruling 26): chỉ khi `--profile tools`; cùng cấu hình với tools của node1.yaml
@@ -102,6 +103,18 @@ def test_worker_has_only_datanode_worker_monitor_and_optional_tools():
         assert tools[key] == node1_tools[key], key
     for name in ("datanode", "spark-worker", "monitor"):
         assert "profiles" not in svcs[name], name
+
+
+def test_yarn_roles_are_opt_in_and_use_existing_image():
+    ep = (REPO / "infra" / "docker" / "entrypoint.sh").read_text(encoding="utf-8")
+    for path, roles in ((NODE1, {"resourcemanager", "nodemanager"}), (WORKER, {"nodemanager"})):
+        svcs = _load(path)["services"]
+        assert {name for name, svc in svcs.items() if svc.get("profiles") == ["yarn"]} == roles
+        for role in roles:
+            assert svcs[role]["container_name"] == f"bdwf-{role}"
+            assert svcs[role]["command"] == [role]
+            assert f"exec yarn {role}" in ep
+    assert {"resourcemanager", "nodemanager"}.isdisjoint(_load(SINGLE)["services"])
 
 
 @pytest.mark.parametrize("path", [NODE1, WORKER], ids=lambda p: p.name)
@@ -218,6 +231,11 @@ def test_worker_sizing_node3_largest_and_cores_fit_wslconfig():
         assert m, f"{p.name} phải ghi giá trị .wslconfig processors="
         assert int(envs[n]["SPARK_WORKER_CORES"]) <= int(m.group(1))
         assert re.search(r"memory\s*=\s*\d+GB", text), f"{p.name} phải ghi .wslconfig memory="
+
+
+def test_yarn_examples_set_memory_for_each_node():
+    memory = [int(_env(ENVS[n])["YARN_NODEMANAGER_MEMORY_MB"]) for n in (1, 2, 3)]
+    assert 2048 <= memory[0] < memory[1] < memory[2]
 
 
 def test_single_node_env_example_unchanged_semantics():

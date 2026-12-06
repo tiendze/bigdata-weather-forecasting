@@ -31,7 +31,7 @@
 - Create: `infra/scripts/render_conf.py`, `infra/scripts/print_versions.sh`, `infra/scripts/package_py.sh`
 - Create: `infra/compose/single-node.yaml`, `infra/compose/.env.example`, `infra/wslconfig.example`, `infra/README.md`
 - Create: `tests/infra/test_render_conf.py`
-- Create (khi chạy): `results/env/node-1.json`
+- Create (khi chạy): `results/cluster/env/node-1.json`
 
 **Interfaces:**
 - Consumes: `collect_env` (Phase 1 Task 1).
@@ -115,11 +115,11 @@ docker exec bdwf-tools spark-submit --master spark://localhost:7077 /opt/spark/e
 docker exec bdwf-tools bash /workspace/infra/scripts/print_versions.sh node-1
 ```
 
-Kỳ vọng: `Live datanodes (1)`; một dòng `Pi is roughly 3.1…`; file `results/env/node-1.json` có `hadoop`, `spark`, `java`, `python`, `cpu`, `ram_gb`, `network: "single-node"`.
+Kỳ vọng: `Live datanodes (1)`; một dòng `Pi is roughly 3.1…`; file `results/cluster/env/node-1.json` có `hadoop`, `spark`, `java`, `python`, `cpu`, `ram_gb`, `network: "single-node"`.
 
 - [ ] **Step 8: Hỏi quyền chạy test Spark trong container** — hỏi người dùng: "Cho phép Claude tự chạy `docker exec bdwf-tools python -m pytest tests/spark -q` (chỉ fixture nhỏ, < 1 phút, container đã chạy sẵn) không?" Nếu đồng ý thì thêm dòng này vào mục 2 của `.claude/rules/heavy-commands.md`. Từ đây, các bước test Spark ghi nhãn **[Claude chạy nếu được phép]**.
 
-- [ ] **Step 9: Commit (local)** — `infra/ tests/infra .gitignore results/env/node-1.json` · `feat(infra): single-node HDFS+Spark stack from one image`.
+- [ ] **Step 9: Commit (local)** — `infra/ tests/infra .gitignore results/cluster/env/node-1.json` · `feat(infra): single-node HDFS+Spark stack from one image`.
 
 ---
 
@@ -131,7 +131,7 @@ Kỳ vọng: `Live datanodes (1)`; một dòng `Pi is roughly 3.1…`; file `res
 - Create: `src/bdwf/ingest/__init__.py`, `noaa.py`, `hdfs.py`, `ghcnh_ingest.py`, `manifest.py`
 - Create: `tests/ingest/test_noaa.py`, `tests/ingest/test_ingest.py`, `tests/ingest/test_manifest.py`
 - Create: `tests/fixtures/noaa/list_page1.xml`, `tests/fixtures/noaa/list_page2.xml`
-- Create (khi chạy): `results/manifests/VM_2023_parquet.csv`, `results/manifests/VM_2023_psv.csv`
+- Create (khi chạy): `results/cluster/manifests/VM_2023_parquet.csv`, `results/cluster/manifests/VM_2023_psv.csv`
 
 **Interfaces:**
 - Consumes: `write_result` (Phase 1).
@@ -164,7 +164,7 @@ def read_manifest(path: Path) -> list[RemoteFile]
 def parse_years(spec: str) -> list[int]       # "2023" | "2010-2025" | "2019,2023" → danh sách năm tăng dần, không trùng
 ```
 
-CLI: `python -m bdwf.ingest.ghcnh_ingest --years <parse_years> --format parquet|psv --country VM --node node-1 [--max-files N] [--manifest-in file.csv]`; mặc định ghi manifest `results/manifests/<country|ALL>_<years>_<fmt>.csv`.
+CLI: `python -m bdwf.ingest.ghcnh_ingest --years <parse_years> --format parquet|psv --country VM --node node-1 [--max-files N] [--manifest-in file.csv]`; mặc định ghi manifest `results/cluster/manifests/<country|ALL>_<years>_<fmt>.csv`.
 
 - [ ] **Step 1: Tạo fixture XML** — [Claude chạy]: lấy một trang liệt kê thật nhỏ (`<NOAA_BASE>?list-type=2&prefix=hourly/access/by-year/2023/parquet/GHCNh_VM&max-keys=3`), lưu thành `list_page1.xml`. Tự tạo `list_page2.xml` cùng cấu trúc với 1 file, `IsTruncated=false`. Sửa `list_page1.xml` để có `IsTruncated=true` và `NextContinuationToken`. Đồng thời xác nhận dạng `key` và URL tải (`NOAA_BASE + "/" + key`) bằng một request `HEAD`. Ghi nguồn vào `tests/fixtures/README.md`.
 
@@ -258,9 +258,9 @@ docker exec bdwf-tools python -m bdwf.ingest.ghcnh_ingest --years 2023 --format 
 **Kiểm tra kết quả:** `docker exec bdwf-tools hdfs dfs -count /raw/ghcnh/parquet/year=2023 /raw/ghcnh/psv/year=2023`; log lần chạy lại báo `downloaded=0`.
 **Gửi lại cho Claude:** 3 file log và output của `-count`.
 
-- [ ] **Step 7: Kiểm tra kết quả thật** — [Claude chạy]: đọc log và `results/manifests/VM_2023_*.csv`. Số dòng `downloaded` ở lần đầu = số file `-count` báo; lần chạy lại có toàn bộ là `skipped`.
+- [ ] **Step 7: Kiểm tra kết quả thật** — [Claude chạy]: đọc log và `results/cluster/manifests/VM_2023_*.csv`. Số dòng `downloaded` ở lần đầu = số file `-count` báo; lần chạy lại có toàn bộ là `skipped`.
 
-- [ ] **Step 8: Commit (local)** — `src/bdwf/ingest tests/ingest tests/fixtures/noaa results/manifests` · `feat(ingest): resumable GHCNh ingest into HDFS with manifests`.
+- [ ] **Step 8: Commit (local)** — `src/bdwf/ingest tests/ingest tests/fixtures/noaa results/cluster/manifests` · `feat(ingest): resumable GHCNh ingest into HDFS with manifests`.
 
 ---
 
@@ -318,8 +318,8 @@ docker exec bdwf-tools spark-submit --master spark://localhost:7077 --py-files /
 docker exec bdwf-tools spark-submit --master spark://localhost:7077 --py-files /workspace/dist/bdwf.zip /workspace/src/bdwf/spark/jobs/read_check.py --raw-root hdfs:///raw/ghcnh --year 2023 --format psv 2>&1 | Tee-Object logs/p2_read_psv.log
 ```
 
-Kỳ vọng: 2 file trong `results/p2_read_check/`. `n_stations` bằng số file trong manifest; `n_cols` của PSV = 329 + 1 (spec §4.2). Nếu khác 329 thì ghi lại con số thật, không sửa cho khớp.
+Kỳ vọng: 2 file trong `results/pipeline/read_check/`. `n_stations` bằng số file trong manifest; `n_cols` của PSV = 329 + 1 (spec §4.2). Nếu khác 329 thì ghi lại con số thật, không sửa cho khớp.
 
-- [ ] **Step 7: Commit (local)** — `src/bdwf/spark tests/spark tests/fixtures results/p2_read_check` · `feat(spark): raw GHCNh reader and read-check job`.
+- [ ] **Step 7: Commit (local)** — `src/bdwf/spark tests/spark tests/fixtures results/pipeline/read_check` · `feat(spark): raw GHCNh reader and read-check job`.
 
-**Phase 2 xong khi:** stack một máy chạy; `/raw/ghcnh/{psv,parquet}/year=2023/` có dữ liệu VM; manifest và kết quả đọc thử nằm trong `results/`; `results/env/node-1.json` ghi phiên bản thật.
+**Phase 2 xong khi:** stack một máy chạy; `/raw/ghcnh/{psv,parquet}/year=2023/` có dữ liệu VM; manifest và kết quả đọc thử nằm trong `results/`; `results/cluster/env/node-1.json` ghi phiên bản thật.

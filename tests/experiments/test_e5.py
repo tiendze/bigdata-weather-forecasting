@@ -212,7 +212,7 @@ def fake_record(engine, model, n_nodes, n_stations, mean, *, status="ok", first=
 
 
 def dump(results, name, rec):
-    d = results / "E5"
+    d = results / "benchmarks/E5"
     d.mkdir(parents=True, exist_ok=True)
     (d / name).write_text(json.dumps(rec), encoding="utf-8")
 
@@ -231,10 +231,10 @@ def seed_results(tmp_path):
 
 def test_load_records_keeps_only_e5_records(tmp_path):
     res = seed_results(tmp_path)
-    (res / "E5" / "bad.json").write_text("{khong phai json", encoding="utf-8")
-    (res / "E5" / "break_even.json").write_text(json.dumps({"results": {}}), encoding="utf-8")
+    (res / "benchmarks/E5" / "bad.json").write_text("{khong phai json", encoding="utf-8")
+    (res / "benchmarks/E5" / "break_even.json").write_text(json.dumps({"results": {}}), encoding="utf-8")
     dump(res, "other.json", {"experiment": "E3", "config": {}, "metrics": {}})
-    (res / "E5" / "monitor").mkdir()
+    (res / "benchmarks/E5" / "monitor").mkdir()
     assert [n for n, _ in E.load_records(res)] == [f"20261130T00000{i}Z_a.json" for i in range(1, 6)]
 
 
@@ -267,18 +267,18 @@ def test_summary_rows_executor_memory_and_used_in_break_even(tmp_path):
     assert [r["spark_executor_memory"] for r in rows] == [None, "1g (mặc định)", "3g", "3g"]
     assert [r["used_in_break_even"] for r in rows] == [True, False, True, False]   # bị thay / skipped thì False
     E.write_summary_csv(res)
-    back = pd.read_csv(res / "E5" / "summary.csv")
+    back = pd.read_csv(res / "benchmarks/E5" / "summary.csv")
     assert back["used_in_break_even"].tolist() == [True, False, True, False]
 
 
 def test_write_summary_csv_and_break_even_json(tmp_path):
     res = seed_results(tmp_path)
     out = E.write_summary_csv(res)
-    assert out == res / "E5" / "summary.csv"
+    assert out == res / "benchmarks/E5" / "summary.csv"
     with open(out, encoding="utf-8", newline="") as fh:
         rows = list(csv.DictReader(fh))
     assert list(rows[0]) == E.SUMMARY_COLUMNS and len(rows) == 5 and rows[4]["status"] == "skipped_after_cap"
-    be = json.loads((res / "E5" / "break_even.json").read_text(encoding="utf-8"))
+    be = json.loads((res / "benchmarks/E5" / "break_even.json").read_text(encoding="utf-8"))
     r = be["results"][f"{A}|n1"]
     assert r["model"] == A and r["n_nodes"] == 1 and r["method"] == "interpolated"
     assert r["n_stations"] == pytest.approx(100 + 50 * 900 / 100)
@@ -289,7 +289,7 @@ def test_write_summary_csv_and_break_even_json(tmp_path):
 def test_break_even_from_csv_roundtrip_has_same_result(tmp_path):
     res = seed_results(tmp_path)
     E.write_summary_csv(res)
-    df = pd.read_csv(res / "E5" / "summary.csv")                              # n_nodes thành float/NaN, ô rỗng thành NaN
+    df = pd.read_csv(res / "benchmarks/E5" / "summary.csv")                              # n_nodes thành float/NaN, ô rỗng thành NaN
     r = E.break_even(df)[(A, 1)]
     assert r["method"] == "interpolated" and r["n_stations"] == pytest.approx(100 + 50 * 900 / 100)
 
@@ -388,7 +388,7 @@ def test_e5_run_validates_arguments_before_touching_anything(tmp_path):
 
 
 def test_e5_run_spark_refuses_when_prepare_hosts_differ_from_workers(tmp_path):
-    prep = tmp_path / "res" / "E5_prepare"
+    prep = tmp_path / "res" / "benchmarks/E5/prepare"
     prep.mkdir(parents=True)
     (prep / "20261130T000000Z_x.json").write_text(json.dumps({"experiment": "E5_prepare", "config": {
         "out": E.windows_dir(E.DEFAULT_OUT_ROOT, "n1", 3, 50), "nodes_label": "n1",
@@ -402,7 +402,7 @@ def test_e5_run_spark_refuses_when_prepare_hosts_differ_from_workers(tmp_path):
 
 def test_e5_run_records_matching_prepare_record(tmp_path):
     kw = single_kwargs(tmp_path, "tiny_e5_p", 100)
-    prep = tmp_path / "res" / "E5_prepare"
+    prep = tmp_path / "res" / "benchmarks/E5/prepare"
     prep.mkdir(parents=True)
     (prep / "20261130T000000Z_x.json").write_text(json.dumps({"experiment": "E5_prepare", "config": {
         "out": E.windows_dir(E.DEFAULT_OUT_ROOT, "n1", 3, 50), "nodes_label": "n1", "executor_hosts": ["laptop-bottb07g.x"],
@@ -428,7 +428,7 @@ def test_cli_attach_monitor_subcommand_runs_e5(tmp_path, capsys):
     dump(res, "20261130T000001Z_s.json", rec)
     mon_csv(tmp_path / "mon" / "node-1.csv", "node-1")
     assert E.main(["attach-monitor", "--out-dir", str(res), "--monitor-dir", str(tmp_path / "mon")]) == 0
-    assert (res / "E5" / "monitor" / "20261130T000001Z_s.json").exists() and "1 kết quả E5" in capsys.readouterr().out
+    assert (res / "benchmarks/E5" / "monitor" / "20261130T000001Z_s.json").exists() and "1 kết quả E5" in capsys.readouterr().out
 
 
 def test_parse_args_run_defaults_and_validation():
@@ -457,7 +457,7 @@ def test_cli_run_single_writes_record_summary_and_break_even(tmp_path, capsys):
     cold = [r["config"]["cold_start"] for _, r in recs]
     assert cold == [True, False]                                              # chỉ mức đầu của lần gọi là lạnh
     assert (e2 / "e5" / "predictions" / "n1" / "tiny_e5_cli_n3.parquet").exists()
-    assert (res / "E5" / "summary.csv").exists() and (res / "E5" / "break_even.json").exists()
+    assert (res / "benchmarks/E5" / "summary.csv").exists() and (res / "benchmarks/E5" / "break_even.json").exists()
     assert "đã ghi" in capsys.readouterr().out
 
 
@@ -465,7 +465,7 @@ def test_cli_run_single_without_e2_dir_exits_2(tmp_path, monkeypatch):
     monkeypatch.delenv("BDWF_E2_DIR", raising=False)
     assert E.main(["run", "--engine", "single", "--model", "m", "--levels", "3", "--k", "5", "--nodes-label", "n1",
                    "--out-dir", str(tmp_path)]) == 2
-    assert not (tmp_path / "E5").exists()
+    assert not (tmp_path / "benchmarks/E5").exists()
 
 
 def test_cli_run_spark_requires_workers_and_network_label(tmp_path):
@@ -478,7 +478,7 @@ def test_cli_run_spark_requires_workers_and_network_label(tmp_path):
     with pytest.raises(SystemExit):                                           # n1 nhưng 2 worker
         E.main(["run", "--engine", "spark", "--model", "m", "--levels", "3", "--k", "5", "--nodes-label", "n1",
                 "--workers", "node-1,node-2", "--network-label", "same-wifi", "--out-dir", str(tmp_path)])
-    assert not (tmp_path / "E5").exists()
+    assert not (tmp_path / "benchmarks/E5").exists()
 
 
 # ---------------------------------------------------------------- attach-monitor, hình
@@ -505,12 +505,12 @@ def test_attach_monitor_e5_single_only_node1_applicable_spark_needs_all(tmp_path
     mon = tmp_path / "mon"
     mon_csv(mon / "node-1.csv", "node-1")
     written = e3.attach_monitor(res, [mon], experiment="E5")
-    assert [p.parent for p in written] == [res / "E5" / "monitor"] * 2
-    s = json.loads((res / "E5" / "monitor" / "20261130T000001Z_s.json").read_text(encoding="utf-8"))
+    assert [p.parent for p in written] == [res / "benchmarks/E5" / "monitor"] * 2
+    s = json.loads((res / "benchmarks/E5" / "monitor" / "20261130T000001Z_s.json").read_text(encoding="utf-8"))
     assert s["experiment"] == "E5" and s["engine"] == "single" and set(s["nodes"]) == {"node-1"}
     assert s["missing_nodes"] == [] and s["not_applicable_nodes"] == ["node-2", "node-3"]
     assert s["nodes"]["node-1"]["first_run"]["cpu_pct_mean"] == 60.0
-    p = json.loads((res / "E5" / "monitor" / "20261130T000002Z_p.json").read_text(encoding="utf-8"))
+    p = json.loads((res / "benchmarks/E5" / "monitor" / "20261130T000002Z_p.json").read_text(encoding="utf-8"))
     assert p["missing_nodes"] == ["node-2", "node-3"] and p["not_applicable_nodes"] == [] and p["n_nodes"] == 3
     assert e3.attach_monitor(res, [mon], experiment="E5") == []                                  # đã có: bỏ qua
     assert len(E.load_records(res)) == 2                                       # monitor/ không bị đọc như bản ghi

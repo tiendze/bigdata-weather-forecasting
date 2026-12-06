@@ -119,7 +119,7 @@ def test_main_on_real_run_vn_output_writes_result(long_export, tmp_path, capsys)
     code = chk.main(["--checkpoints-dir", str(tmp_path / "ckpt"), "--data", str(long_export),
                      "--results-dir", str(tmp_path / "res"), "--n-windows", "3"])
     assert code == 0
-    (path,) = (tmp_path / "res" / "vn_ckpt_check").glob("*.json")
+    (path,) = (tmp_path / "res" / "models" / "vietnam" / "checks").glob("*.json")
     rec = json.loads(path.read_text(encoding="utf-8"))
     m = rec["metrics"]
     assert rec["experiment"] == "vn_ckpt_check" and rec["config"]["tolerance_abs"] == chk.TOLERANCE_ABS
@@ -134,5 +134,5 @@ def test_main_exit_1_when_no_checkpoint(tmp_path, long_export):
     code = chk.main(["--checkpoints-dir", str(tmp_path / "none"), "--data", str(long_export),
                      "--results-dir", str(tmp_path / "res")])
     assert code == 1
-    (path,) = (tmp_path / "res" / "vn_ckpt_check").glob("*.json")
+    (path,) = (tmp_path / "res" / "models" / "vietnam" / "checks").glob("*.json")
     assert json.loads(path.read_text(encoding="utf-8"))["metrics"]["all_ok"] is False

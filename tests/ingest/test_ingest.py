@@ -150,7 +150,7 @@ def test_cli_summary_line_and_default_manifest(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(g, "http_download", ok_download)
     rc = g.main(["--years", "2023", "--format", "parquet", "--country", "VM", "--node", "node-1"])
     assert rc == 0 and "downloaded=1 skipped=1 failed=0" in capsys.readouterr().out
-    assert (tmp_path / "results/manifests/VM_2023_parquet.csv").exists()
+    assert (tmp_path / "results/cluster/manifests/VM_2023_parquet.csv").exists()
     g.main(["--years", "2023", "--format", "parquet", "--country", "VM", "--node", "node-1"])
     assert "downloaded=0 skipped=2 failed=0" in capsys.readouterr().out
 
@@ -190,13 +190,13 @@ def _cli_env(tmp_path, monkeypatch, hdfs):
 def test_cli_manifest_in_with_replication_without_years(tmp_path, monkeypatch, capsys):
     from bdwf.ingest.manifest import write_planned_manifest
 
-    write_planned_manifest([A, B], tmp_path / "results/manifests/ladder_5_node-2.csv", "node-2")
+    write_planned_manifest([A, B], tmp_path / "results/cluster/manifests/ladder_5_node-2.csv", "node-2")
     hdfs = FakeHdfs([A_PATH])
     g = _cli_env(tmp_path, monkeypatch, hdfs)
-    rc = g.main(["--manifest-in", "results/manifests/ladder_5_node-2.csv", "--replication", "1", "--node", "node-2"])
+    rc = g.main(["--manifest-in", "results/cluster/manifests/ladder_5_node-2.csv", "--replication", "1", "--node", "node-2"])
     assert rc == 0 and "downloaded=1 skipped=1 failed=0" in capsys.readouterr().out
     assert hdfs.replications == [1]
-    assert (tmp_path / "results/manifests/ingested_5_node-2.csv").exists()  # mặc định: bỏ `ladder_`, thêm `ingested_`
+    assert (tmp_path / "results/cluster/manifests/ingested_5_node-2.csv").exists()  # mặc định: bỏ `ladder_`, thêm `ingested_`
 
 
 def test_cli_manifest_in_respects_explicit_manifest_out(tmp_path, monkeypatch):
@@ -308,7 +308,7 @@ def test_cli_crash_midway_keeps_finished_rows_then_resume_completes(tmp_path, mo
     g = _cli_env(tmp_path, monkeypatch, hdfs)
     times = iter(["T1", "T2", "T3", "T4"])
     monkeypatch.setattr(mf, "_now", lambda: next(times))
-    out = tmp_path / "results/manifests/ingested_1_node-1.csv"
+    out = tmp_path / "results/cluster/manifests/ingested_1_node-1.csv"
     seen_in_flight = []
 
     def dies_on_b(url, dest):
@@ -344,7 +344,7 @@ def test_cli_node_must_match_planned_rows(tmp_path, monkeypatch, capsys):
     assert e.value.code == 2
     err = capsys.readouterr().err
     assert "node-3" in err and "'node-'" in err
-    assert hdfs.list_calls == 0 and not (tmp_path / "results/manifests").exists()
+    assert hdfs.list_calls == 0 and not (tmp_path / "results/cluster/manifests").exists()
 
 
 def test_cli_non_planned_manifest_in_ignores_node_check(tmp_path, monkeypatch, capsys):
@@ -369,7 +369,7 @@ def test_cli_refuses_to_run_on_the_wrong_machine(tmp_path, monkeypatch, capsys):
     assert e.value.code == 2
     err = capsys.readouterr().err
     assert "node-3" in err and "node-2" in err
-    assert hdfs.list_calls == 0 and not (tmp_path / "results/manifests").exists()
+    assert hdfs.list_calls == 0 and not (tmp_path / "results/cluster/manifests").exists()
 
 
 def test_cli_node_name_env_matching_or_empty_is_fine(tmp_path, monkeypatch):
@@ -715,7 +715,7 @@ def test_second_interrupt_cannot_close_writer_while_workers_run(tmp_path, monkey
     with caplog.at_level(logging.WARNING, logger=ghi.__name__), pytest.raises(KeyboardInterrupt):
         g.main(["--manifest-in", "ladder_1_node-1.csv", "--node", "node-1", "--workers", "2"])
     assert len(survived) == 3
-    rows = _read_rows(tmp_path / "results/manifests/ingested_1_node-1.csv")
+    rows = _read_rows(tmp_path / "results/cluster/manifests/ingested_1_node-1.csv")
     assert sorted((x["key"], x["status"]) for x in rows) == [(f.key, "downloaded") for f in files[:2]]
     assert len(hdfs.dirs[posixpath.dirname(hdfs_path_for(files[0]))]) == 2  # mỗi file trong HDFS đều có dòng
     assert hdfs.list_calls == 1  # sau khi ngắt không nhận file mới (không liệt kê thư mục của A)
@@ -869,7 +869,7 @@ def test_cli_refuses_when_another_ingest_is_running(tmp_path, monkeypatch, capsy
         g.main(["--manifest-in", "ladder_1_node-1.csv", "--node", "node-1"])
     err = capsys.readouterr().err
     assert e.value.code == 2 and "ingest khác đang chạy" in err and "ps " in err
-    assert hdfs.list_calls == 0 and not (tmp_path / "results/manifests").exists()
+    assert hdfs.list_calls == 0 and not (tmp_path / "results/cluster/manifests").exists()
 
 
 def test_cli_holds_exclusive_lock_for_the_whole_run(tmp_path, monkeypatch):
@@ -938,7 +938,7 @@ def test_cli_workers_option(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(g, "http_download", sized_download(files))
     assert g.main(["--manifest-in", "ladder_1_node-1.csv", "--node", "node-1", "--workers", "4"]) == 0
     assert "downloaded=10 skipped=0 failed=0" in capsys.readouterr().out
-    assert len(_read_rows(tmp_path / "results/manifests/ingested_1_node-1.csv")) == 10
+    assert len(_read_rows(tmp_path / "results/cluster/manifests/ingested_1_node-1.csv")) == 10
 
 
 def test_cli_workers_below_one_is_clean_error(tmp_path, monkeypatch, capsys):
@@ -949,4 +949,4 @@ def test_cli_workers_below_one_is_clean_error(tmp_path, monkeypatch, capsys):
     with pytest.raises(SystemExit) as e:
         g.main(["--manifest-in", "ladder_1_node-1.csv", "--node", "node-1", "--workers", "0"])
     assert e.value.code == 2 and "--workers" in capsys.readouterr().err
-    assert not (tmp_path / "results/manifests").exists()
+    assert not (tmp_path / "results/cluster/manifests").exists()

@@ -2,7 +2,7 @@
 
 Một image `bdwf-node` chạy mọi vai trò (`namenode`, `datanode`, `spark-master`, `spark-worker`, `history`, `tools`, `monitor`) qua đối số của `entrypoint.sh`. Cấu hình Hadoop/Spark được sinh lúc khởi động từ `infra/conf/*.tmpl` và biến trong `infra/compose/.env`. Khi chuyển sang cụm 3 máy (Phase 5) chỉ đổi `.env` sang IP/hostname Tailscale, không sửa template.
 
-> **Một máy là `single-node`, không phải cụm.** Sáu container trên cùng một laptop chỉ là môi trường phát triển; mọi kết quả đo ở đây ghi `network: "single-node"` trong bản ghi môi trường (`results/env/*.json`) và `config.cluster: "single-node"` trong kết quả thí nghiệm. Chỉ cụm 3 laptop (Phase 5) mới được gọi là cụm.
+> **Một máy là `single-node`, không phải cụm.** Sáu container trên cùng một laptop chỉ là môi trường phát triển; mọi kết quả đo ở đây ghi `network: "single-node"` trong bản ghi môi trường (`results/cluster/env/*.json`) và `config.cluster: "single-node"` trong kết quả thí nghiệm. Chỉ cụm 3 laptop (Phase 5) mới được gọi là cụm.
 
 | Thành phần | Phiên bản (ghim trong `infra/docker/Dockerfile`) |
 |---|---|
@@ -44,7 +44,7 @@ docker compose -f infra/compose/single-node.yaml ps
 docker exec bdwf-tools hdfs dfsadmin -report | Select-String "Live datanodes"
 # Mong đợi: một dòng "Pi is roughly 3.1..."
 docker exec bdwf-tools spark-submit --master spark://localhost:7077 /opt/spark/examples/src/main/python/pi.py 10 2>&1 | Select-String "Pi is roughly"
-# Ghi phiên bản vào results/env/node-1.json
+# Ghi phiên bản vào results/cluster/env/node-1.json
 docker exec -w /workspace bdwf-tools bash infra/scripts/print_versions.sh node-1
 ```
 
@@ -52,7 +52,7 @@ Job Spark ghi event log vào `hdfs:///spark-logs`; thư mục này do cả role 
 
 Giao diện web: NameNode http://localhost:9870, Spark Master http://localhost:8080, Spark Worker http://localhost:8081, History Server http://localhost:18080.
 
-`results/env/node-1.json` có các khóa `hadoop`, `spark`, `java`, `python`, `cpu`, `ram_gb`, `network` (= `"single-node"`).
+`results/cluster/env/node-1.json` có các khóa `hadoop`, `spark`, `java`, `python`, `cpu`, `ram_gb`, `network` (= `"single-node"`).
 
 ## Cổng
 
@@ -79,7 +79,7 @@ Tạo `dist/bdwf.zip` (thư mục `bdwf/` ở gốc zip, `dist/` đã được `
 | `infra/docker/` | `Dockerfile`, `entrypoint.sh`, `requirements-node.txt` |
 | `infra/conf/*.tmpl` | Template `core-site.xml`, `hdfs-site.xml`, `spark-defaults.conf`, `spark-env.sh` (không có IP cố định) |
 | `infra/scripts/render_conf.py` | Sinh cấu hình từ template + biến môi trường; thiếu biến thì báo lỗi |
-| `infra/scripts/print_versions.sh` | Ghi `results/env/<node>.json` |
+| `infra/scripts/print_versions.sh` | Ghi `results/cluster/env/<node>.json` |
 | `infra/scripts/package_py.sh` | Tạo `dist/bdwf.zip` |
 | `infra/compose/single-node.yaml`, `.env.example` | Stack một máy và biến môi trường mẫu |
 | `infra/compose/node1.yaml`, `worker.yaml`, `.env.node{1,2,3}.example` | Cụm 3 máy: node-1 (đủ dịch vụ) và node-2/3 (DataNode, Worker, monitor) |
@@ -212,6 +212,41 @@ Dashboard (FR-SRV-3): chép `/features/vn_3h/stats.json` từ HDFS về `data/vn
 ```bash
 docker exec -w /workspace bdwf-tools streamlit run src/bdwf/streaming/dashboard.py --server.headless true -- --pred logs/stream/<run>/predictions --grid data/vn_3h_grid --stats data/vn_3h_stats.json
 ```
+
+## YARN cho MapReduce (Phase 8, X2)
+
+YARN dùng profile `yarn` trên cụm ba máy. Node-1 chạy ResourceManager và NodeManager, node-2/3 chạy NodeManager. Spark vẫn chạy Standalone. Có thể bổ sung `YARN_NODEMANAGER_MEMORY_MB` từ file `.env.node<N>.example` vào `.env` đang dùng. Nếu thiếu biến, NodeManager có 2.048 MiB. Chạy các lượt MapReduce và Spark lần lượt để tránh tranh RAM và CPU. Nếu cần giải phóng bộ nhớ, dừng Spark worker sau khi các job Spark đã kết thúc.
+
+Trên **cả ba máy**, dùng bản repo có cấu hình Phase 8. Trong PowerShell quyền Administrator, chạy `powershell -File infra/scripts/open-firewall.ps1 -Yarn`. Các cổng YARN vẫn chỉ nhận kết nối qua dải Tailscale. Xem [bảng cổng](../docs/architecture.md#22-cổng-mạng-cần-mở-trên-giao-diện-tailscale).
+
+Trong **Ubuntu WSL có Docker Engine** trên từng máy, từ gốc repo, build lại image hiện có để thêm hai role mới. Dùng cùng image trên cả ba node.
+
+```bash
+docker build -t bdwf-node:0.1 -f infra/docker/Dockerfile infra/docker
+```
+
+Trên **node-1**, giữ HDFS đang chạy và tạo lại container tools để nạp cấu hình mới:
+
+```bash
+docker compose -f infra/compose/node1.yaml --profile yarn up -d --no-deps resourcemanager nodemanager
+docker compose -f infra/compose/node1.yaml up -d --no-deps --force-recreate tools
+```
+
+Trên **node-2 và node-3**:
+
+```bash
+docker compose -f infra/compose/worker.yaml --profile yarn up -d nodemanager
+```
+
+Trên **node-1**, mở `http://<NODE1_FQDN>:8088/cluster/nodes` và kiểm tra có ba NodeManager `RUNNING`. Chạy thử job MapReduce qua YARN và kiểm tra mã ứng dụng `application_…` trong log:
+
+```bash
+docker exec bdwf-tools yarn node -list -states RUNNING
+docker exec bdwf-tools hadoop jar /opt/hadoop/share/hadoop/mapreduce/hadoop-mapreduce-examples-3.4.1.jar pi -Dmapreduce.framework.name=yarn 2 64
+docker exec bdwf-tools yarn application -list -appTypes MAPREDUCE -appStates FINISHED
+```
+
+Đối chiếu mã ứng dụng với dòng `SUCCEEDED` trong cột `Final-State`. Các job MapReduce chọn YARN bằng `-Dmapreduce.framework.name=yarn`.
 
 ## Kết quả kiểm tra điều kiện Docker
 

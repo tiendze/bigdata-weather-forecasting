@@ -11,7 +11,7 @@ và producer bằng subprocess; hàm thuần (latency_stats, dựng lệnh, summ
   (đếm từ HDFS) của stream_run, lệch thì status = count_mismatch. kept_up = hệ số góc latency theo thời điểm gửi < 0.1.
 - Batch (R15): predict_job --split test --last-n K (22 x K cửa sổ), cùng model, cùng máy, cùng master; "latency" =
   seconds của predict_job (dựng cửa sổ + dự báo + ghi cả lô).
-- Mỗi mức: 1 lần đầu + n lần đo (run_repeated); MỖI lần ghi ngay một results/E7/*.json (run_index); lần lỗi ghi status
+- Mỗi mức: 1 lần đầu + n lần đo (run_repeated); MỖI lần ghi ngay một results/benchmarks/E7/*.json (run_index); lần lỗi ghi status
   lỗi rồi chạy tiếp. Một mức stream không theo kịp ở mọi lần đo (kept_up = False hoặc timeout, timeout không có số)
   thì vẫn đo đủ mức đó nhưng bỏ các mức nhanh hơn.
 - R18: dòng thật cùng micro-batch với warm-up (mốc thật đầu, xử lý chung loạt warm-up) bị bỏ khỏi mọi thống kê.
@@ -20,9 +20,9 @@ Chạy trong container bdwf-tools trên node-1 (cwd /workspace, sau bash infra/s
 
     python -m bdwf.experiments.e7_stream stream [--speeds 360 3600 ...] [--dry-run]
     python -m bdwf.experiments.e7_stream batch [--k 6 56 ...] [--dry-run]
-    python -m bdwf.experiments.e7_stream summary      # results/E7/summary.csv (chạy được cả trong container lẫn host)
+    python -m bdwf.experiments.e7_stream summary      # results/benchmarks/E7/summary.csv (chạy được cả trong container lẫn host)
 
-Vẽ hình chạy trên HOST (.venv; matplotlib không có trong image bdwf-tools), sau khi results/E7 đã có trên máy:
+Vẽ hình chạy trên HOST (.venv; matplotlib không có trong image bdwf-tools), sau khi results/benchmarks/E7 đã có trên máy:
 
     python -m bdwf.experiments.e7_stream plot         # results/figures/e7_latency.png, e7_batch_vs_stream.png
 """
@@ -46,7 +46,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from bdwf.common.results import write_result
+from bdwf.common.results import result_directory, result_files, write_result
 from bdwf.experiments.runner import run_repeated
 
 STEP_S = 10800                       # một mốc 3 giờ
@@ -282,7 +282,7 @@ def _stream_run(name, speedup, steps, base, job_log, prod_log, trigger, master, 
         return {"status": "job_failed", "exit_code": job.returncode, **base}
     rec_path = written_path(job_log.read_text(encoding="utf-8", errors="replace"))
     if rec_path is None:
-        raise RuntimeError(f"không thấy dòng 'đã ghi results/stream_run/...' trong {job_log}")
+        raise RuntimeError(f"không thấy dòng 'đã ghi results/benchmarks/E7/stream_runs/...' trong {job_log}")
     run = json.loads(Path(rec_path).read_text(encoding="utf-8"))["metrics"]
     df = pd.read_parquet(p["local_dir"], columns=["warmup", "sent_at", "processed_at", "batch_id"])
     with open(log_dir / "progress.jsonl", encoding="utf-8") as f:
@@ -304,7 +304,7 @@ def _stream_run(name, speedup, steps, base, job_log, prod_log, trigger, master, 
 
 def batch_once(k: int, idx: int, *, master: str = "local[4]", driver_memory: str = "2g") -> dict:
     """Một lần predict_job (chờ tối đa BATCH_TIMEOUT_S, quá thì status "timeout"; log logs/e7/batch_k<K>_r<i>_<UTC>.log)
-    -> seconds, n_windows, windows_per_s từ bản ghi results/predict của dòng "đã ghi". Job lỗi: ném lỗi."""
+    -> seconds, n_windows, windows_per_s từ bản ghi results/pipeline/predict của dòng "đã ghi". Job lỗi: ném lỗi."""
     Path(LOG_ROOT).mkdir(parents=True, exist_ok=True)
     job_log = Path(LOG_ROOT) / f"batch_k{k}_r{idx}_{_stamp()}.log"
     with open(job_log, "w", encoding="utf-8") as fh:
@@ -315,7 +315,7 @@ def batch_once(k: int, idx: int, *, master: str = "local[4]", driver_memory: str
             return {"status": "timeout", "timeout_s": BATCH_TIMEOUT_S, "job_log": str(job_log)}
     rec_path = written_path(job_log.read_text(encoding="utf-8", errors="replace"))
     if rec_path is None:
-        raise RuntimeError(f"không thấy dòng 'đã ghi results/predict/...' trong {job_log}")
+        raise RuntimeError(f"không thấy dòng 'đã ghi results/pipeline/predict/...' trong {job_log}")
     m = json.loads(Path(rec_path).read_text(encoding="utf-8"))["metrics"]
     return {"status": "ok", "n_windows": m["n_windows"], "seconds": m["seconds"], "windows_per_s": m["windows_per_s"],
             "predict_file": rec_path, "job_log": str(job_log)}
@@ -331,7 +331,7 @@ def _guarded(fn) -> dict:
 
 
 def _repeat(config: dict, n_measured: int, once, out_dir) -> list[dict]:
-    """run_repeated(1 lần đầu + n lần đo); MỖI lần ghi ngay results/E7/*.json (run_index); trả metrics của các lần đo."""
+    """run_repeated(1 lần đầu + n lần đo); MỖI lần ghi ngay results/benchmarks/E7/*.json (run_index); trả metrics của các lần đo."""
     counter = itertools.count()
 
     def run_and_write() -> dict:
@@ -388,7 +388,7 @@ SUMMARY_COLUMNS = (["engine", "speedup", "k", "steps", "n_windows", "offered_rat
 
 def load_records(results_dir) -> list[dict]:
     out = []
-    for p in sorted((Path(results_dir) / "E7").glob("*.json")):
+    for p in result_files(results_dir, "E7"):
         rec = json.loads(p.read_text(encoding="utf-8"))
         if isinstance(rec, dict) and rec.get("experiment") == "E7":
             out.append(rec)
@@ -441,7 +441,7 @@ def summary_rows(records: list[dict]) -> list[dict]:
 
 
 def write_summary_csv(results_dir="results") -> Path:
-    out = Path(results_dir) / "E7" / "summary.csv"
+    out = result_directory(results_dir, "E7") / "summary.csv"
     out.parent.mkdir(parents=True, exist_ok=True)
     with open(out, "w", encoding="utf-8", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=SUMMARY_COLUMNS)
@@ -542,7 +542,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         p.add_argument("--out-dir", type=Path, default=Path("results"))
         if name == "stream":
             p.add_argument("--trigger", default="5s", help="chu kỳ micro-batch, dạng <số>s")
-    for name, help_ in (("summary", "dựng lại results/E7/summary.csv"),
+    for name, help_ in (("summary", "dựng lại results/benchmarks/E7/summary.csv"),
                         ("plot", "vẽ results/figures/e7_*.png; chạy trên host (.venv), image bdwf-tools không có matplotlib")):
         p = sub.add_parser(name, help=help_)
         p.add_argument("--out-dir", type=Path, default=Path("results"))

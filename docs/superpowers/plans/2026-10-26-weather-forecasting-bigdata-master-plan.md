@@ -80,7 +80,7 @@ Các quyết định này chưa có trong spec. Báo cáo/README phải ghi lạ
 | # | Quyết định | Lý do |
 |---|---|---|
 | PD-1 | Một image `bdwf-node` cho mọi vai trò (namenode, datanode, spark-master, spark-worker, tools, monitor); vai trò chọn bằng tham số entrypoint | Teammate chỉ cần build/chạy một image; giống nhau trên 3 máy |
-| PD-2 | Java 11, Hadoop 3.4.1, Spark 3.5.3 (`bin-hadoop3`), Python 3.10, PyTorch CPU trong image | Hadoop 3.4 chạy ổn trên Java 11; Spark 3.5 hỗ trợ Java 11; executor cần torch CPU (FR-ML-9). Phiên bản thật được in ra `results/env/` |
+| PD-2 | Java 11, Hadoop 3.4.1, Spark 3.5.3 (`bin-hadoop3`), Python 3.10, PyTorch CPU trong image | Hadoop 3.4 chạy ổn trên Java 11; Spark 3.5 hỗ trợ Java 11; executor cần torch CPU (FR-ML-9). Phiên bản thật được in ra `results/cluster/env/` |
 | PD-3 | Mô hình trên tập VN dùng model class của `thuml/Time-Series-Library` (cả iTransformer và DLinear). Repo chính thức `thuml/iTransformer` chỉ dùng cho tái hiện Weather | Hai repo cùng có package `layers/` nên không import chung một tiến trình được; Phase 1 so iTransformer TSLib với bản chính thức trên Weather để chứng minh dùng TSLib là hợp lệ (spec §5.1) |
 | PD-4 | Proposed = model iTransformer của TSLib **không sửa**, chạy trên ma trận gộp ~240 kênh. Phần mới của nhóm: dataset gộp trạm, loss/metric có mask | Đúng định nghĩa spec §5.2 (token = trạm × biến); giữ tách code gốc/code nhóm |
 | PD-5 | Baseline A và B dùng **một mô hình dùng chung cho mọi trạm**, mỗi mẫu là một (cửa sổ, trạm) với 8 kênh | Spec §5.2 cho phép; cùng mô hình này dùng lại cho E5 toàn cầu |

@@ -51,7 +51,7 @@ Hướng gió được đổi sang sin/cos vì góc 359° và 1° thực tế r�
 
 Kết quả build đã lưu ghi nhận **22 trạm**, **46.752 mốc thời gian**, tương ứng **176 cột đặc trưng** khi gộp trạm. Dạng dài có **1.028.544 dòng trạm × thời điểm**. Đây là lưới đầu ra có cả vị trí thiếu, không phải số quan trắc thật đầy đủ.
 
-Nguồn: [build_dataset.py](../src/bdwf/spark/build_dataset.py), [features.py](../src/bdwf/spark/features.py), [kết quả build](../results/p3_build/20261031T072001Z_112990b.json).
+Nguồn: [build_dataset.py](../src/bdwf/spark/build_dataset.py), [features.py](../src/bdwf/spark/features.py), [kết quả build](../results/pipeline/build/20261031T072001Z_112990b.json).
 
 ## 4. Ba mô hình đang được so sánh
 
@@ -85,7 +85,7 @@ Repo báo MSE/MAE trên dữ liệu chuẩn hóa và MAE/RMSE theo đơn vị v�
 
 ## 6. Kết quả hiện có nói gì?
 
-Bảng dưới lấy từ [accuracy.csv](../results/vn/accuracy.csv), làm tròn 4 chữ số, với look-back 96:
+Bảng dưới lấy từ [accuracy.csv](../results/models/vietnam/summary/accuracy.csv), làm tròn 4 chữ số, với look-back 96:
 
 | Khoảng dự báo | A: MSE | B: MSE | P: MSE | MSE thấp nhất |
 |---|---:|---:|---:|---|
@@ -96,9 +96,9 @@ Bảng dưới lấy từ [accuracy.csv](../results/vn/accuracy.csv), làm tròn
 
 Trong các lần chạy đã lưu, P có MSE tốt nhất ở 3/4 horizon, mức cải thiện so với A còn nhỏ. P không thắng mọi metric: ví dụ MAE chuẩn hóa ở horizon 7 ngày của A thấp hơn P. Ở horizon 2 ngày, MAE nhiệt độ của P khoảng **1,29°C**, A khoảng **1,32°C**, B khoảng **1,47°C**, tính trên chuỗi dự báo và các điểm hợp lệ.
 
-[e6_tradeoff.csv](../results/vn/e6_tradeoff.csv) cho thấy thời gian vòng train được ghi nhận của P thấp hơn A ở cả bốn horizon. Cần đọc cùng số epoch và định nghĩa phép đo: số mẫu của A/P khác nhau, nên `network_windows_per_s` không đại diện cho cùng lượng đầu ra vật lý. Đây chưa phải số đo tăng tốc trên cụm nhiều máy, cũng chưa đủ để kết luận ưu thế có ý nghĩa thống kê qua nhiều seed.
+[e6_tradeoff.csv](../results/models/vietnam/summary/e6_tradeoff.csv) cho thấy thời gian vòng train được ghi nhận của P thấp hơn A ở cả bốn horizon. Cần đọc cùng số epoch và định nghĩa phép đo: số mẫu của A/P khác nhau, nên `network_windows_per_s` không đại diện cho cùng lượng đầu ra vật lý. Đây chưa phải số đo tăng tốc trên cụm nhiều máy, cũng chưa đủ để kết luận ưu thế có ý nghĩa thống kê qua nhiều seed.
 
-Ngoài dữ liệu Việt Nam, repo có nhánh **tái hiện Weather benchmark** để kiểm tra việc sử dụng mô hình so với paper. Các lần chạy này có bảng đối chiếu riêng tại [weather/comparison.md](../results/weather/comparison.md); không trộn số của Weather benchmark với tập Việt Nam vì dữ liệu và giao thức khác nhau.
+Ngoài dữ liệu Việt Nam, repo có nhánh **tái hiện Weather benchmark** để kiểm tra việc sử dụng mô hình so với paper. Các lần chạy này có bảng đối chiếu riêng tại [weather/comparison.md](../results/models/weather/comparison.md); không trộn số của Weather benchmark với tập Việt Nam vì dữ liệu và giao thức khác nhau.
 
 ## 7. Hiện đã làm đến đâu?
 
@@ -113,7 +113,7 @@ Ngoài dữ liệu Việt Nam, repo có nhánh **tái hiện Weather benchmark**
 | Dự báo phân tán Spark | Có kế hoạch phase 6; chưa thấy module inference phân tán và kết quả E5 trong source/results hiện tại |
 | Kafka/streaming, MapReduce, vùng dày trạm | Là các hướng mở rộng X1–X3 trong kế hoạch |
 
-Kiểm tra checkpoint CPU là bước chuẩn bị để đưa mô hình vào Spark executor, chưa chứng minh bước dự báo phân tán đã hoàn thành. Log chỉ đối chiếu CPU/GPU ở những checkpoint có file dự báo GPU để so sánh. Nguồn: [vn_ckpt_check](../results/vn_ckpt_check/20261109T090332Z_9750cce.json).
+Kiểm tra checkpoint CPU là bước chuẩn bị để đưa mô hình vào Spark executor, chưa chứng minh bước dự báo phân tán đã hoàn thành. Log chỉ đối chiếu CPU/GPU ở những checkpoint có file dự báo GPU để so sánh. Nguồn: [vn_ckpt_check](../results/models/vietnam/checks/20261109T090332Z_9750cce.json).
 
 ## 8. Nên đọc file nào để hiểu tiếp?
 
@@ -125,7 +125,7 @@ Kiểm tra checkpoint CPU là bước chuẩn bị để đưa mô hình vào Sp
 | Luật làm sạch dữ liệu NOAA | [ghcnh-rules.md](notes/ghcnh-rules.md) |
 | Các bước tạo tập Việt Nam | [build_dataset.py](../src/bdwf/spark/build_dataset.py) |
 | Cách chạy một cấu hình train | [run_vn.py](../src/bdwf/ml/run_vn.py), [vn_models.yaml](../config/vn_models.yaml) |
-| Kết quả mô hình | [accuracy.csv](../results/vn/accuracy.csv), [cost.csv](../results/vn/cost.csv) |
+| Kết quả mô hình | [accuracy.csv](../results/models/vietnam/summary/accuracy.csv), [cost.csv](../results/models/vietnam/summary/cost.csv) |
 | Thực hành trên Kaggle | [kaggle_vn_train.ipynb](../notebooks/kaggle_vn_train.ipynb), [kaggle_vn_analysis.ipynb](../notebooks/kaggle_vn_analysis.ipynb) |
 
 Để giới thiệu ngắn với người khác: “Nhóm xây pipeline HDFS và Spark để xử lý dữ liệu khí tượng NOAA thành chuỗi Việt Nam 3 giờ, rồi so sánh iTransformer, DLinear và iTransformer gộp trạm. Hiện đã có tập dữ liệu và kết quả mô hình; phần cụm nhiều máy và dự báo phân tán cần tiếp tục triển khai, đo kiểm.”

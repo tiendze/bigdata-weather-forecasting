@@ -312,8 +312,8 @@ def test_cli_after_run_mismatch_writes_rejected_not_e3_and_exits_3(tmp_path, mon
     monkeypatch.setattr(e3, "_open_spark", lambda cpw, n: FakeSpark())
     assert e3.main(_cli_args(tmp_path, "node-3")) == 3
     res = tmp_path / "res"
-    assert not (res / "E3").exists()                                # không file nào, kể cả summary.csv
-    files = list((res / "E3_rejected").glob("*.json"))
+    assert not list((res / "benchmarks/E3").glob("*.*"))                                # không file nào, kể cả summary.csv
+    files = list((res / "benchmarks/E3/rejected").glob("*.json"))
     assert len(files) == 1
     rec = json.loads(files[0].read_text(encoding="utf-8"))
     assert rec["experiment"] == "E3_rejected" and "node-2" in rec["metrics"]["rejected_reason"]
@@ -328,12 +328,12 @@ def test_cli_ok_writes_result_and_summary_and_passes_cores_per_worker(tmp_path, 
     monkeypatch.setattr(e3, "_open_spark", lambda cpw, n: opened.append((cpw, n)) or FakeSpark())
     assert e3.main(_cli_args(tmp_path, "node-2,node-3", ["--cores-per-worker", "4"])) == 0
     assert opened == [(4, 2)]
-    files = list((tmp_path / "res" / "E3").glob("2*.json"))
+    files = list((tmp_path / "res" / "benchmarks/E3").glob("2*.json"))
     assert len(files) == 1
     rec = json.loads(files[0].read_text(encoding="utf-8"))
     assert rec["experiment"] == "E3" and rec["config"]["workers"] == ["node-2", "node-3"]
     assert rec["config"]["cores_per_worker"] == 4
-    assert (tmp_path / "res" / "E3" / "summary.csv").exists()
+    assert (tmp_path / "res" / "benchmarks/E3" / "summary.csv").exists()
     assert "CẢNH BÁO" in capsys.readouterr().out                    # không có --network-json
 
 
@@ -352,7 +352,7 @@ def test_cli_requires_network_label(tmp_path):
 # ---------- summary ----------
 
 def _results(tmp_path):
-    d = tmp_path / "E3"
+    d = tmp_path / "benchmarks/E3"
     _dump(d, "20261130T000001Z_a.json", _rec(1, ["node-3"], 100.0, 12))
     _dump(d, "20261130T000002Z_b.json", _rec(1, ["node-2", "node-3"], 50.0, 20))
     _dump(d, "20261130T000003Z_c.json", {**_rec(1, ["node-3"], 1.0, 12), "experiment": "E2"})   # không phải E3
@@ -404,7 +404,7 @@ def _timed_rec():
 
 
 def test_attach_monitor_cuts_windows_lists_missing_nodes_and_prefers_e3_csv(tmp_path):
-    d = tmp_path / "res" / "E3"
+    d = tmp_path / "res" / "benchmarks/E3"
     _dump(d, "20261130T000001Z_a.json", _timed_rec())
     mon = tmp_path / "mon"
     _mon_csv(mon / "node-2.csv", "node-2", 0, 40, 50.0)
@@ -423,7 +423,7 @@ def test_attach_monitor_cuts_windows_lists_missing_nodes_and_prefers_e3_csv(tmp_
 
 
 def test_attach_monitor_window_without_samples_recorded_as_error_not_crash(tmp_path):
-    _dump(tmp_path / "res" / "E3", "20261130T000001Z_a.json", _timed_rec())
+    _dump(tmp_path / "res" / "benchmarks/E3", "20261130T000001Z_a.json", _timed_rec())
     mon = tmp_path / "mon"
     _mon_csv(mon / "node-3.csv", "node-3", 0, 15, 30.0)             # chỉ phủ tới giây 14
     out = json.loads(e3.attach_monitor(tmp_path / "res", [mon])[0].read_text(encoding="utf-8"))
@@ -431,7 +431,7 @@ def test_attach_monitor_window_without_samples_recorded_as_error_not_crash(tmp_p
 
 
 def test_attach_monitor_sources_are_posix_paths(tmp_path):
-    _dump(tmp_path / "res" / "E3", "20261130T000001Z_a.json", _timed_rec())
+    _dump(tmp_path / "res" / "benchmarks/E3", "20261130T000001Z_a.json", _timed_rec())
     mon = tmp_path / "mon"
     _mon_csv(mon / "node-3.csv", "node-3", 0, 40, 30.0)
     out = json.loads(e3.attach_monitor(tmp_path / "res", [mon])[0].read_text(encoding="utf-8"))
@@ -439,7 +439,7 @@ def test_attach_monitor_sources_are_posix_paths(tmp_path):
 
 
 def test_attach_monitor_skips_existing_json_unless_force(tmp_path):
-    d = tmp_path / "res" / "E3"
+    d = tmp_path / "res" / "benchmarks/E3"
     _dump(d, "20261130T000001Z_a.json", _timed_rec())
     mon = tmp_path / "mon"
     _mon_csv(mon / "node-3.csv", "node-3", 0, 40, 30.0)
@@ -460,15 +460,15 @@ def _e2_rec(engine):
 
 
 def test_attach_monitor_e2_writes_under_e2_and_pandas_expects_only_node1(tmp_path):
-    d = tmp_path / "res" / "E2"
+    d = tmp_path / "res" / "benchmarks/E2"
     _dump(d, "20261130T000001Z_p.json", _e2_rec("pandas"))
     _dump(d, "20261130T000002Z_s.json", _e2_rec("spark"))
-    _dump(tmp_path / "res" / "E3", "20261130T000003Z_e3.json", _timed_rec())   # không bị E2 đụng tới
+    _dump(tmp_path / "res" / "benchmarks/E3", "20261130T000003Z_e3.json", _timed_rec())   # không bị E2 đụng tới
     mon = tmp_path / "mon"
     _mon_csv(mon / "node-1.csv", "node-1", 0, 40, 60.0)
     written = e3.attach_monitor(tmp_path / "res", [mon], experiment="E2")
     assert [p.parent for p in written] == [d / "monitor"] * 2
-    assert not (tmp_path / "res" / "E3" / "monitor").exists()
+    assert not (tmp_path / "res" / "benchmarks/E3" / "monitor").exists()
     p = json.loads((d / "monitor" / "20261130T000001Z_p.json").read_text(encoding="utf-8"))
     assert set(p["nodes"]) == {"node-1"} and p["missing_nodes"] == []
     assert p["not_applicable_nodes"] == ["node-2", "node-3"]                  # pandas chỉ chạy node-1
@@ -478,19 +478,19 @@ def test_attach_monitor_e2_writes_under_e2_and_pandas_expects_only_node1(tmp_pat
 
 
 def test_attach_monitor_pandas_node1_csv_missing_is_missing_not_not_applicable(tmp_path):
-    _dump(tmp_path / "res" / "E2", "20261130T000001Z_p.json", _e2_rec("pandas"))
+    _dump(tmp_path / "res" / "benchmarks/E2", "20261130T000001Z_p.json", _e2_rec("pandas"))
     out = json.loads(e3.attach_monitor(tmp_path / "res", [tmp_path / "mon"], experiment="E2")[0]
                      .read_text(encoding="utf-8"))
     assert out["missing_nodes"] == ["node-1"] and out["not_applicable_nodes"] == ["node-2", "node-3"]
 
 
 def test_cli_attach_monitor_experiment_and_force_flags(tmp_path):
-    _dump(tmp_path / "res" / "E2", "20261130T000001Z_s.json", _e2_rec("spark"))
+    _dump(tmp_path / "res" / "benchmarks/E2", "20261130T000001Z_s.json", _e2_rec("spark"))
     mon = tmp_path / "mon"
     _mon_csv(mon / "node-1.csv", "node-1", 0, 40, 60.0)
     args = ["attach-monitor", "--experiment", "E2", "--monitor-dir", str(mon), "--out-dir", str(tmp_path / "res")]
     assert e3.main(args) == 0
-    out = tmp_path / "res" / "E2" / "monitor" / "20261130T000001Z_s.json"
+    out = tmp_path / "res" / "benchmarks/E2" / "monitor" / "20261130T000001Z_s.json"
     assert out.exists()
     out.write_text("{}", encoding="utf-8")
     assert e3.main(args) == 0 and out.read_text(encoding="utf-8") == "{}"
@@ -501,7 +501,7 @@ def test_cli_attach_monitor_experiment_and_force_flags(tmp_path):
 
 def test_plot_speedup_and_cpu_write_png(tmp_path):
     pytest.importorskip("matplotlib")
-    d = tmp_path / "res" / "E3"
+    d = tmp_path / "res" / "benchmarks/E3"
     _dump(d, "20261130T000001Z_a.json", _timed_rec() | {})
     for i, (lv, ws, mean, cores) in enumerate([(1, ["node-3"], 100.0, 12), (1, ["node-2", "node-3"], 50.0, 20),
                                                (5, ["node-3"], 500.0, 12), (5, ["node-2", "node-3"], 300.0, 20)]):
@@ -521,7 +521,7 @@ def test_plot_speedup_has_data_locality_caveat(tmp_path, monkeypatch):
     pytest.importorskip("matplotlib")
     from bdwf.experiments import plots
 
-    d = tmp_path / "res" / "E3"
+    d = tmp_path / "res" / "benchmarks/E3"
     _dump(d, "20261130T000010Z_x.json", _rec(1, ["node-3"], 100.0, 12))
     _dump(d, "20261130T000011Z_x.json", _rec(1, ["node-2", "node-3"], 50.0, 20))
     seen = []
@@ -539,7 +539,7 @@ def test_plot_speedup_has_data_locality_caveat(tmp_path, monkeypatch):
 
 
 def test_plot_cpu_keeps_cores_per_worker_variants_apart(tmp_path):
-    d = tmp_path / "res" / "E3"
+    d = tmp_path / "res" / "benchmarks/E3"
     for i, cpw in enumerate([None, 4]):
         rec = _timed_rec()
         rec["config"]["cores_per_worker"] = cpw
@@ -553,7 +553,7 @@ def test_plot_cpu_keeps_cores_per_worker_variants_apart(tmp_path):
 
 def test_plot_cpu_skipped_when_no_monitor_json(tmp_path):
     pytest.importorskip("matplotlib")
-    _dump(tmp_path / "res" / "E3", "20261130T000001Z_a.json", _rec(1, ["node-3"], 100.0, 12))
+    _dump(tmp_path / "res" / "benchmarks/E3", "20261130T000001Z_a.json", _rec(1, ["node-3"], 100.0, 12))
     s, c = tmp_path / "fig" / "e3_speedup.png", tmp_path / "fig" / "e3_cpu.png"
     assert e3.plot_e3(tmp_path / "res", s, c) == [s]
     assert s.exists() and not c.exists()

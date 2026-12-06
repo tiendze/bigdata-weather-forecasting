@@ -27,12 +27,14 @@
 
 **Yêu cầu:** X2
 
-**Files:** `infra/conf/yarn-site.xml.tmpl`, `infra/conf/mapred-site.xml.tmpl`, `infra/docker/entrypoint.sh` (thêm role `resourcemanager`, `nodemanager`), `infra/compose/node1.yaml`, `infra/compose/worker.yaml` (profile `yarn`), `tests/infra/test_render_conf.py` (bổ sung).
+**Files:** `infra/conf/yarn-site.xml.tmpl`, `infra/conf/mapred-site.xml.tmpl`, `infra/docker/entrypoint.sh` (role `resourcemanager`, `nodemanager`), `infra/compose/node1.yaml`, `infra/compose/worker.yaml` (profile `yarn`), `infra/scripts/open-firewall.ps1` và `tests/infra/`.
+
+**Cấu hình:** ResourceManager dùng `NAMENODE_HOST`. Mỗi NodeManager quảng bá `NODE_HOST` trên cổng RPC 8041 và lấy RAM từ `YARN_NODEMANAGER_MEMORY_MB`. Job MapReduce dùng `-Dmapreduce.framework.name=yarn`. Firewall giữ phạm vi Tailscale và chỉ thêm cổng YARN khi dùng `-Yarn`. Dải cổng 10040–10055 phục vụ RPC của ApplicationMaster, cổng 13562 phục vụ shuffle.
 
 **Tiêu chí kiểm tra:**
-- [ ] Test render: `yarn.resourcemanager.hostname` = `NAMENODE_HOST`; bộ nhớ NodeManager lấy từ biến theo node; không IP cứng. **[Claude chạy]**
-- [ ] UI 8088 thấy 3 NodeManager; job mẫu `hadoop-mapreduce-examples pi` chạy xong. **[Người dùng chạy]**
-- [ ] Mở thêm cổng YARN trong `open-firewall.ps1` (8088, 8030–8033, 8040, 8042) và cập nhật `tests/infra/test_ports.py`.
+- [x] Test render: `yarn.resourcemanager.hostname` = `NAMENODE_HOST`, bộ nhớ NodeManager lấy từ biến theo node và template không có IP cứng. **[Claude chạy]**
+- [x] Thêm cổng YARN vào `open-firewall.ps1` sau cờ `-Yarn` và cập nhật test cổng, Compose. **[Claude chạy]** `python -m pytest tests/infra -q` báo 76 test qua.
+- [ ] UI 8088 thấy 3 NodeManager ở trạng thái `RUNNING` và job mẫu `pi` có ứng dụng MapReduce `SUCCEEDED` trên YARN. **[Người dùng chạy]** Xem [lệnh cho từng node](../../../infra/README.md#yarn-cho-mapreduce-phase-8-x2).
 
 ### Task 2: Job MapReduce và job Spark tương ứng
 

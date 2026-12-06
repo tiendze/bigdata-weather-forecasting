@@ -9,7 +9,7 @@ PNG_MAGIC = b"\x89PNG"
 
 def acc_df(models="ABP", horizons=(8, 16)) -> pd.DataFrame:
     rows = [{"model": m, "horizon": h, "mse_norm": 0.4 + 0.01 * h + 0.02 * i, "mae_norm": 0.4, "n_points": 100,
-             "result_file": f"results/vn_accuracy/{m}{h}.json"}
+             "result_file": f"results/models/vietnam/runs/{m}{h}.json"}
             for i, m in enumerate(models) for h in horizons]
     return pd.DataFrame(rows)
 
@@ -18,7 +18,7 @@ def cost_df(models="ABP", horizons=(8, 16)) -> pd.DataFrame:
     rows = [{"model": m, "horizon": h, "n_params": 1000 * (i + 1), "sec_per_epoch_mean": 10.0, "epochs_run": 3,
              "train_seconds_total": 30.0 * (i + 1) + h, "peak_gpu_mem_mb": 100.0, "latency_ms_per_batch": 3.0,
              "samples_per_s": 9000.0, "network_windows_per_s": 400.0 * (i + 1), "device": "cuda",
-             "result_file": f"results/E4/{m}{h}.json"}
+             "result_file": f"results/benchmarks/E4/{m}{h}.json"}
             for i, m in enumerate(models) for h in horizons]
     return pd.DataFrame(rows)
 

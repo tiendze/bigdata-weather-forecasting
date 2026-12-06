@@ -2,7 +2,7 @@
 
 Job thống kê mô tả dataset (FR-PRO-4): hồ sơ dữ liệu thô của một năm, phân phối Δt giữa hai quan trắc
 trên /curated, độ phủ đặc trưng theo trạm x kênh trên /features, và dung lượng các vùng trên HDFS. Ghi
-`results/p3_describe/*.json` (qua `write_result`) cùng `raw_profile.json`, `interval_profile.json`,
+`results/pipeline/profile/runs/*.json` (qua `write_result`) cùng `raw_profile.json`, `interval_profile.json`,
 `feature_profile.csv` vào `--out-dir` (đường dẫn cục bộ, tính từ thư mục làm việc của driver; trong
 container dùng `docker exec -w /workspace`). Đọc dữ liệu thô qua thư mục lá `year=YYYY`. Chạy:
 
@@ -39,7 +39,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--format", choices=["psv", "parquet"], default="parquet", help="định dạng đọc để lập hồ sơ thô")
     p.add_argument("--countries", default="VM", help="mã nước của curated dùng cho hồ sơ Δt, phân tách bằng dấu phẩy")
     p.add_argument("--rules", default="config/ghcnh_rules.yaml", help="tính từ thư mục làm việc của driver")
-    p.add_argument("--out-dir", default="results/describe", help="nơi ghi JSON/CSV nhỏ (cục bộ)")
+    p.add_argument("--out-dir", default="results/pipeline/profile", help="nơi ghi JSON/CSV nhỏ (cục bộ)")
     a = p.parse_args(argv)
     a.countries = [c.strip() for c in a.countries.split(",") if c.strip()]
     return a

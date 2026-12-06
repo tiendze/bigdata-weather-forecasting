@@ -16,7 +16,7 @@
 
 Áp dụng toàn bộ mục 2 của kế hoạch tổng. Riêng phase này:
 
-- Không viết con số nào mà không kèm đường dẫn file kết quả ngay cạnh, dạng `(results/E3/summary.csv)`.
+- Không viết con số nào mà không kèm đường dẫn file kết quả ngay cạnh, dạng `(results/benchmarks/E3/summary.csv)`.
 - Phân biệt rõ ba loại trong ghi chú: **số đo** (có file), **giả thuyết/giải thích** (ghi rõ là giả thuyết), **quyết định thiết kế** (trích AD-*/PD-*).
 - Ghi rõ code gốc (thuml) vs code nhóm; ghi rõ mọi phần chạy mô phỏng (nếu có); ghi rõ chỉnh look-back/số trạm là phân tích, không phải cải tiến.
 
@@ -56,7 +56,7 @@ def check_links(md_dir: Path, repo_root: Path) -> list[str]
 - Ch1: bối cảnh, bài toán, giá trị cần chứng minh (PRD §1); phạm vi và phi mục tiêu.
 - Ch2: HDFS, MapReduce, Spark/RDD, Structured Streaming, Parquet, iTransformer, DLinear, Transformer; trích references.md (P1–P8, H*, S*).
 - Ch3: sơ đồ kiến trúc + pipeline (Mermaid từ `docs/architecture.md`, cập nhật theo hệ thống thật); bố cục HDFS; quy tắc làm sạch (`docs/notes/ghcnh-rules.md`); lý do các AD-*/PD-*; phân vai Hadoop/Spark/GPU.
-- Ch4: môi trường (`results/env/*.json`, điều kiện mạng); tái hiện Weather (`results/weather/comparison.*`); kết quả VN (`results/vn/*`); E1–E8, X3 (mỗi mục: thiết lập, bảng/hình, giải thích, hạn chế).
+- Ch4: môi trường (`results/cluster/env/*.json`, điều kiện mạng); tái hiện Weather (`results/models/weather/comparison.*`); kết quả VN (`results/models/vietnam/summary/*`); E1–E8, X3 (mỗi mục: thiết lập, bảng/hình, giải thích, hạn chế).
 - Ch5: kết luận, hạn chế (mạng internet giữa node, Kaggle, quy mô test VN nhỏ, các phần mô phỏng nếu có), hướng phát triển.
 
 **Tiêu chí kiểm tra:**
@@ -68,7 +68,7 @@ def check_links(md_dir: Path, repo_root: Path) -> list[str]
 
 **Tiêu chí kiểm tra:**
 - [ ] Trả lời từng câu hỏi PRD §8.3 (vì sao nhanh/chậm hơn, khi dữ liệu tăng thì sao, điểm hòa vốn, Hadoop/Spark đóng góp gì, đánh đổi độ chính xác ↔ tốc độ, tái hiện có gần paper không), mỗi câu trỏ về file kết quả.
-- [ ] Đi qua từng phản mục tiêu ở spec §2 và luật cứng CLAUDE.md §3, ghi bằng chứng đã tuân thủ (ví dụ: `step_hours=3` trong `meta.json`; `n_points` bằng nhau trong `results/vn/accuracy.csv`; `"cluster"` trong file kết quả E3).
+- [ ] Đi qua từng phản mục tiêu ở spec §2 và luật cứng CLAUDE.md §3, ghi bằng chứng đã tuân thủ (ví dụ: `step_hours=3` trong `meta.json`; `n_points` bằng nhau trong `results/models/vietnam/summary/accuracy.csv`; `"cluster"` trong file kết quả E3).
 - [ ] Người dùng đọc và xác nhận checklist trước khi nhóm viết bản chính thức.
 
 **Phase 9 xong khi:** `report/` có dàn ý, 5 file ghi chú, `traceability.md`, `checklist.md`; `check_links` không còn link hỏng.

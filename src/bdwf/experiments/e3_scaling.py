@@ -7,14 +7,14 @@ số lõi. Báo cáo phải phân tích điểm này (xem task_locality của E2
 
 Số worker đổi bằng cách người dùng dừng/bật service `spark-worker` trên từng node; code KHÔNG tự đổi. Trước khi đo, code so
 tập host executor thật với `--workers`; lệch thì từ chối (exit 2) và không ghi gì, tránh gắn nhãn sai ("không giả cụm"). Kiểm hai lớp: host executor VÀ worker ALIVE của master (GET UI master /json/), cả hai
-phải đúng và ổn định `--stable-s` giây. Sau khi đo, executor lệch thì bản ghi vào results/E3_rejected (exit 3), không vào E3.
+phải đúng và ổn định `--stable-s` giây. Sau khi đo, executor lệch thì bản ghi vào results/benchmarks/E3/rejected (exit 3), không vào E3.
 
 Các bước (trong container bdwf-tools, thư mục /workspace):
     python -m bdwf.experiments.e3_scaling run --level 1 --workers node-2,node-3 --network-label tailscale-internet \\
-        --network-json results/E3/network.json
+        --network-json results/benchmarks/E3/network.json
     python -m bdwf.experiments.e3_scaling attach-monitor --monitor-dir logs/monitor/collected   # CPU/RAM/mạng từng node
-    python -m bdwf.experiments.e3_scaling attach-monitor --experiment E2 ...   # như trên cho results/E2 (--force: ghi đè)
-    python -m bdwf.experiments.e3_scaling summary              # dựng lại results/E3/summary.csv
+    python -m bdwf.experiments.e3_scaling attach-monitor --experiment E2 ...   # như trên cho results/benchmarks/E2 (--force: ghi đè)
+    python -m bdwf.experiments.e3_scaling summary              # dựng lại results/benchmarks/E3/summary.csv
     python -m bdwf.experiments.e3_scaling plot                 # results/figures/e3_*.png (cần matplotlib: máy host)
 
 `--cores-per-worker N` đặt spark.executor.cores=N và spark.cores.max=N*số worker khi TẠO phiên Spark (conf khởi động, phiên
@@ -34,7 +34,7 @@ from pathlib import Path
 from typing import Callable
 
 from bdwf.common.monitor import summarize_interval
-from bdwf.common.results import write_result
+from bdwf.common.results import result_directory, result_files, write_result
 from bdwf.experiments.e1_formats import NETWORK_WARNING, cluster_label, spark_node_config
 from bdwf.experiments.e2_job import RULES_PATH, apply_packing, e2_level, level_files, level_manifests, repeat_level
 from bdwf.experiments.e2_job import load_records as e2_load_records
@@ -173,7 +173,7 @@ def _open_spark(cores_per_worker: int | None, n_workers: int):
 
 
 def e3_run(level: int, workers: list[str], cores_per_worker: int | None = None, *, network_label: str, spark=None,
-           n_measured: int = 3, manifests_dir: str | Path = "results/manifests", rules_path: str | Path = RULES_PATH,
+           n_measured: int = 3, manifests_dir: str | Path = "results/cluster/manifests", rules_path: str | Path = RULES_PATH,
            wait_s: float = 60.0, poll_s: float = 2.0, stable_s: float = 5.0, network: dict | None = None,
            master_ui: str | None = None, fetch_json: Callable[[str], dict] | None = None) -> dict:
     """Đo job E2 (Spark, one-file) ở `level` với đúng tập `workers` (1 lần đầu + `n_measured` lần). Trả
@@ -217,10 +217,10 @@ def e3_run(level: int, workers: list[str], cores_per_worker: int | None = None, 
 # ---------- đọc kết quả, speedup ----------
 
 def load_records(results_dir: str | Path = "results") -> list[tuple[str, dict]]:
-    """[(tên file, bản ghi)] của results/E3/*.json có experiment == "E3" (bỏ network.json, JSON hỏng, thư mục con), sắp theo tên
+    """[(tên file, bản ghi)] của results/benchmarks/E3/*.json có experiment == "E3" (bỏ network.json, JSON hỏng, thư mục con), sắp theo tên
     (= theo thời gian)."""
     out = []
-    for p in sorted((Path(results_dir) / "E3").glob("*.json")):
+    for p in result_files(results_dir, "E3"):
         try:
             rec = json.loads(p.read_text(encoding="utf-8"))
         except ValueError:
@@ -270,7 +270,7 @@ def speedup_rows(records: list[tuple[str, dict]]) -> list[dict]:
 
 
 def write_summary_csv(results_dir: str | Path = "results") -> Path:
-    out = Path(results_dir) / "E3" / "summary.csv"
+    out = result_directory(results_dir, "E3") / "summary.csv"
     out.parent.mkdir(parents=True, exist_ok=True)
     with open(out, "w", encoding="utf-8", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=SUMMARY_COLUMNS)
@@ -329,8 +329,9 @@ def attach_monitor(results_dir: str | Path, monitor_dirs: list[Path], *, experim
         records = e5_load_records(results_dir)
     written = []
     for name, rec in records:
-        path = Path(results_dir) / experiment / "monitor" / name
-        if path.exists() and not force:
+        path = result_directory(results_dir, experiment) / "monitor" / name
+        legacy = Path(results_dir) / experiment / "monitor" / name
+        if not force and (path.exists() or legacy.exists()):
             continue
         m, c = rec["metrics"], rec["config"]
         first, runs = m.get("first_run"), m.get("runs", [])
@@ -362,7 +363,10 @@ def attach_monitor(results_dir: str | Path, monitor_dirs: list[Path], *, experim
 
 def _load_monitor(results_dir: str | Path) -> list[dict]:
     out = []
-    for p in sorted((Path(results_dir) / "E3" / "monitor").glob("*.json")):
+    folders = (Path(results_dir) / "E3" / "monitor", result_directory(results_dir, "E3") / "monitor")
+    paths = {p.name: p for folder in folders for p in folder.glob("*.json")}
+    for name in sorted(paths):
+        p = paths[name]
         try:
             out.append(json.loads(p.read_text(encoding="utf-8")))
         except ValueError:
@@ -383,7 +387,7 @@ def cpu_config_data(results_dir: str | Path) -> dict[str, dict]:
 def plot_e3(results_dir: str | Path, speedup_png: str | Path, cpu_png: str | Path) -> list[Path]:
     """`e3_speedup.png`: x = số node, y = speedup (bản ghi mới nhất mỗi (mạng, mức, cores/worker, số node)), mỗi đường một
     (mức, cores/worker), kiểu điểm theo network_label, đường lý tưởng y = x nét đứt. `e3_cpu.png`: CPU trung bình từng
-    node (trung bình `cpu_pct_mean` các lần đo) mỗi cấu hình, từ results/E3/monitor; không có monitor thì bỏ qua hình
+    node (trung bình `cpu_pct_mean` các lần đo) mỗi cấu hình, từ results/benchmarks/E3/monitor; không có monitor thì bỏ qua hình
     này. Trả danh sách PNG đã ghi."""
     from bdwf.experiments.plots import _pyplot, _save
 
@@ -456,7 +460,7 @@ def _cmd_run(a, ap) -> int:
     print(f"cụm: {c['cluster']} ({c['n_nodes']} worker {c['workers']}, {c['total_cores']} lõi)")
     if c["after_run_problem"]:
         reason = f"tập executor sau khi đo khác --workers: {c['after_run_problem']}"
-        print(f"TỪ CHỐI KẾT QUẢ: {reason}. Không ghi vào results/E3; bản ghi để ở E3_rejected, không dùng làm số đo.")
+        print(f"TỪ CHỐI KẾT QUẢ: {reason}. Không ghi vào results/benchmarks/E3; bản ghi để ở E3_rejected, không dùng làm số đo.")
         print(f"đã ghi {write_result('E3_rejected', c, {**result, 'rejected_reason': reason}, out_dir=a.out_dir)}")
         return 3
     if c["total_cores"] != c["total_cores_before_run"]:
@@ -476,7 +480,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="E3: Spark trên 1 / 2 / 3 node (speedup, efficiency)")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
-    r = sub.add_parser("run", help="đo một mức với tập worker hiện có (1 lần đầu + n lần đo), ghi results/E3/*.json")
+    r = sub.add_parser("run", help="đo một mức với tập worker hiện có (1 lần đầu + n lần đo), ghi results/benchmarks/E3/*.json")
     r.add_argument("--level", type=int, required=True)
     r.add_argument("--workers", required=True, help="các worker đang chạy, ví dụ node-2,node-3")
     r.add_argument("--cores-per-worker", type=int, default=None,
@@ -488,11 +492,11 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--stable-s", type=float, default=5.0,
                    help="tập executor (và worker ALIVE của master) phải giữ đúng liên tục bấy nhiêu giây trước khi đo")
     r.add_argument("--master-ui", help="URL UI của master, mặc định http://<host master>:8080 (đọc <URL>/json/)")
-    r.add_argument("--manifests-dir", type=Path, default=Path("results/manifests"))
+    r.add_argument("--manifests-dir", type=Path, default=Path("results/cluster/manifests"))
     r.add_argument("--rules", type=Path, default=RULES_PATH)
     r.add_argument("--out-dir", type=Path, default=Path("results"))
 
-    s = sub.add_parser("summary", help="dựng lại results/E3/summary.csv")
+    s = sub.add_parser("summary", help="dựng lại results/benchmarks/E3/summary.csv")
     s.add_argument("--out-dir", type=Path, default=Path("results"))
 
     m = sub.add_parser("attach-monitor", help="gắn CPU/RAM/mạng từng node vào từng kết quả E3 hoặc E2 "

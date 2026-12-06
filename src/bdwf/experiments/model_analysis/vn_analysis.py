@@ -15,7 +15,7 @@ chênh lệch nhỏ chưa đủ để kết luận.
 
 Bản ghi thiếu (chưa train) không làm chương trình lỗi: CLI liệt kê ô thiếu và ghi phần đã có.
 Chạy: python -m bdwf.experiments.vn_analysis [--results-dir results] [--data data/vn_3h] [--checkpoints-dir checkpoints]
-          [--out-dir results/vn] [--figures-dir results/figures] [--sizes 10,20]
+          [--out-dir results/models/vietnam/summary] [--figures-dir results/figures] [--sizes 10,20]
 """
 from __future__ import annotations
 
@@ -94,7 +94,7 @@ def _check_same(values: dict, what: str, context: str) -> None:
 # ---------- look-back ----------
 
 def build_lookback_table(results_dir: Path) -> tuple[pd.DataFrame, list[tuple[str, int]]]:
-    """Bảng look-back từ `results_dir/vn_accuracy`: horizon 16, stations_arg "all", seed 2021, A/B/P.
+    """Bảng look-back từ bản ghi vn_accuracy: horizon 16, stations_arg "all", seed 2021, A/B/P.
 
     Mỗi (model, lookback) lấy bản ghi có `timestamp_utc` mới nhất. Trả về (bảng, danh sách (model, lookback) còn thiếu).
     Cột: model, lookback, mse_norm, mae_norm, <kênh>_mae_phys, n_points, result_file. ValueError (nêu `n_points` hoặc
@@ -263,10 +263,10 @@ def plot_stations(df: pd.DataFrame, png: Path) -> Path:
 
 def main(argv: list[str] | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
     ap = argparse.ArgumentParser(description="Phân tích thực nghiệm look-back / số trạm trên tập Việt Nam")
-    ap.add_argument("--results-dir", default="results", help="thư mục gốc chứa vn_accuracy/")
+    ap.add_argument("--results-dir", default="results", help="thư mục gốc chứa bản ghi độ chính xác Việt Nam")
     ap.add_argument("--data", default="data/vn_3h", help="thư mục dữ liệu VN (meta.json, coverage.json, wide_*.parquet)")
     ap.add_argument("--checkpoints-dir", default="checkpoints", help="thư mục chứa <M>_h16_l96/test_preds.npz")
-    ap.add_argument("--out-dir", default="results/vn", help="thư mục ghi lookback.csv, stations.csv")
+    ap.add_argument("--out-dir", default="results/models/vietnam/summary", help="thư mục ghi lookback.csv, stations.csv")
     ap.add_argument("--figures-dir", default="results/figures", help="thư mục ghi lookback.png, stations.png")
     ap.add_argument("--sizes", default=",".join(map(str, SIZES)), help="các N của tập con trạm, ngăn bởi dấu phẩy")
     args = ap.parse_args(argv)

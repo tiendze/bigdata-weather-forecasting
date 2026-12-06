@@ -47,15 +47,15 @@ Phần RAM còn lại (5-6 GB) dành cho Windows; cách tính nằm ở chú th�
 docker run --rm --network host -v "$PWD:/workspace" -w /workspace -e PYTHONPATH=/workspace/src --entrypoint bash bdwf-node:0.1 infra/scripts/print_versions.sh node-2 tailscale-3-node
 ```
 
-Gửi file `results/env/node-2.json` (hoặc `node-3.json`) cho node-1.
+Gửi file `results/cluster/env/node-2.json` (hoặc `node-3.json`) cho node-1.
 
 ## Ingest phần dữ liệu của node (E2/E3)
 
-Node-1 chia file NOAA cho từng node rồi báo bạn `git pull` để có `results/manifests/ladder_<mức>_node-N.csv` (`<mức>` = mức GB, lớn nhất chứa cả các mức nhỏ). Trong Ubuntu, thư mục gốc repo (node-3 đổi `node-2` thành `node-3`; `<mức>` do node-1 báo):
+Node-1 chia file NOAA cho từng node rồi báo bạn `git pull` để có `results/cluster/manifests/ladder_<mức>_node-N.csv` (`<mức>` = mức GB, lớn nhất chứa cả các mức nhỏ). Trong Ubuntu, thư mục gốc repo (node-3 đổi `node-2` thành `node-3`; `<mức>` do node-1 báo):
 
 ```bash
 docker compose -f infra/compose/worker.yaml --profile tools up -d tools
-docker exec -it -w /workspace bdwf-tools python -m bdwf.ingest.ghcnh_ingest --manifest-in results/manifests/ladder_<mức>_node-2.csv --replication 1 --workers 4 --node node-2 --manifest results/manifests/ingested_<mức>_node-2.csv
+docker exec -it -w /workspace bdwf-tools python -m bdwf.ingest.ghcnh_ingest --manifest-in results/cluster/manifests/ladder_<mức>_node-2.csv --replication 1 --workers 4 --node node-2 --manifest results/cluster/manifests/ingested_<mức>_node-2.csv
 ```
 
 Mẫu tên: `ladder_<mức>_node-N.csv` (đầu vào), `ingested_<mức>_node-N.csv` (kết quả, gửi lại node-1). Lệnh chạy lâu; bị ngắt thì chạy lại đúng lệnh đó, file đã có trong HDFS được bỏ qua. Muốn dừng: Ctrl+C **một lần** rồi chờ các file đang dở xong. Báo `ingest khác đang chạy` nghĩa là lần trước còn chạy trong container: chờ nó xong (xem bằng `docker exec bdwf-tools ps aux`).

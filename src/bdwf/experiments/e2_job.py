@@ -8,10 +8,10 @@ Các bước (trong container bdwf-tools, thư mục /workspace):
     python -m bdwf.experiments.e2_job fetch --level 1          # bản sao cục bộ cho Pandas: $BDWF_E2_DIR/psv/
     python -m bdwf.experiments.e2_job run --engine pandas --level 1
     python -m bdwf.experiments.e2_job run --engine spark --level 1 --spark-packing default --network-json ...
-    python -m bdwf.experiments.e2_job summary                  # dựng lại results/E2/summary.csv
+    python -m bdwf.experiments.e2_job summary                  # dựng lại results/benchmarks/E2/summary.csv
     python -m bdwf.experiments.e2_job plot                     # results/figures/e2.png (cần matplotlib: máy host)
 
-Danh sách file của mức = hợp các manifest results/manifests/ladder_<mức>_node-*.csv (bỏ trùng key), không glob thư mục.
+Danh sách file của mức = hợp các manifest results/cluster/manifests/ladder_<mức>_node-*.csv (bỏ trùng key), không glob thư mục.
 Pandas chạy trong tiến trình con: tiến trình cha đo RSS + swap của nó và kill khi chạm giới hạn (xem OOM_DEFINITION).
 pandas, pyspark, matplotlib import trễ: tiến trình cha của Pandas không nạp pandas, summary không cần Spark.
 """
@@ -35,7 +35,7 @@ from typing import Callable, NamedTuple
 import psutil
 
 from bdwf.common.monitor import now_utc_iso
-from bdwf.common.results import write_result
+from bdwf.common.results import result_directory, result_files, write_result
 from bdwf.common.stats import summarize_runs
 from bdwf.common.timing import Timer
 from bdwf.experiments.e1_formats import NETWORK_WARNING, cluster_label, spark_node_config
@@ -320,14 +320,14 @@ def e2_dir_problem(path: str | Path, mounts: list[tuple[str, str]]) -> str | Non
     return None
 
 
-def level_manifests(level: int, manifests_dir: str | Path = "results/manifests") -> list[Path]:
+def level_manifests(level: int, manifests_dir: str | Path = "results/cluster/manifests") -> list[Path]:
     found = sorted(Path(manifests_dir).glob(f"ladder_{int(level)}_node-*.csv"))
     if not found:
         raise FileNotFoundError(f"không có {manifests_dir}/ladder_{level}_node-*.csv")
     return found
 
 
-def level_files(level: int, manifests_dir: str | Path = "results/manifests") -> list[LevelFile]:
+def level_files(level: int, manifests_dir: str | Path = "results/cluster/manifests") -> list[LevelFile]:
     """Hợp các dòng của ladder_<mức>_node-*.csv, bỏ trùng key (giữ thứ tự). Không lọc theo status (dòng là 'planned')."""
     out, seen = [], set()
     for m in level_manifests(level, manifests_dir):
@@ -410,7 +410,7 @@ def fetch_level(files: list[LevelFile], e2_dir: str | Path, hdfs, reserve_gb: fl
 
 # ---------- một lần đo, lặp 1 + n lần ----------
 
-def e2_level(level: int, engine: str, *, spark=None, manifests_dir: str | Path = "results/manifests",
+def e2_level(level: int, engine: str, *, spark=None, manifests_dir: str | Path = "results/cluster/manifests",
              e2_dir: str | Path | None = None, rules_path: str | Path = RULES_PATH, mem_cap_gb: float = 7.0,
              poll_s: float = 0.2) -> dict:
     """Một lần đo job E2 ở `level` bằng `engine` ('pandas': bản sao cục bộ trong `e2_dir`; 'spark': `hdfs://` +
@@ -461,9 +461,9 @@ def repeat_level(fn: Callable[[], dict], n_measured: int = 3) -> dict:
 # ---------- kết quả, tóm tắt, hình ----------
 
 def load_records(results_dir: str | Path = "results") -> list[tuple[str, dict]]:
-    """[(tên file, bản ghi)] của results/E2/*.json có experiment == "E2" (bỏ network.json, JSON hỏng...), sắp theo tên."""
+    """[(tên file, bản ghi)] của results/benchmarks/E2/*.json có experiment == "E2" (bỏ network.json, JSON hỏng...), sắp theo tên."""
     out = []
-    for p in sorted((Path(results_dir) / "E2").glob("*.json")):
+    for p in result_files(results_dir, "E2"):
         try:
             rec = json.loads(p.read_text(encoding="utf-8"))
         except ValueError:
@@ -530,7 +530,7 @@ def write_summary_csv(results_dir: str | Path = "results", log: Callable[[str], 
     records = load_records(results_dir)
     for p in level_agreement(records)[1]:
         log(f"CẢNH BÁO: hai engine cho kết quả khác nhau, {p}")
-    out = Path(results_dir) / "E2" / "summary.csv"
+    out = result_directory(results_dir, "E2") / "summary.csv"
     out.parent.mkdir(parents=True, exist_ok=True)
     with open(out, "w", encoding="utf-8", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=SUMMARY_COLUMNS)
@@ -653,7 +653,7 @@ def _cmd_run(a, ap) -> int:
 
 
 def _cmd_fetch(a, ap) -> int:
-    """Mỗi lần gọi ghi một bản ghi `<out-dir>/E2_fetch/*.json` (kể cả khi từ chối): số liệu kiểm chỗ trống, quyết
+    """Mỗi lần gọi ghi một bản ghi `<out-dir>/benchmarks/E2/fetch/*.json` (kể cả khi từ chối): số liệu kiểm chỗ trống, quyết
     định, số file tải/có sẵn/lỗi và thời gian. Thư mục riêng nên bảng tóm tắt E2 không đọc nhầm."""
     if not a.e2_dir:
         ap.error("thiếu --e2-dir (hoặc biến BDWF_E2_DIR)")
@@ -700,14 +700,14 @@ def main(argv: list[str] | None = None) -> int:
     f = sub.add_parser("fetch", help="chép file của mức từ HDFS về $BDWF_E2_DIR/psv (chạy lại được)")
     f.add_argument("--level", type=int, required=True)
     f.add_argument("--e2-dir", default=e2_default)
-    f.add_argument("--manifests-dir", type=Path, default=Path("results/manifests"))
+    f.add_argument("--manifests-dir", type=Path, default=Path("results/cluster/manifests"))
     f.add_argument("--reserve-gb", type=float, default=20.0)
     f.add_argument("--host-fs", type=Path, action="append", default=None,
                    help="thư mục trên ổ Windows thật để kiểm chỗ trống (mặc định: thư mục hiện tại, /workspace = C:)")
     f.add_argument("--workers", type=int, default=1, help="số lệnh `hdfs dfs -get` chạy song song")
-    f.add_argument("--out-dir", type=Path, default=Path("results"), help="ghi bản ghi vào <out-dir>/E2_fetch/")
+    f.add_argument("--out-dir", type=Path, default=Path("results"), help="ghi bản ghi vào <out-dir>/benchmarks/E2/fetch/")
 
-    r = sub.add_parser("run", help="đo một mức bằng một engine (1 lần đầu + n lần đo), ghi results/E2/*.json")
+    r = sub.add_parser("run", help="đo một mức bằng một engine (1 lần đầu + n lần đo), ghi results/benchmarks/E2/*.json")
     r.add_argument("--engine", choices=["pandas", "spark"], required=True)
     r.add_argument("--level", type=int, required=True)
     r.add_argument("--n-measured", type=int, default=3)
@@ -716,11 +716,11 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--spark-packing", choices=PACKINGS, default="default")
     r.add_argument("--network-json", type=Path)
     r.add_argument("--e2-dir", default=e2_default)
-    r.add_argument("--manifests-dir", type=Path, default=Path("results/manifests"))
+    r.add_argument("--manifests-dir", type=Path, default=Path("results/cluster/manifests"))
     r.add_argument("--rules", type=Path, default=RULES_PATH)
     r.add_argument("--out-dir", type=Path, default=Path("results"))
 
-    s = sub.add_parser("summary", help="dựng lại results/E2/summary.csv")
+    s = sub.add_parser("summary", help="dựng lại results/benchmarks/E2/summary.csv")
     s.add_argument("--out-dir", type=Path, default=Path("results"))
     p = sub.add_parser("plot", help="vẽ results/figures/e2.png (cần matplotlib)")
     p.add_argument("--out-dir", type=Path, default=Path("results"))

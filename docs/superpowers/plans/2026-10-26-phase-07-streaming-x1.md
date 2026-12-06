@@ -62,7 +62,7 @@
 
 **Yêu cầu:** E7
 
-**Files:** `src/bdwf/experiments/e7_stream.py`, `tests/experiments/test_e7.py`, `results/E7/*.json`, `results/E7/summary.csv`, `results/figures/e7_*.png`.
+**Files:** `src/bdwf/experiments/e7_stream.py`, `tests/experiments/test_e7.py`, `results/benchmarks/E7/*.json`, `results/benchmarks/E7/summary.csv`, `results/figures/e7_*.png`.
 
 **Interfaces:** `latency_stats(pred_df: pd.DataFrame) -> dict` (p50, p95, p99, max của latency đầu-cuối; throughput message/giây; thời gian xử lý micro-batch lấy từ `StreamingQueryProgress` đã ghi log); so với batch = thời gian `predict_windows` cho cùng số cửa sổ (Phase 6).
 
@@ -71,4 +71,4 @@
 - [x] Đo ở các hệ số phát lại (chốt khi bổ sung bước, ví dụ 360× / 3 600× / 36 000×, tức 1 mốc mỗi 30 s / 3 s / 0,3 s) tới khi hệ thống không theo kịp (backlog tăng); ghi điểm đó. **[Người dùng chạy]**
 - [x] `summary.csv` + hình latency theo tốc độ phát lại, so với batch.
 
-**Phase 7 xong khi:** luồng Kafka → Streaming → dự báo → dashboard chạy được; `results/E7/` có latency p50/p95/p99 và throughput thật ở nhiều tốc độ phát lại.
+**Phase 7 xong khi:** luồng Kafka → Streaming → dự báo → dashboard chạy được; `results/benchmarks/E7/` có latency p50/p95/p99 và throughput thật ở nhiều tốc độ phát lại.

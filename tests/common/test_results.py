@@ -16,6 +16,34 @@ def test_write_result_has_required_keys(tmp_path):
     assert p.parent == tmp_path / "demo"
 
 
+def test_model_result_writes_to_grouped_directory(tmp_path):
+    path = write_result("vn_accuracy", {}, {}, out_dir=tmp_path, env={})
+    assert path.parent == tmp_path / "models" / "vietnam" / "runs"
+    assert json.loads(path.read_text(encoding="utf-8"))["experiment"] == "vn_accuracy"
+
+
+def test_profile_run_writes_separately_from_profile_artifacts(tmp_path):
+    path = write_result("p3_describe", {}, {}, out_dir=tmp_path, env={})
+    assert path.parent == tmp_path / "pipeline" / "profile" / "runs"
+    assert json.loads(path.read_text(encoding="utf-8"))["experiment"] == "p3_describe"
+
+
+def test_benchmark_prepare_writes_under_parent_benchmark(tmp_path):
+    path = write_result("E5_prepare", {}, {}, out_dir=tmp_path, env={})
+    assert path.parent == tmp_path / "benchmarks" / "E5" / "prepare"
+    assert json.loads(path.read_text(encoding="utf-8"))["experiment"] == "E5_prepare"
+
+
+def test_result_files_reads_old_and_new_layouts(tmp_path):
+    current = write_result("vn_accuracy", {}, {}, out_dir=tmp_path, env={})
+    legacy = tmp_path / "vn_accuracy"
+    legacy.mkdir()
+    old = legacy / "old.json"
+    old.write_text("{}", encoding="utf-8")
+    (legacy / current.name).write_bytes(current.read_bytes())
+    assert results.result_files(tmp_path, "vn_accuracy") == [current, old]
+
+
 def test_write_result_records_git_status_porcelain(tmp_path, monkeypatch):
     """Kèm `git_status_porcelain` (cả file untracked) để lần sau chẩn đoán được vì sao git_dirty = true."""
     monkeypatch.setattr(results, "git_commit", lambda: ("a" * 40, False))

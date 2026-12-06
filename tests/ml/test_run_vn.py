@@ -44,8 +44,8 @@ def read(path):
 
 def test_run_vn_writes_results_and_checkpoint(long_export, tmp_path):
     path = run("P", long_export, tmp_path, "--save-preds")
-    assert path.parent == tmp_path / "results" / "vn_accuracy"
-    assert (tmp_path / "results" / "vn_accuracy").exists() and (tmp_path / "results" / "E4").exists()
+    assert path.parent == tmp_path / "results" / "models" / "vietnam" / "runs"
+    assert (tmp_path / "results" / "models" / "vietnam" / "runs").exists() and (tmp_path / "results" / "benchmarks/E4").exists()
     run_dir = tmp_path / "ckpt" / f"P_h{HZ}_l{LB}"
     assert (run_dir / "best_state.pt").exists() and (run_dir / "test_preds.npz").exists()
 
@@ -64,7 +64,7 @@ def test_run_vn_writes_results_and_checkpoint(long_export, tmp_path):
     npz = np.load(run_dir / "test_preds.npz")
     assert npz["pred"].shape == npz["target"].shape == npz["mask"].shape == (N_TEST_WINDOWS, HZ, 16)
 
-    (e4_path,) = list((tmp_path / "results" / "E4").glob("*.json"))
+    (e4_path,) = list((tmp_path / "results" / "benchmarks/E4").glob("*.json"))
     e4 = read(e4_path)["metrics"]
     assert {"n_params", "sec_per_epoch", "epochs_run", "train_seconds_total", "peak_gpu_mem_mb",
             "latency_ms_per_batch", "samples_per_s", "network_windows_per_s", "device", "batch_size"} <= set(e4)
@@ -110,7 +110,7 @@ def test_vn_tables_round_trip_on_real_run_output(long_export, tmp_path, monkeypa
 
 def test_e4_network_windows_per_s_divides_by_stations_for_station_models(long_export, tmp_path):
     run("A", long_export, tmp_path)
-    (e4_path,) = list((tmp_path / "results" / "E4").glob("*.json"))
+    (e4_path,) = list((tmp_path / "results" / "benchmarks/E4").glob("*.json"))
     e4 = read(e4_path)["metrics"]
     assert e4["network_windows_per_s"] == pytest.approx(e4["samples_per_s"] / 2)
 
@@ -128,7 +128,7 @@ def test_same_seed_same_result(long_export, tmp_path):
 
 def test_e4_fields_consistent_with_accuracy(long_export, tmp_path):
     acc = read(run("B", long_export, tmp_path))
-    (e4_path,) = list((tmp_path / "results" / "E4").glob("*.json"))
+    (e4_path,) = list((tmp_path / "results" / "benchmarks/E4").glob("*.json"))
     e4 = read(e4_path)
     m = e4["metrics"]
     assert m["train_seconds_total"] == pytest.approx(sum(m["sec_per_epoch"]))
@@ -158,8 +158,8 @@ def test_results_and_preds_written_before_export_failure(long_export, tmp_path, 
     monkeypatch.setattr("bdwf.ml.run_vn.export_checkpoint", boom)
     with pytest.raises(RuntimeError, match="export hỏng"):
         run("P", long_export, tmp_path, "--save-preds")
-    assert len(list((tmp_path / "results" / "vn_accuracy").glob("*.json"))) == 1
-    assert len(list((tmp_path / "results" / "E4").glob("*.json"))) == 1
+    assert len(list((tmp_path / "results" / "models" / "vietnam" / "runs").glob("*.json"))) == 1
+    assert len(list((tmp_path / "results" / "benchmarks/E4").glob("*.json"))) == 1
     run_dir = tmp_path / "ckpt" / f"P_h{HZ}_l{LB}"
     assert (run_dir / "test_preds.npz").exists() and (run_dir / "best_state.pt").exists()
 

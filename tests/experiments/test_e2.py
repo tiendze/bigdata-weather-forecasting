@@ -139,6 +139,14 @@ def _manifest(path: Path, rows: list[tuple[str, int]], node: str = "node-1") -> 
     return path
 
 
+def test_level_manifests_defaults_to_cluster_directory(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    manifests = Path("results/cluster/manifests")
+    manifests.mkdir(parents=True)
+    path = _manifest(manifests / "ladder_5_node-1.csv", [("AAA", 10)])
+    assert e2.level_manifests(5) == [path]
+
+
 def test_level_files_union_of_node_manifests_dedupe_by_key(tmp_path):
     _manifest(tmp_path / "ladder_5_node-1.csv", [("AAA", 10), ("BBB", 20)])
     _manifest(tmp_path / "ladder_5_node-2.csv", [("BBB", 20), ("CCC", 30)], "node-2")
@@ -224,9 +232,9 @@ def test_missing_local_lists_absent_or_wrong_size(tmp_path):
 
 
 def _fetch_record(out: Path) -> dict:
-    (p,) = (out / "E2_fetch").glob("*.json")
+    (p,) = (out / "benchmarks/E2/fetch").glob("*.json")
     rec = json.loads(p.read_text(encoding="utf-8"))
-    assert rec["experiment"] == "E2_fetch" and not (out / "E2").exists()      # không lẫn vào kết quả E2
+    assert rec["experiment"] == "E2_fetch" and not list((out / "benchmarks/E2").glob("*.json"))      # không lẫn vào kết quả E2
     return rec
 
 
@@ -341,7 +349,7 @@ def _dump(d: Path, name: str, rec) -> None:
 
 
 def test_oom_result_below_only_smaller_level_same_engine(tmp_path):
-    d = tmp_path / "E2"
+    d = tmp_path / "benchmarks/E2"
     _dump(d, "20261128T000000Z_a.json", _rec("pandas", 5, "oom"))
     _dump(d, "20261128T000001Z_b.json", _rec("spark", 1, "oom"))
     _dump(d, "network.json", {"x": 1})
@@ -357,16 +365,16 @@ def test_cli_pandas_after_smaller_oom_writes_skipped_without_running(tmp_path, m
     man.mkdir()
     _manifest(man / "ladder_20_node-1.csv", [("AAA", 10), ("BBB", 20)])
     out = tmp_path / "res"
-    _dump(out / "E2", "20261128T000000Z_a.json", _rec("pandas", 5, "oom"))
+    _dump(out / "benchmarks/E2", "20261128T000000Z_a.json", _rec("pandas", 5, "oom"))
     monkeypatch.setattr(e2, "e2_level", lambda *a, **k: pytest.fail("không được chạy"))
     assert e2.main(["run", "--engine", "pandas", "--level", "20", "--manifests-dir", str(man),
                     "--out-dir", str(out), "--e2-dir", str(tmp_path / "e2")]) == 0
-    (rec_path,) = [p for p in (out / "E2").glob("*.json") if p.name != "20261128T000000Z_a.json"]
+    (rec_path,) = [p for p in (out / "benchmarks/E2").glob("*.json") if p.name != "20261128T000000Z_a.json"]
     rec = json.loads(rec_path.read_text(encoding="utf-8"))
     assert rec["metrics"]["status"] == "skipped_after_oom" and rec["metrics"]["first_run"] is None
     assert rec["metrics"]["after_oom_result"] == "20261128T000000Z_a.json"
     assert rec["config"]["level"] == 20 and rec["config"]["n_files"] == 2 and rec["config"]["total_bytes"] == 30
-    assert (out / "E2" / "summary.csv").exists()
+    assert (out / "benchmarks/E2" / "summary.csv").exists()
 
 
 def test_cli_pandas_refuses_when_local_copy_incomplete(tmp_path, capsys):
@@ -387,7 +395,7 @@ CS = {"n_groups": 4, "sum_n_valid": 9, "sum_mean_temperature": 1.5}
 
 
 def _results(tmp_path):
-    d = tmp_path / "E2"
+    d = tmp_path / "benchmarks/E2"
     _dump(d, "20261128T000001Z_a.json", _rec("pandas", 1, "ok", seconds=10.0, checksum=CS))
     _dump(d, "20261128T000002Z_b.json", _rec("spark", 1, "ok", "default", seconds=30.0, checksum=CS))
     _dump(d, "20261128T000003Z_c.json", _rec("spark", 1, "ok", "one-file", seconds=20.0,
@@ -441,7 +449,7 @@ def test_plot_e2_oom_label_says_ram_cap_reached_using_record_cap(tmp_path, monke
 
     rec = _rec("pandas", 5, "oom", wall=40.0)
     rec["config"]["mem_cap_gb"] = 7.0
-    _dump(tmp_path / "E2", "20261128T000004Z_d.json", rec)
+    _dump(tmp_path / "benchmarks/E2", "20261128T000004Z_d.json", rec)
     texts = []
     real_save = plots._save
 

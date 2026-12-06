@@ -4,8 +4,8 @@ Tạo manifest "song sinh" của một định dạng khác (thường PSV -> Pa
 từ danh sách NOAA (ingest kiểm size tải về so với manifest). Mỗi song sinh nằm cùng node với file nguồn.
 
     python -m bdwf.ingest.mirror_format --format parquet --year 2023 \\
-        --from results/manifests/ladder_1_node-1.csv --from results/manifests/ladder_1_node-2.csv \\
-        --from results/manifests/ladder_1_node-3.csv --from results/manifests/VM_2023_psv.csv \\
+        --from results/cluster/manifests/ladder_1_node-1.csv --from results/cluster/manifests/ladder_1_node-2.csv \\
+        --from results/cluster/manifests/ladder_1_node-3.csv --from results/cluster/manifests/VM_2023_psv.csv \\
         --out-prefix e1_parquet_1
 """
 from __future__ import annotations
@@ -57,7 +57,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--from", dest="sources", action="append", required=True, type=Path, metavar="MANIFEST",
                     help="manifest nguồn (cột node theo từng dòng); lặp lại được, key trùng thì manifest đứng trước thắng")
     ap.add_argument("--out-prefix", required=True, help="ghi <out-dir>/<prefix>_<node>.csv và <prefix>_summary.json")
-    ap.add_argument("--out-dir", type=Path, default=Path("results/manifests"))
+    ap.add_argument("--out-dir", type=Path, default=Path("results/cluster/manifests"))
     args = ap.parse_args(argv)
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):

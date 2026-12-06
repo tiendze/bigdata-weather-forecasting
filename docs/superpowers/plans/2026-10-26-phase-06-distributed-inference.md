@@ -83,7 +83,7 @@ Job: `predict_job.py --features hdfs:///features/<vn|global>_3h --model hdfs:///
 
 **Yêu cầu:** G6, E5, FR-SRV-2 (E5 là mảnh cuối của G5)
 
-**Files:** `src/bdwf/experiments/e5_predict.py`, `tests/experiments/test_e5.py`, `results/E5/*.json`, `results/E5/summary.csv`, `results/figures/e5_*.png`.
+**Files:** `src/bdwf/experiments/e5_predict.py`, `tests/experiments/test_e5.py`, `results/benchmarks/E5/*.json`, `results/benchmarks/E5/summary.csv`, `results/figures/e5_*.png`.
 
 **Interfaces:** `break_even(summary: pd.DataFrame) -> dict` → với mỗi số node, số trạm nhỏ nhất mà throughput Spark ≥ một tiến trình (nội suy tuyến tính giữa hai mức đo liền kề, ghi rõ là nội suy giữa các điểm đo); `e5_run(n_stations: int, engine: str, n_nodes: int | None, model: str) -> dict`.
 
@@ -93,4 +93,4 @@ Job: `predict_job.py --features hdfs:///features/<vn|global>_3h --model hdfs:///
 - [x] Thang (chốt khi bổ sung bước, dựa trên số trạm thật): ví dụ {100, 500, 1 000, 2 000, 5 000, tất cả} trạm × {một tiến trình, Spark 1/2/3 node} × {Baseline A, DLinear}; `run_repeated` 1 + 3 lần; latency/lô, throughput, CPU/RAM từng node. **[Người dùng chạy]**
 - [x] `summary.csv` mean ± std; hình throughput theo số trạm, đánh dấu điểm hòa vốn; nêu chỗ bị mạng chặn (đọc block từ xa, broadcast model).
 
-**Phase 6 xong khi:** `/predictions/` có kết quả của cụm; `results/E5/summary.csv` và hình cho thấy throughput theo số trạm/số node và điểm hòa vốn thật (hoặc ghi rõ là không có hòa vốn trong khoảng đã đo).
+**Phase 6 xong khi:** `/predictions/` có kết quả của cụm; `results/benchmarks/E5/summary.csv` và hình cho thấy throughput theo số trạm/số node và điểm hòa vốn thật (hoặc ghi rõ là không có hòa vốn trong khoảng đã đo).

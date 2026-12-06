@@ -152,13 +152,13 @@ def test_real_fixture_runs(spark):
 - [ ] **Step 4: Chạy test, xác nhận qua** — cùng lệnh → PASS.
 - [ ] **Step 5: Ingest đủ năm cho VN** — [Người dùng chạy]: `docker exec bdwf-tools python -m bdwf.ingest.ghcnh_ingest --years 2010-2025 --format parquet --country VM --node node-1 2>&1 | Tee-Object logs/p3_ingest_vn.log`. Ước tính: ~16 năm × ~33 file, vài trăm MB. Gửi lại log + manifest.
 - [ ] **Step 6: Chạy job làm sạch** — [Người dùng chạy]: `spark-submit … clean_job.py --raw hdfs:///raw/ghcnh/parquet --years 2010-2025 --countries VM --out hdfs:///curated/ghcnh 2>&1 | Tee-Object logs/p3_clean_vn.log`. Nếu gặp lỗi schema Parquet không khớp giữa các file (cột rỗng có kiểu khác nhau), gửi log cho Claude. Cách xử lý dự kiến: trong `read_raw`, ép các cột cần dùng sang string trước khi `unionByName` từng nhóm năm, kèm thêm test cho trường hợp này.
-- [ ] **Step 7: Kiểm tra** — [Claude chạy]: đọc `results/p3_clean/*.json`. Kỳ vọng: rows_in, rows_out, n_stations theo từng năm (29–33 trạm/năm theo spec §4.3); `hdfs dfs -ls /curated/ghcnh/country=VM/` có 16 thư mục `year=`.
+- [ ] **Step 7: Kiểm tra** — [Claude chạy]: đọc `results/pipeline/clean/*.json`. Kỳ vọng: rows_in, rows_out, n_stations theo từng năm (29–33 trạm/năm theo spec §4.3); `hdfs dfs -ls /curated/ghcnh/country=VM/` có 16 thư mục `year=`.
 > **Ghi chú từ Phase 2 (đọc trước Step 6-7; thấy từ dữ liệu thật VM 2023, xem `results/README.md` mục `p2_read_check`):**
-> - **Đếm trạm theo cột `STATION`, không theo tên file hay `RemoteFile.station`.** VM 2023 có 33 file mỗi định dạng nhưng chỉ 32 giá trị `STATION` khác nhau: `GHCNh_VMUg_2023.*` và `GHCNh_VMUg_ngai-1_2023.*` là hai file trùng nhau (đo trên node-1 ngày 2026-10-29, **chưa lưu thành file kết quả**: psv giống từng byte, md5 `768003e5c31cd0c6a52f8456ca74b6c4`, 2889 dòng mỗi file, cùng `STATION` = `VMUg_ngai-1`; tái tạo bằng `docker exec bdwf-tools bash -c "hdfs dfs -cat /raw/ghcnh/psv/year=2023/GHCNh_VMUg_2023.psv | md5sum"`, tương tự cho `GHCNh_VMUg_ngai-1_2023.psv`, và `wc -l` / `head -3 | cut -d'|' -f1-4`). Bằng chứng đã commit: `size_bytes` giống nhau trong `results/manifests/VM_2023_{psv,parquet}.csv`, `n_stations` = 32 và `rows_per_station['VMUg_ngai-1']` = 5776 trong `results/p2_read_check/*.json`; 5776 = 2 × 2888 (suy ra từ hai file trùng). Phải khử trùng (bước 4 của `clean` đã gộp bản ghi y hệt theo `(station, ts_utc, var)`; vẫn nên kiểm tra thêm ở mức file) và **kiểm tra xem cặp trùng này có lặp lại ở 2010-2025 không** trước khi tin kỳ vọng "29-33 trạm/năm" ở Step 7.
+> - **Đếm trạm theo cột `STATION`, không theo tên file hay `RemoteFile.station`.** VM 2023 có 33 file mỗi định dạng nhưng chỉ 32 giá trị `STATION` khác nhau: `GHCNh_VMUg_2023.*` và `GHCNh_VMUg_ngai-1_2023.*` là hai file trùng nhau (đo trên node-1 ngày 2026-10-29, **chưa lưu thành file kết quả**: psv giống từng byte, md5 `768003e5c31cd0c6a52f8456ca74b6c4`, 2889 dòng mỗi file, cùng `STATION` = `VMUg_ngai-1`; tái tạo bằng `docker exec bdwf-tools bash -c "hdfs dfs -cat /raw/ghcnh/psv/year=2023/GHCNh_VMUg_2023.psv | md5sum"`, tương tự cho `GHCNh_VMUg_ngai-1_2023.psv`, và `wc -l` / `head -3 | cut -d'|' -f1-4`). Bằng chứng đã commit: `size_bytes` giống nhau trong `results/cluster/manifests/VM_2023_{psv,parquet}.csv`, `n_stations` = 32 và `rows_per_station['VMUg_ngai-1']` = 5776 trong `results/pipeline/read_check/*.json`; 5776 = 2 × 2888 (suy ra từ hai file trùng). Phải khử trùng (bước 4 của `clean` đã gộp bản ghi y hệt theo `(station, ts_utc, var)`; vẫn nên kiểm tra thêm ở mức file) và **kiểm tra xem cặp trùng này có lặp lại ở 2010-2025 không** trước khi tin kỳ vọng "29-33 trạm/năm" ở Step 7.
 > - **Đừng trỏ `read_raw` vào gốc `hdfs:///raw/ghcnh/<fmt>`.** Header PSV đã có cột `Year`, còn thư mục HDFS chia theo `year=YYYY`; có thể Spark suy luận partition từ gốc rồi thêm cột `year` thứ hai trùng tên (dự đoán, chưa kiểm chứng trên Spark thật). Để phòng ngừa, truyền danh sách thư mục lá `.../year=YYYY` (ví dụ `--years 2010-2025` → 16 đường dẫn), hoặc đặt `basePath` có chủ đích; thêm một test fixture 2 năm kiểm tra không có cột `year` trùng và `count` đúng.
 > - **Cho Phase 3:** `git_dirty` đã thấy `true` ở cả hai kết quả `p2_read_check` (kiểm lại bằng `docker exec -w /workspace bdwf-tools git status --porcelain`); một nguyên nhân là git trong container không thấy `core.autocrlf=true` của máy chủ. Thử đặt cho service `tools` các biến `GIT_CONFIG_COUNT=1`, `GIT_CONFIG_KEY_0=core.autocrlf`, `GIT_CONFIG_VALUE_0=true`, rồi kiểm tra `git status --porcelain` trong `bdwf-tools` rỗng khi working tree sạch (chưa làm ở Phase 2). Có tính file chưa theo dõi là dirty không vẫn là câu hỏi mở cho người dùng.
 
-- [ ] **Step 8: Commit (local)** — `src/bdwf/spark/clean.py src/bdwf/spark/jobs/clean_job.py tests/spark/test_clean.py results/p3_clean results/manifests` · `feat(spark): GHCNh cleaning job to /curated`.
+- [ ] **Step 8: Commit (local)** — `src/bdwf/spark/clean.py src/bdwf/spark/jobs/clean_job.py tests/spark/test_clean.py results/pipeline/clean results/cluster/manifests` · `feat(spark): GHCNh cleaning job to /curated`.
 
 ---
 
@@ -444,8 +444,8 @@ def test_global_requires_explicit_range():
 - [ ] **Step 3: Cài đặt `build_dataset`** — ghép theo thứ tự ở Task 4. Wide: `groupBy("ts").pivot("station", stations)` trên dạng dài (station, ts, channel, value) với cột đặt tên `<station>__<kênh>`, `coalesce(1)`, sắp theo `ts`. Thống kê và độ phủ là bảng nhỏ (≤ vài nghìn dòng) nên được `collect()` để ghi JSON. Ghi JSON lên HDFS bằng Hadoop FileSystem API qua `spark._jvm`; đường dẫn local thì ghi trực tiếp.
 - [ ] **Step 4: Chạy test, xác nhận qua** — cùng lệnh → PASS.
 - [ ] **Step 5: Chạy thật cho VN** — [Người dùng chạy]: `spark-submit --py-files /workspace/dist/bdwf.zip … build_job.py --scope vn --curated hdfs:///curated/ghcnh --out hdfs:///features/vn_3h 2>&1 | Tee-Object logs/p3_build_vn.log`, sau đó `hdfs dfs -cat /features/vn_3h/meta.json`. Gửi lại log + meta.
-- [ ] **Step 6: Kiểm tra** — [Claude chạy]: đọc meta + `results/p3_build/*.json`. Ghi lại số trạm giữ/loại và độ phủ thật (spec dự kiến ~30 trạm, ~46–47 nghìn mốc; số thật có thể khác và phải ghi đúng số thật). `n_steps` phải bằng số mốc 3 giờ từ 2010-01-01 00:00 đến 2025-12-31 21:00 = 46.752.
-- [ ] **Step 7: Commit (local)** — `src/bdwf/spark/build_dataset.py src/bdwf/spark/jobs/build_job.py tests/spark/test_build_dataset.py results/p3_build` · `feat(spark): build VN/global 3h feature sets`.
+- [ ] **Step 6: Kiểm tra** — [Claude chạy]: đọc meta + `results/pipeline/build/*.json`. Ghi lại số trạm giữ/loại và độ phủ thật (spec dự kiến ~30 trạm, ~46–47 nghìn mốc; số thật có thể khác và phải ghi đúng số thật). `n_steps` phải bằng số mốc 3 giờ từ 2010-01-01 00:00 đến 2025-12-31 21:00 = 46.752.
+- [ ] **Step 7: Commit (local)** — `src/bdwf/spark/build_dataset.py src/bdwf/spark/jobs/build_job.py tests/spark/test_build_dataset.py results/pipeline/build` · `feat(spark): build VN/global 3h feature sets`.
 
 ---
 
@@ -455,7 +455,7 @@ def test_global_requires_explicit_range():
 
 **Files:**
 - Create: `src/bdwf/spark/describe.py`, `src/bdwf/spark/jobs/describe_job.py`, `tests/spark/test_describe.py`
-- Create (khi chạy): `results/describe/*.json`, `results/describe/*.csv`, `results/figures/describe_*.png`
+- Create (khi chạy): `results/pipeline/profile/*.json`, `results/pipeline/profile/*.csv`, `results/figures/describe_*.png`
 
 **Interfaces:**
 - Consumes: `read_raw`, `clean`, `/curated`, `/features/vn_3h`.
@@ -496,8 +496,8 @@ def test_interval_profile_synop_vs_airport(spark):
 - [ ] **Step 5: Chạy thật** — [Người dùng chạy]: `spark-submit … describe_job.py --year-raw 2023 --curated hdfs:///curated/ghcnh --features hdfs:///features/vn_3h 2>&1 | Tee-Object logs/p3_describe.log`.
 > **Ghi chú từ Phase 2:** `raw_profile` đếm `n_stations` và `records_per_station_year` theo cột `STATION`, không theo tên file; 2023 VM có 33 file nhưng 32 `STATION` vì cặp file trùng `VMUg`/`VMUg_ngai-1` (xem ghi chú ở Task 2). `n_exact_duplicates` phải tính cả cặp trùng này; Step 5 đọc `--year-raw 2023` qua thư mục lá `year=2023`, không qua gốc `/raw/ghcnh/<fmt>`.
 
-- [ ] **Step 6: Vẽ hình** — [Claude chạy]: `.venv/Scripts/python -m bdwf.experiments.plots describe --in results/describe --out results/figures`.
-- [ ] **Step 7: Commit (local)** — `src/bdwf/spark/describe.py src/bdwf/spark/jobs/describe_job.py src/bdwf/experiments/plots.py tests/spark/test_describe.py results/describe results/figures` · `feat(spark): dataset descriptive statistics`.
+- [ ] **Step 6: Vẽ hình** — [Claude chạy]: `.venv/Scripts/python -m bdwf.experiments.plots describe --in results/pipeline/profile --out results/figures`.
+- [ ] **Step 7: Commit (local)** — `src/bdwf/spark/describe.py src/bdwf/spark/jobs/describe_job.py src/bdwf/experiments/plots.py tests/spark/test_describe.py results/pipeline/profile results/figures` · `feat(spark): dataset descriptive statistics`.
 
 ---
 
@@ -561,6 +561,6 @@ kaggle datasets create -p data/vn_3h --dir-mode zip
 **Gửi lại cho Claude:** log + slug dataset Kaggle.
 
 - [ ] **Step 6: Ghi kết quả** — [Claude chạy]: `write_result("p3_export", config={slug, hdfs_path}, metrics=check_export(...))`.
-- [ ] **Step 7: Commit (local)** — `src/bdwf/spark/export.py tests/spark/test_export.py infra/scripts/export_vn.ps1 results/p3_export` · `feat(spark): export VN dataset for training`.
+- [ ] **Step 7: Commit (local)** — `src/bdwf/spark/export.py tests/spark/test_export.py infra/scripts/export_vn.ps1 results/pipeline/export` · `feat(spark): export VN dataset for training`.
 
 **Phase 3 xong khi:** `/features/vn_3h/` có đủ 6 thành phần; thống kê mô tả và hình nằm trong `results/`; `data/vn_3h/` qua `check_export`; Kaggle Dataset đã tạo.

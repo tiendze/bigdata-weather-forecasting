@@ -91,8 +91,31 @@ def test_spark_env_uses_master_host_and_worker_resources(tmp_path):
 def test_render_returns_one_path_per_template(tmp_path):
     out = render(CONF_DIR, tmp_path, ENV)
     assert sorted(p.name for p in out) == [
-        "core-site.xml", "hdfs-site.xml", "spark-defaults.conf", "spark-env.sh"]
+        "core-site.xml", "hdfs-site.xml", "mapred-site.xml",
+        "spark-defaults.conf", "spark-env.sh", "yarn-site.xml"]
     assert all(p.exists() for p in out)
+
+
+@pytest.mark.parametrize(("setting", "memory"), [({}, "2048"), ({"YARN_NODEMANAGER_MEMORY_MB": "3072"}, "3072")])
+def test_yarn_site_routable_hosts_and_node_sizing(tmp_path, setting, memory):
+    render(CONF_DIR, tmp_path, {**ENV, **setting})
+    yarn = tmp_path / "yarn-site.xml"
+    assert xml_prop(yarn, "yarn.resourcemanager.hostname") == ENV["NAMENODE_HOST"]
+    assert xml_prop(yarn, "yarn.nodemanager.hostname") == ENV["NODE_HOST"]
+    assert xml_prop(yarn, "yarn.nodemanager.address") == f'{ENV["NODE_HOST"]}:8041'
+    assert xml_prop(yarn, "yarn.nodemanager.resource.memory-mb") == memory
+    assert xml_prop(yarn, "yarn.nodemanager.resource.cpu-vcores") == ENV["SPARK_WORKER_CORES"]
+    assert xml_prop(yarn, "yarn.nodemanager.vmem-check-enabled") == "false"
+    assert xml_prop(yarn, "yarn.nodemanager.aux-services") == "mapreduce_shuffle"
+
+
+def test_mapreduce_framework_remains_local_without_job_override(tmp_path):
+    render(CONF_DIR, tmp_path, ENV)
+    mapred = tmp_path / "mapred-site.xml"
+    assert xml_prop(mapred, "mapreduce.framework.name") == "local"
+    assert "/opt/hadoop/share/hadoop/mapreduce/*" in xml_prop(mapred, "mapreduce.application.classpath")
+    assert xml_prop(mapred, "yarn.app.mapreduce.am.resource.mb") == "1024"
+    assert xml_prop(mapred, "yarn.app.mapreduce.am.command-opts") == "-Xmx768m"
 
 
 def test_missing_variable_raises(tmp_path):

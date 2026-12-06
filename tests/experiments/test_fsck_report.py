@@ -108,7 +108,7 @@ def test_parse_không_có_block_trả_về_rỗng():
 def test_main_ghi_file_kết_quả(tmp_path, capsys):
     out = tmp_path / "results"
     main(["--in", str(FIXTURE), "--path", "/features/vn_3h", "--out-dir", str(out)])
-    files = list((out / "fsck").glob("*.json"))
+    files = list((out / "cluster" / "fsck").glob("*.json"))
     assert len(files) == 1
     rec = json.loads(files[0].read_text(encoding="utf-8"))
     assert rec["experiment"] == "fsck"

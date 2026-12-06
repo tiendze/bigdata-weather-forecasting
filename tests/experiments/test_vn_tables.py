@@ -9,6 +9,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from bdwf.common.results import result_directory
 from bdwf.experiments.vn_tables import build_accuracy_table, build_cost_table, load_runs, main
 
 CHANNELS = ["temperature", "wind_speed", "wind_dir_sin", "wind_dir_cos"]
@@ -48,7 +49,7 @@ def fake_runs(root, models="ABP", horizons=(8, 16), n_points=None, sec_per_epoch
                 rec = {"experiment": exp, "timestamp_utc": timestamp, "git_commit": "abcdef1234", "git_dirty": False,
                        "config": config, "env": {"gpu": "T4"}, "metrics": metrics, "run_index": None,
                        "notes": "checkpoint: x"}
-                d = Path(root) / exp
+                d = result_directory(root, exp)
                 d.mkdir(parents=True, exist_ok=True)
                 p = d / f"{next(_counter):06d}_{m}_{h}.json"
                 p.write_text(json.dumps(rec), encoding="utf-8")
@@ -146,7 +147,7 @@ def test_cost_table_rejects_e4_data_meta_commit_mismatch(tmp_path):
 def test_latest_timestamp_wins_and_result_file_points_to_it(tmp_path):
     fake_runs(tmp_path, models="A", horizons=(8,), mse=0.9, timestamp="2026-11-01T10:00:00Z")
     (new,) = [p for p in fake_runs(tmp_path, models="A", horizons=(8,), mse=0.4, timestamp="2026-11-03T10:00:00Z")
-              if p.parent.name == "vn_accuracy"]
+              if p.parent.name == "runs"]
     fake_runs(tmp_path, models="A", horizons=(8,), mse=0.7, timestamp="2026-11-02T10:00:00Z")
     t = build_accuracy_table(tmp_path)
     assert len(t) == 1 and t.loc[0, "mse_norm"] == 0.4 and t.loc[0, "result_file"] == new.as_posix()
@@ -154,7 +155,7 @@ def test_latest_timestamp_wins_and_result_file_points_to_it(tmp_path):
 
 def test_dedup_is_deterministic_on_equal_timestamps(tmp_path):
     fake_runs(tmp_path, models="A", horizons=(8,), mse=0.9)
-    (last,) = [p for p in fake_runs(tmp_path, models="A", horizons=(8,), mse=0.4) if p.parent.name == "vn_accuracy"]
+    (last,) = [p for p in fake_runs(tmp_path, models="A", horizons=(8,), mse=0.4) if p.parent.name == "runs"]
     t = build_accuracy_table(tmp_path)
     assert t.loc[0, "result_file"] == last.as_posix()  # hòa timestamp: file có tên (sắp xếp) sau cùng
 
@@ -169,7 +170,7 @@ def test_physical_columns_only_for_channels_with_physical_metric(tmp_path):
 
 def test_none_physical_metric_becomes_nan_when_channel_has_others(tmp_path):
     paths = fake_runs(tmp_path, models="AB", horizons=(8,))
-    p = next(q for q in paths if q.parent.name == "vn_accuracy" and q.name.endswith("_B_8.json"))
+    p = next(q for q in paths if q.parent.name == "runs" and q.name.endswith("_B_8.json"))
     rec = json.loads(p.read_text(encoding="utf-8"))
     rec["metrics"]["per_variable"]["wind_speed"]["mae_phys"] = None
     p.write_text(json.dumps(rec), encoding="utf-8")

@@ -4,7 +4,7 @@
 (G2, FR-INF-3, NFR-4, Phase 5 Task 3).
 
 Đầu vào: file log fsck (stdout của lệnh trên, Hadoop 3.x).
-Đầu ra: results/fsck/<ts>_<commit7>.json (qua bdwf.common.results.write_result) với metrics:
+Đầu ra: results/cluster/fsck/<ts>_<commit7>.json (qua bdwf.common.results.write_result) với metrics:
     n_files              số file (kể cả file 0 block như _SUCCESS; dòng <dir> không tính)
     n_blocks             số dòng block ("N. BP-...:blk_... len=... Live_repl=R [...]")
     replication_hist     {Live_repl: số block}

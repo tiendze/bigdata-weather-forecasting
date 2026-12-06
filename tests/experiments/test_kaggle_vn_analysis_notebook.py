@@ -68,7 +68,7 @@ def test_configs_are_the_11_analysis_runs(nb):
 
 def test_summary_expects_eleven_and_zip_has_three_top_folders(nb):
     text = "\n".join("".join(c["source"]) for c in nb["cells"])
-    assert "11 file trong `results/vn_accuracy/`" in text and "11 trong `results/E4/`" in text
+    assert "11 file trong `results/models/vietnam/runs/`" in text and "11 trong `results/benchmarks/E4/`" in text
     zip_cell = next(s for s in _code(nb) if "zipfile.ZipFile" in s)
     assert 'for d in (CKPT, RESULTS, WORK / "logs")' in zip_cell and "vn_analysis_outputs.zip" in zip_cell
     assert "vn_train_env.json" not in text   # không ghi đè file môi trường của lần chạy chính khi giải nén ở gốc repo

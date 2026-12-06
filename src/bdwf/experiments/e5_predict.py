@@ -9,7 +9,7 @@ Chuẩn bị dữ liệu:
   thành `n_files` file và ghi Parquet `WINDOW_SCHEMA` ra `<out-root>/<nodes-label>/n<N>_k<last_n>/`
   (dfs.replication=1). Mức lồng nhau: N trạm đầu của danh sách xếp theo độ phủ giảm dần rồi tên tăng dần
   (cùng quy tắc `top_stations_by_coverage`). Lookback/horizon lấy từ `config.json` của model (các model phải khớp nhau).
-  Mỗi mức ghi một bản ghi `results/E5_prepare/*.json`. `nodes-label` (n1/n2/n3) là số node đang chạy lúc ghi: với
+  Mỗi mức ghi một bản ghi `results/benchmarks/E5/prepare/*.json`. `nodes-label` (n1/n2/n3) là số node đang chạy lúc ghi: với
   nhân bản 1, khối nằm ở node của executor ghi, nên mỗi nhãn là một bản dữ liệu riêng.
 - `fetch`: chép thư mục cửa sổ của một mức từ HDFS về `$BDWF_E2_DIR/e5/windows/...` cho baseline một tiến trình
   (`bdwf.experiments.e5_single`); bỏ qua file đã đủ size, từ chối thư mục trên ổ Windows (như E2).
@@ -28,12 +28,12 @@ tính nạp model; các lần đo sau là "ấm" và là thứ dùng cho điểm
 
     spark-submit --master spark://localhost:7077 --py-files /workspace/dist/bdwf.zip \
         /workspace/src/bdwf/experiments/e5_predict.py run --engine spark --model A_h8_l96 --levels 100,500,all --k 112 \
-        --nodes-label n3 --workers node-1,node-2,node-3 --network-label tailscale-internet --network-json results/env/network_e5_<nhãn>_<ngày>.json
+        --nodes-label n3 --workers node-1,node-2,node-3 --network-label tailscale-internet --network-json results/cluster/env/network_e5_<nhãn>_<ngày>.json
     # (file đó do infra/scripts/check-network.ps1 -Out ... tạo NGAY TRƯỚC khi đo, như E3; không dùng lại file của E3)
     python -m bdwf.experiments.e5_predict run --engine single --model A_h8_l96 --levels 100,500 --k 112 --nodes-label n1 --threads 8
     python -m bdwf.experiments.e5_predict attach-monitor --monitor-dir logs/monitor/collected
-    python -m bdwf.experiments.e5_predict history      # results/E5/history/<app>.json: executor từng app (history server :18080)
-    python -m bdwf.experiments.e5_predict summary      # results/E5/summary.csv + break_even.json
+    python -m bdwf.experiments.e5_predict history      # results/benchmarks/E5/history/<app>.json: executor từng app (history server :18080)
+    python -m bdwf.experiments.e5_predict summary      # results/benchmarks/E5/summary.csv + break_even.json
     python -m bdwf.experiments.e5_predict plot         # results/figures/e5_throughput_<model>.png (cần matplotlib: máy host)
 """
 from __future__ import annotations
@@ -57,7 +57,7 @@ import pyarrow.parquet as pq
 import torch
 
 from bdwf.common.env import git_commit
-from bdwf.common.results import write_result
+from bdwf.common.results import result_directory, result_files, write_result
 from bdwf.common.timing import Timer
 from bdwf.experiments import e3_scaling as e3
 from bdwf.experiments.e1_formats import NETWORK_WARNING, cluster_label, spark_node_config
@@ -252,7 +252,7 @@ MEASUREMENT = (
     "single là RSS lớn nhất của TIẾN TRÌNH (không giảm giữa các lần/mức trong cùng lần gọi). Điểm hòa vốn dùng mean của các lần "
     "đo ấm. Số worker do người dùng dừng/bật spark-worker; code chỉ kiểm host executor thật khớp --workers trước và sau khi đo."
 )
-E5_CAVEAT = ("Lưu ý: cụm 3 laptop nối qua Tailscale (ping đo ngay trước mỗi phiên: results/env/network_e5_*.json); dữ liệu nhân "
+E5_CAVEAT = ("Lưu ý: cụm 3 laptop nối qua Tailscale (ping đo ngay trước mỗi phiên: results/cluster/env/network_e5_*.json); dữ liệu nhân "
              "bản 1 nên executor có thể đọc block của node khác qua mạng, model gửi tới worker bằng addFile, kết quả ghi qua mạng: "
              "throughput Spark phản ánh cả mạng và vị trí dữ liệu, không chỉ sức tính. Một tiến trình đọc bản sao cục bộ trên ext4.")
 BREAK_EVEN_RULE = ("Với mỗi (model, số node): so mean windows_per_s (các lần đo ấm, bản ghi mới nhất, status = ok) của Spark với "
@@ -278,9 +278,9 @@ def _windows_inventory(files: list[Path]) -> tuple[int, int]:
 
 
 def find_prepare_record(results_dir: str | Path, hdfs_windows: str, nodes_label: str) -> tuple[str, dict] | None:
-    """Bản ghi results/E5_prepare/*.json MỚI NHẤT có config.out == `hdfs_windows` và nodes_label khớp (hoặc None)."""
+    """Bản ghi results/benchmarks/E5/prepare/*.json MỚI NHẤT có config.out == `hdfs_windows` và nodes_label khớp (hoặc None)."""
     found = None
-    for p in sorted((Path(results_dir) / "E5_prepare").glob("*.json")):
+    for p in result_files(results_dir, "E5_prepare"):
         try:
             rec = json.loads(p.read_text(encoding="utf-8"))
         except ValueError:
@@ -471,10 +471,10 @@ def e5_run(n_stations: int | str, engine: str, n_nodes: int | None, model: str, 
 # ---------- đọc bản ghi, bảng tóm tắt ----------
 
 def load_records(results_dir: str | Path = "results") -> list[tuple[str, dict]]:
-    """[(tên file, bản ghi)] của results/E5/*.json có experiment == "E5" (bỏ break_even.json, JSON hỏng, thư mục con như
+    """[(tên file, bản ghi)] của results/benchmarks/E5/*.json có experiment == "E5" (bỏ break_even.json, JSON hỏng, thư mục con như
     monitor/), sắp theo tên (= theo thời gian)."""
     out = []
-    for p in sorted((Path(results_dir) / "E5").glob("*.json")):
+    for p in result_files(results_dir, "E5"):
         try:
             rec = json.loads(p.read_text(encoding="utf-8"))
         except ValueError:
@@ -579,13 +579,13 @@ def _by_host(executors: list[dict]) -> list[dict]:
 
 def write_history(results_dir: str | Path, base_url: str = HISTORY_URL, app_ids: list[str] | None = None,
                   fetch: Callable[[str], list] | None = None) -> list[Path]:
-    """Với mỗi app (`app_ids`, mặc định mọi spark_app_id của results/E5/*.json): GET `<base_url>/api/v1/applications/<app>/executors`
-    (nếu chỉ có driver thì `allexecutors`, vì executor đã dừng) và ghi results/E5/history/<app>.json: executor, tổng theo host, tổng
+    """Với mỗi app (`app_ids`, mặc định mọi spark_app_id của results/benchmarks/E5/*.json): GET `<base_url>/api/v1/applications/<app>/executors`
+    (nếu chỉ có driver thì `allexecutors`, vì executor đã dừng) và ghi results/benchmarks/E5/history/<app>.json: executor, tổng theo host, tổng
     tác vụ lỗi, bản ghi E5 nguồn, thời điểm lấy. Chỉ đọc (HTTP GET). App không lấy được thì báo ra stderr và bỏ qua; trả các file đã ghi."""
     fetch = fetch or _http_json
     sources = spark_apps(load_records(results_dir))
     base = base_url.rstrip("/")
-    out_dir = Path(results_dir) / "E5" / "history"
+    out_dir = result_directory(results_dir, "E5") / "history"
     written = []
     for app in (app_ids if app_ids else sorted(sources)):
         try:
@@ -707,10 +707,10 @@ def break_even(summary: pd.DataFrame) -> dict[tuple[str, int], dict]:
 
 
 def write_break_even_json(results_dir: str | Path, summary: pd.DataFrame) -> Path:
-    """results/E5/break_even.json: khóa chuỗi "<model>|n<số node>" (JSON không có khóa tuple) + thời điểm, commit, quy tắc."""
+    """results/benchmarks/E5/break_even.json: khóa chuỗi "<model>|n<số node>" (JSON không có khóa tuple) + thời điểm, commit, quy tắc."""
     commit, dirty = git_commit()
     results = {f"{m}|n{n}": {"model": m, "n_nodes": n, **r} for (m, n), r in break_even(summary).items()}
-    out = Path(results_dir) / "E5" / "break_even.json"
+    out = result_directory(results_dir, "E5") / "break_even.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps({"generated_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
                                "git_commit": commit, "git_dirty": dirty, "source_summary": "summary.csv",
@@ -719,9 +719,9 @@ def write_break_even_json(results_dir: str | Path, summary: pd.DataFrame) -> Pat
 
 
 def write_summary_csv(results_dir: str | Path = "results") -> Path:
-    """Dựng lại results/E5/summary.csv (mọi bản ghi E5) và results/E5/break_even.json từ cùng các bản ghi đó."""
+    """Dựng lại results/benchmarks/E5/summary.csv (mọi bản ghi E5) và results/benchmarks/E5/break_even.json từ cùng các bản ghi đó."""
     rows = summary_rows(load_records(results_dir))
-    out = Path(results_dir) / "E5" / "summary.csv"
+    out = result_directory(results_dir, "E5") / "summary.csv"
     out.parent.mkdir(parents=True, exist_ok=True)
     with open(out, "w", encoding="utf-8", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=SUMMARY_COLUMNS)
@@ -752,7 +752,7 @@ def plot_e5(results_dir: str | Path, fig_dir: str | Path) -> list[Path]:
     if not load_records(results_dir):
         return []
     write_summary_csv(results_dir)
-    base_dir = Path(results_dir) / "E5"
+    base_dir = result_directory(results_dir, "E5")
     summ = pd.read_csv(base_dir / "summary.csv")
     be = json.loads((base_dir / "break_even.json").read_text(encoding="utf-8"))["results"]
     d = _ok_latest(summ)
@@ -828,7 +828,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--nodes-label", required=True, help="số node đang chạy lúc ghi: n1 | n2 | n3")
     p.add_argument("--out-root", default=DEFAULT_OUT_ROOT)
     p.add_argument("--n-files", type=int, default=DEFAULT_N_FILES, help="số file Parquet mỗi mức (mặc định 2 x 26 lõi)")
-    p.add_argument("--out-dir", type=Path, default=Path("results"), help="ghi bản ghi vào <out-dir>/E5_prepare/")
+    p.add_argument("--out-dir", type=Path, default=Path("results"), help="ghi bản ghi vào <out-dir>/benchmarks/E5/prepare/")
 
     f = sub.add_parser("fetch", help="chép cửa sổ của một mức từ HDFS về $BDWF_E2_DIR/e5/windows (chạy lại được)")
     f.add_argument("--level", required=True, type=parse_level, help="N hoặc all")
@@ -836,9 +836,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     f.add_argument("--k", type=int, required=True, help="last_n đã dùng khi prepare")
     f.add_argument("--out-root", default=DEFAULT_OUT_ROOT)
     f.add_argument("--e2-dir", default=os.environ.get("BDWF_E2_DIR"))
-    f.add_argument("--out-dir", type=Path, default=Path("results"), help="ghi bản ghi vào <out-dir>/E5_fetch/")
+    f.add_argument("--out-dir", type=Path, default=Path("results"), help="ghi bản ghi vào <out-dir>/benchmarks/E5/fetch/")
 
-    r = sub.add_parser("run", help="đo các mức trạm với một engine (1 lần đầu + n lần đo mỗi mức), ghi results/E5/*.json; "
+    r = sub.add_parser("run", help="đo các mức trạm với một engine (1 lần đầu + n lần đo mỗi mức), ghi results/benchmarks/E5/*.json; "
                                    "engine spark chạy bằng spark-submit, single bằng python -m")
     r.add_argument("--engine", choices=ENGINES, required=True)
     r.add_argument("--model", required=True, help="tên model, ví dụ A_h8_l96 (model.ts + config.json)")
@@ -863,10 +863,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     r.add_argument("--model-dir-hdfs", help="engine spark: thư mục model trên HDFS (mặc định hdfs:///models/<model>)")
     r.add_argument("--out-dir", type=Path, default=Path("results"))
 
-    s = sub.add_parser("summary", help="dựng lại results/E5/summary.csv và break_even.json")
+    s = sub.add_parser("summary", help="dựng lại results/benchmarks/E5/summary.csv và break_even.json")
     s.add_argument("--out-dir", type=Path, default=Path("results"))
 
-    m = sub.add_parser("attach-monitor", help="gắn CPU/RAM/mạng từng node vào từng kết quả E5 (results/E5/monitor/; "
+    m = sub.add_parser("attach-monitor", help="gắn CPU/RAM/mạng từng node vào từng kết quả E5 (results/benchmarks/E5/monitor/; "
                                               "file đã có thì bỏ qua trừ khi --force)")
     m.add_argument("--force", action="store_true", help="ghi đè file monitor đã có")
     m.add_argument("--monitor-dir", type=Path, action="append", default=None,
@@ -874,10 +874,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                         f"{[str(d) for d in e3.DEFAULT_MONITOR_DIRS]})")
     m.add_argument("--out-dir", type=Path, default=Path("results"))
 
-    h = sub.add_parser("history", help="lưu executor của từng app Spark E5 từ history server (REST) vào results/E5/history/<app>.json")
+    h = sub.add_parser("history", help="lưu executor của từng app Spark E5 từ history server (REST) vào results/benchmarks/E5/history/<app>.json")
     h.add_argument("--history-url", default=HISTORY_URL, help=f"gốc URL history server (mặc định {HISTORY_URL}; chạy trong bdwf-tools)")
     h.add_argument("--app-id", action="append", default=None,
-                   help="app id cần lấy (lặp được); mặc định mọi spark_app_id có trong results/E5/*.json")
+                   help="app id cần lấy (lặp được); mặc định mọi spark_app_id có trong results/benchmarks/E5/*.json")
     h.add_argument("--out-dir", type=Path, default=Path("results"))
 
     g = sub.add_parser("plot", help="vẽ results/figures/e5_throughput_<model>.png (cần matplotlib)")
@@ -983,7 +983,7 @@ def _cmd_run(a: argparse.Namespace) -> int:
         c, m = out["config"], out["metrics"]
         if c.get("after_run_problem"):
             reason = f"tập executor sau khi đo khác --workers: {c['after_run_problem']}"
-            print(f"TỪ CHỐI KẾT QUẢ mức {level}: {reason}. Không ghi vào results/E5; bản ghi để ở E5_rejected.")
+            print(f"TỪ CHỐI KẾT QUẢ mức {level}: {reason}. Không ghi vào results/benchmarks/E5; bản ghi để ở E5_rejected.")
             print(f"đã ghi {write_result('E5_rejected', c, {**m, 'rejected_reason': reason}, out_dir=a.out_dir)}")
             return finish(3)
         if c["prepare_file"] is None:
@@ -1018,7 +1018,7 @@ def main(argv: list[str] | None = None) -> int:
     if a.cmd == "history":
         apps = a.app_id or sorted(spark_apps(load_records(a.out_dir)))
         paths = write_history(a.out_dir, a.history_url, app_ids=a.app_id)
-        print(f"{len(paths)}/{len(apps)} app đã ghi vào {Path(a.out_dir) / 'E5' / 'history'}")
+        print(f"{len(paths)}/{len(apps)} app đã ghi vào {result_directory(a.out_dir, 'E5') / 'history'}")
         return 0 if apps and len(paths) == len(apps) else 1
     if a.cmd == "attach-monitor":
         written = e3.attach_monitor(a.out_dir, a.monitor_dir or list(e3.DEFAULT_MONITOR_DIRS), experiment="E5", force=a.force)

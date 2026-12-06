@@ -21,7 +21,7 @@ import sys
 from pathlib import Path
 
 from bdwf.common.env import git_commit
-from bdwf.common.results import write_result
+from bdwf.common.results import result_directory, write_result
 
 # Seed cố định trong run.py của từng repo (third_party/README.md mục 5); không có cờ --seed có tác dụng.
 SEEDS = {"iTransformer": 2023, "TSLib": 2021}
@@ -145,7 +145,7 @@ def main(argv: list[str] | None = None) -> list[Path]:
         sys.exit(f"LỖI: không tìm thấy {{{', '.join(THIRD_PARTY_DIRS)}}}/result_long_term_forecast.txt trong {logs}")
     if len(paths) != EXPECTED_FILES:
         print(f"CẢNH BÁO: kỳ vọng {EXPECTED_FILES} file (3 cấu hình x 4 horizon), thực tế {len(paths)}", file=sys.stderr)
-    print(f"Đã ghi {len(paths)} file JSON vào {Path(args.out) / 'weather_repro'}")
+    print(f"Đã ghi {len(paths)} file JSON vào {result_directory(args.out, 'weather_repro')}")
     return paths
 
 

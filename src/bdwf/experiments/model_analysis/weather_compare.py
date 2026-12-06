@@ -3,11 +3,11 @@
 So sánh kết quả tái hiện Weather với bảng số trong paper iTransformer (G1, FR-ML-1, FR-EXP-1).
 
 Đầu vào:
-    results/weather_repro/*.json     do bdwf.experiments.weather_parse ghi (3 cấu hình x 4 horizon = 12 file)
-    results/weather/paper_reference.csv   cột model,horizon,mse,mae,source (arXiv 2310.06625v4, Table 10)
+    results/models/weather/runs/*.json     do bdwf.experiments.weather_parse ghi (3 cấu hình x 4 horizon = 12 file)
+    results/models/weather/paper_reference.csv   cột model,horizon,mse,mae,source (arXiv 2310.06625v4, Table 10)
 Đầu ra:
-    results/weather/comparison.csv   mỗi dòng một (cấu hình x horizon), có cột result_file trỏ về file JSON
-    results/weather/comparison.md    bảng sinh tự động, nằm giữa hai dòng đánh dấu MARKER_START / MARKER_END;
+    results/models/weather/comparison.csv   mỗi dòng một (cấu hình x horizon), có cột result_file trỏ về file JSON
+    results/models/weather/comparison.md    bảng sinh tự động, nằm giữa hai dòng đánh dấu MARKER_START / MARKER_END;
                                      phần giải thích viết tay nằm NGOÀI hai dấu, chạy lại CLI không đụng tới nó.
 
 Chạy: python -m bdwf.experiments.weather_compare   (mặc định đọc/ghi trong results/)
@@ -22,6 +22,8 @@ import sys
 from pathlib import Path
 
 import pandas as pd
+
+from bdwf.common.results import result_files
 
 MARKER_START = "<!-- TABLE:START -->"
 MARKER_END = "<!-- TABLE:END -->"
@@ -40,14 +42,13 @@ _DEFAULT_PLACEHOLDER = "## Giải thích chênh lệch\n\n(chưa viết)\n"
 def load_repro(results_dir: Path) -> pd.DataFrame:
     """Đọc các file JSON `weather_repro` thành bảng: model, repo, horizon, mse, mae, result_file + chi phí.
 
-    results_dir là thư mục gốc `results/` (đọc `results_dir/weather_repro/*.json`); nếu không có thư mục con đó
-    thì coi results_dir chính là thư mục chứa JSON. result_file là đường dẫn file JSON (dấu `/`). Hai file cùng
+    results_dir là thư mục gốc `results/` hoặc thư mục chứa trực tiếp JSON.
+    Hỗ trợ cả `models/weather/runs/` và thư mục `weather_repro/` cũ. Hai file cùng
     (repo, model, horizon) là lỗi (ValueError), không chọn ngầm.
     """
     root = Path(results_dir)
-    directory = root / "weather_repro" if (root / "weather_repro").is_dir() else root
     rows = []
-    for path in sorted(directory.glob("*.json")):
+    for path in result_files(root, "weather_repro") or sorted(root.glob("*.json")):
         rec = json.loads(path.read_text(encoding="utf-8"))
         if rec.get("experiment") != "weather_repro":
             continue
@@ -194,9 +195,9 @@ def write_markdown(path: Path, table_md: str) -> None:
 
 def main(argv: list[str] | None = None) -> pd.DataFrame:
     ap = argparse.ArgumentParser(description="So sánh tái hiện Weather với paper")
-    ap.add_argument("--results", default="results", help="thư mục gốc chứa weather_repro/")
-    ap.add_argument("--paper", default="results/weather/paper_reference.csv")
-    ap.add_argument("--out", default="results/weather", help="thư mục ghi comparison.csv và comparison.md")
+    ap.add_argument("--results", default="results", help="thư mục gốc chứa kết quả tái hiện Weather")
+    ap.add_argument("--paper", default="results/models/weather/paper_reference.csv")
+    ap.add_argument("--out", default="results/models/weather", help="thư mục ghi comparison.csv và comparison.md")
     args = ap.parse_args(argv)
     for stream in (sys.stdout, sys.stderr):  # stdout bị pipe trên Windows mặc định cp1252, không in được tiếng Việt
         if hasattr(stream, "reconfigure"):
@@ -204,7 +205,7 @@ def main(argv: list[str] | None = None) -> pd.DataFrame:
 
     repro = load_repro(Path(args.results))
     if repro.empty:
-        sys.exit(f"LỖI: không có file weather_repro/*.json trong {args.results}")
+        sys.exit(f"LỖI: không có bản ghi weather_repro trong {args.results}")
     table = build_table(repro, pd.read_csv(args.paper))
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)

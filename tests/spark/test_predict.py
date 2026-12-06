@@ -235,7 +235,7 @@ def test_job_writes_predictions_and_result(spark, tmp_path, results_in_tmp):
         np.testing.assert_allclose(np.array(r.y, dtype=np.float32).reshape(H_JOB, K), wide[i, :, st * K:(st + 1) * K],
                                    atol=1e-5)
         assert (r.horizon, r.model, r.run_id) == (H_JOB, "dlinear", "m_job_basic")
-    files = list(results_in_tmp.glob("predict/*.json"))
+    files = list(results_in_tmp.glob("pipeline/predict/*.json"))
     assert len(files) == 1
     rec = json.loads(files[0].read_text(encoding="utf-8"))
     assert rec["experiment"] == "predict"
@@ -279,7 +279,7 @@ def test_job_pins_session_timezone_to_utc(spark, tmp_path, results_in_tmp):
     finally:
         spark.conf.set("spark.sql.session.timeZone", "UTC")
     assert c["passed"] is True and c["n_compared"] == 6
-    rec = json.loads(next(results_in_tmp.glob("predict/*.json")).read_text(encoding="utf-8"))
+    rec = json.loads(next(results_in_tmp.glob("pipeline/predict/*.json")).read_text(encoding="utf-8"))
     assert rec["config"]["session_timezone"] == "UTC"
 
 

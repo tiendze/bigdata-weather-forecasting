@@ -1,9 +1,9 @@
 """Code nhóm viết (không thuộc thuml).
 
-Vẽ hình thống kê mô tả dataset từ `results/describe` (FR-PRO-4, Phase 3 Task 7). matplotlib chỉ có trên
+Vẽ hình thống kê mô tả dataset từ `results/pipeline/profile` (FR-PRO-4, Phase 3 Task 7). matplotlib chỉ có trên
 máy host (không có trong container) nên được import trong từng hàm vẽ; import module này không cần nó.
 
-Chạy: python -m bdwf.experiments.plots describe --in results/describe --out results/figures
+Chạy: python -m bdwf.experiments.plots describe --in results/pipeline/profile --out results/figures
 Tạo describe_coverage.png (độ phủ quan sát trạm x kênh) và describe_interval.png (phân phối Δt).
 """
 from __future__ import annotations

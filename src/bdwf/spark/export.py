@@ -161,7 +161,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--merge-from", type=Path,
                         help="thư mục chứa wide_values/, wide_mask/ (thư mục part) và 3 file JSON đã hdfs get")
     parser.add_argument("--slug", help="<owner>/<name>: ghi dataset-metadata.json (và config của --write-result)")
-    parser.add_argument("--write-result", action="store_true", help="ghi results/p3_export sau khi kiểm tra qua")
+    parser.add_argument("--write-result", action="store_true", help="ghi results/pipeline/export sau khi kiểm tra qua")
     parser.add_argument("--hdfs-path", default="/features/vn_3h", help="đường dẫn HDFS nguồn (ghi vào config)")
     parser.add_argument("--results-dir", default="results", type=Path)
     args = parser.parse_args(argv)

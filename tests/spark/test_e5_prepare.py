@@ -100,7 +100,7 @@ def test_number_of_parquet_files_equals_n_files(prepared):
 
 def test_result_files_written_per_level(prepared):
     _, res_dir, metrics = prepared
-    files = sorted((res_dir / "E5_prepare").glob("*.json"))
+    files = sorted((res_dir / "benchmarks/E5/prepare").glob("*.json"))
     assert len(files) == 3
     recs = sorted((json.loads(f.read_text(encoding="utf-8")) for f in files), key=lambda r: r["metrics"]["n_windows"])
     assert all(r["experiment"] == "E5_prepare" for r in recs)

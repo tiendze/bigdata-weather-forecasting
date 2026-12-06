@@ -180,16 +180,16 @@ git commit -m "chore: vendor thuml iTransformer and TSLib as pinned submodules"
 **Yêu cầu:** G1 (spec §4.1: "cần đối chiếu lại với bản PDF")
 
 **Files:**
-- Create: `results/weather/paper_reference.csv`
+- Create: `results/models/weather/paper_reference.csv`
 
 **Interfaces:**
 - Consumes: không có.
 - Produces: `paper_reference.csv` với cột `model,horizon,mse,mae,source`; `model ∈ {iTransformer, DLinear}`; `source` ghi bảng và trang PDF, ví dụ `"arXiv 2310.06625v4, Table 10, p.21"`. Task 5 đọc file này.
 
 - [ ] **Step 1: Đọc PDF** — [Claude chạy]: đọc `https://arxiv.org/pdf/2310.06625` (references.md P1), tìm bảng kết quả đầy đủ của long-term forecasting có dòng Weather, lấy MSE/MAE của iTransformer và DLinear ở 4 horizon. Ghi số phiên bản arXiv đã đọc.
-- [ ] **Step 2: Ghi file** `results/weather/paper_reference.csv` (8 dòng + header).
+- [ ] **Step 2: Ghi file** `results/models/weather/paper_reference.csv` (8 dòng + header).
 - [ ] **Step 3: So với bản nháp trong spec §4.1** — [Claude chạy]: liệt kê ô nào khác bản nháp. Nếu có khác, ghi ở phần "Chưa làm / hạn chế" của báo cáo phase để người dùng sửa spec (không tự sửa spec).
-- [ ] **Step 4: Commit (local)** — `git add results/weather/paper_reference.csv` · `docs: add verified paper reference numbers for Weather`.
+- [ ] **Step 4: Commit (local)** — `git add results/models/weather/paper_reference.csv` · `docs: add verified paper reference numbers for Weather`.
 
 ---
 
@@ -275,9 +275,9 @@ def test_collect_weather_run_writes_one_file_per_horizon(tmp_path):
 .venv/Scripts/python -m bdwf.experiments.weather_parse --logs logs/weather --out results
 ```
 
-Kỳ vọng: 12 file JSON trong `results/weather_repro/` (3 cấu hình × 4 horizon). Mở một file kiểm tra có `git_commit`, `repo_commit`, `env.gpu`, `sec_per_epoch_mean`.
+Kỳ vọng: 12 file JSON trong `results/models/weather/runs/` (3 cấu hình × 4 horizon). Mở một file kiểm tra có `git_commit`, `repo_commit`, `env.gpu`, `sec_per_epoch_mean`.
 
-- [ ] **Step 9: Commit (local)** — `src/bdwf/experiments tests/experiments tests/fixtures/thuml notebooks/kaggle_weather_repro.ipynb results/weather_repro` · `feat(weather): parse thuml outputs into result files`.
+- [ ] **Step 9: Commit (local)** — `src/bdwf/experiments tests/experiments tests/fixtures/thuml notebooks/kaggle_weather_repro.ipynb results/models/weather/runs` · `feat(weather): parse thuml outputs into result files`.
 
 ---
 
@@ -287,10 +287,10 @@ Kỳ vọng: 12 file JSON trong `results/weather_repro/` (3 cấu hình × 4 hor
 
 **Files:**
 - Create: `src/bdwf/experiments/weather_compare.py`, `tests/experiments/test_weather_compare.py`
-- Create: `results/weather/comparison.csv`, `results/weather/comparison.md`
+- Create: `results/models/weather/comparison.csv`, `results/models/weather/comparison.md`
 
 **Interfaces:**
-- Consumes: `results/weather_repro/*.json` (Task 4), `results/weather/paper_reference.csv` (Task 3).
+- Consumes: `results/models/weather/runs/*.json` (Task 4), `results/models/weather/paper_reference.csv` (Task 3).
 - Produces:
 
 ```python
@@ -324,6 +324,6 @@ def test_build_table_missing_paper_row_raises():
 - [ ] **Step 4: Chạy test, xác nhận qua** — [Claude chạy]: cùng lệnh → PASS.
 - [ ] **Step 5: Sinh bảng thật** — [Claude chạy]: `.venv/Scripts/python -m bdwf.experiments.weather_compare` → `comparison.csv` có 12 dòng.
 - [ ] **Step 6: Viết phần giải thích trong `comparison.md`** — chỉ dựa trên số trong file: chênh lệch tuyệt đối/tương đối từng ô; iTransformer chính thức vs TSLib chênh bao nhiêu (spec §5.1: nếu khác đáng kể thì dùng repo chính thức làm số "tái hiện"; kết luận này cũng quyết định PD-3 có giữ được không); nguyên nhân có thể (seed, GPU khác, phiên bản PyTorch, `itr`, drop_last), mỗi nguyên nhân ghi là giả thuyết nếu chưa kiểm chứng.
-- [ ] **Step 7: Commit (local)** — `src/bdwf/experiments/weather_compare.py tests/experiments/test_weather_compare.py results/weather` · `feat(weather): compare reproduction with paper`.
+- [ ] **Step 7: Commit (local)** — `src/bdwf/experiments/weather_compare.py tests/experiments/test_weather_compare.py results/models/weather` · `feat(weather): compare reproduction with paper`.
 
-**Phase 1 xong khi:** `results/weather/comparison.csv` có đủ 3 cấu hình × 4 horizon, mỗi dòng trỏ được về một file JSON có commit hash và môi trường; `comparison.md` giải thích chênh lệch.
+**Phase 1 xong khi:** `results/models/weather/comparison.csv` có đủ 3 cấu hình × 4 horizon, mỗi dòng trỏ được về một file JSON có commit hash và môi trường; `comparison.md` giải thích chênh lệch.

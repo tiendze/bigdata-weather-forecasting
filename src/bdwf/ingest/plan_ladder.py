@@ -9,7 +9,7 @@ Thang dữ liệu E2/E3 và chia file theo node cho ingest phân tán (FR-ING-2,
   (`split_level` chiếu phép chia đó lên từng mức). Mỗi file đi tới node có `bytes/weight` thấp nhất.
 
     python -m bdwf.ingest.plan_ladder --year 2023 --format psv --targets 1,5,20,80 \\
-        --weights node-1=500,node-2=300,node-3=200 --pin node-1=results/manifests/VM_2023_psv.csv
+        --weights node-1=500,node-2=300,node-3=200 --pin node-1=results/cluster/manifests/VM_2023_psv.csv
 """
 from __future__ import annotations
 
@@ -99,7 +99,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--weights", required=True, help="node-1=W1,node-2=W2,node-3=W3 (ví dụ ổ trống GB)")
     ap.add_argument("--pin", action="append", default=[], metavar="NODE=MANIFEST",
                     help="ghim mọi key trong manifest vào NODE (file đã có trong HDFS của node đó); lặp lại được")
-    ap.add_argument("--out-dir", type=Path, default=Path("results/manifests"))
+    ap.add_argument("--out-dir", type=Path, default=Path("results/cluster/manifests"))
     args = ap.parse_args(argv)
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):

@@ -4,7 +4,7 @@ Tải file NOAA GHCNh rồi đưa vào HDFS: chạy lại được (bỏ qua fil
 không để file dở trong HDFS, ghi manifest CSV (FR-ING-1, FR-ING-3, FR-ING-4).
 
     python -m bdwf.ingest.ghcnh_ingest --years 2023 --format parquet --country VM --node node-1
-    python -m bdwf.ingest.ghcnh_ingest --manifest-in results/manifests/ladder_80_node-2.csv --replication 1 --workers 4 --node node-2
+    python -m bdwf.ingest.ghcnh_ingest --manifest-in results/cluster/manifests/ladder_80_node-2.csv --replication 1 --workers 4 --node node-2
 """
 from __future__ import annotations
 
@@ -232,8 +232,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--workers", type=int, default=1,
                     help="số file xử lý song song (mặc định 1 = tuần tự); mạng chậm/chi phí cố định mỗi file lớn thì tăng (4)")
     ap.add_argument("--manifest", type=Path, default=None,
-                    help="đường dẫn manifest ghi ra (mặc định results/manifests/<country|ALL>_<years>_<fmt>.csv; "
-                         "với --manifest-in: results/manifests/ingested_<tên manifest bỏ 'ladder_'>.csv)")
+                    help="đường dẫn manifest ghi ra (mặc định results/cluster/manifests/<country|ALL>_<years>_<fmt>.csv; "
+                         "với --manifest-in: results/cluster/manifests/ingested_<tên manifest bỏ 'ladder_'>.csv)")
     args = ap.parse_args(argv)
     for stream in (sys.stdout, sys.stderr):  # stdout bị pipe trên Windows mặc định cp1252
         if hasattr(stream, "reconfigure"):
@@ -260,9 +260,9 @@ def _ingest_cli(ap: argparse.ArgumentParser, args: argparse.Namespace) -> int:
     if args.manifest:
         out = args.manifest
     elif args.manifest_in:
-        out = Path("results/manifests") / f"ingested_{args.manifest_in.stem.removeprefix('ladder_')}.csv"
+        out = Path("results/cluster/manifests") / f"ingested_{args.manifest_in.stem.removeprefix('ladder_')}.csv"
     else:
-        out = Path(f"results/manifests/{args.country or 'ALL'}_{args.years}_{args.format}.csv")
+        out = Path(f"results/cluster/manifests/{args.country or 'ALL'}_{args.years}_{args.format}.csv")
     try:  # mở manifest ghi ra TRƯỚC mọi việc liệt kê/tải: ingest nhiều giờ không được chết vì quyền ghi ở dòng cuối
         writer = ManifestWriter(out, args.node)
     except OSError as e:

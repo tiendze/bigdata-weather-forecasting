@@ -3,11 +3,11 @@
 Bảng độ chính xác và chi phí của Baseline A / B / Proposed trên tập Việt Nam (G4, FR-ML-3..6, E4).
 
 Đầu vào (do bdwf.ml.run_vn ghi qua bdwf.common.results.write_result):
-    results/vn_accuracy/*.json   mse_norm, mae_norm, n_points, per_variable{kênh: mae_phys, rmse_phys, ...}
-    results/E4/*.json            n_params, sec_per_epoch, epochs_run, train_seconds_total, peak_gpu_mem_mb, ...
+    results/models/vietnam/runs/*.json   mse_norm, mae_norm, n_points, per_variable{kênh: mae_phys, rmse_phys, ...}
+    results/benchmarks/E4/*.json            n_params, sec_per_epoch, epochs_run, train_seconds_total, peak_gpu_mem_mb, ...
 Đầu ra (CLI):
-    results/vn/accuracy.csv      mỗi dòng một (model, horizon), có result_file trỏ về file JSON nguồn
-    results/vn/cost.csv          mỗi dòng một (model, horizon): chi phí huấn luyện và suy luận
+    results/models/vietnam/summary/accuracy.csv      mỗi dòng một (model, horizon), có result_file trỏ về file JSON nguồn
+    results/models/vietnam/summary/cost.csv          mỗi dòng một (model, horizon): chi phí huấn luyện và suy luận
 
 Quy tắc chọn bản ghi (Controller Ruling): hai bảng này CHỈ là cấu hình chuẩn:
     - lookback == LOOKBACK (96);
@@ -21,7 +21,7 @@ Nhãn model = chữ cái vai trò A (iTransformer theo trạm), B (DLinear theo 
 Công bằng (CLAUDE.md mục 3): trong bảng độ chính xác, các model của cùng một horizon phải có cùng n_points (cùng
 tập điểm đích có mask = 1) và cùng data_meta_commit (cùng dữ liệu); khác nhau thì ValueError, không sửa ngầm.
 
-Chạy: python -m bdwf.experiments.vn_tables [--results-dir results] [--out-dir results/vn]
+Chạy: python -m bdwf.experiments.vn_tables [--results-dir results] [--out-dir results/models/vietnam/summary]
 """
 from __future__ import annotations
 
@@ -32,6 +32,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from bdwf.common.results import result_files
 from bdwf.common.splits import LOOKBACK
 
 STANDARD_SEED = 2021
@@ -46,13 +47,13 @@ _RUN_COLS = ["model", "horizon", "lookback", "seed", "stations_arg", "n_stations
 
 
 def load_runs(results_dir: Path, experiment: str) -> pd.DataFrame:
-    """Đọc `results_dir/<experiment>/*.json` thành bảng phẳng: một dòng một file, không lọc.
+    """Đọc bản ghi theo mã thí nghiệm thành bảng phẳng, mỗi file một dòng.
 
     Cột: model (A/B/P), horizon, lookback, seed, stations_arg (None nếu bản ghi cũ), n_stations, data_meta_commit,
     device, batch_size, timestamp_utc, git_commit, result_file (đường dẫn với dấu `/`), metrics (dict nguyên bản). Thư mục thiếu -> bảng rỗng.
     """
     rows = []
-    for path in sorted((Path(results_dir) / experiment).glob("*.json")):
+    for path in result_files(results_dir, experiment):
         rec = json.loads(path.read_text(encoding="utf-8"))
         if rec.get("experiment") != experiment:
             continue
@@ -150,8 +151,8 @@ def build_cost_table(results_dir: Path) -> pd.DataFrame:
 
 def main(argv: list[str] | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
     ap = argparse.ArgumentParser(description="Bảng độ chính xác và chi phí A/B/Proposed trên tập Việt Nam")
-    ap.add_argument("--results-dir", default="results", help="thư mục gốc chứa vn_accuracy/ và E4/")
-    ap.add_argument("--out-dir", default="results/vn", help="thư mục ghi accuracy.csv và cost.csv")
+    ap.add_argument("--results-dir", default="results", help="thư mục gốc chứa kết quả Việt Nam và E4/")
+    ap.add_argument("--out-dir", default="results/models/vietnam/summary", help="thư mục ghi accuracy.csv và cost.csv")
     args = ap.parse_args(argv)
     for stream in (sys.stdout, sys.stderr):  # stdout bị pipe trên Windows mặc định cp1252, không in được tiếng Việt
         if hasattr(stream, "reconfigure"):

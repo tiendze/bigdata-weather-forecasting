@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# print_versions.sh <node> [network]: ghi phiên bản Hadoop/Spark/Java/Python và phần cứng vào results/env/<node>.json.
+# print_versions.sh <node> [network]: ghi phiên bản Hadoop/Spark/Java/Python và phần cứng vào results/cluster/env/<node>.json.
 # network (mặc định "single-node") là nhãn môi trường ghi vào khóa "network"; cụm 3 máy dùng "tailscale-3-node".
 # Chạy trong container (cần PYTHONPATH=/workspace/src), từ thư mục gốc repo:
 #   docker exec -w /workspace bdwf-tools bash infra/scripts/print_versions.sh node-1            # một máy
@@ -10,7 +10,7 @@ set -euo pipefail
 
 node="${1:?dùng: print_versions.sh <node> [network]}"
 network="${2:-single-node}"
-mkdir -p results/env
+mkdir -p results/cluster/env
 
 HADOOP_VER="$(hadoop version | head -n 1)" \
 SPARK_VER="$(spark-submit --version 2>&1 | grep -m1 -o 'version [0-9][0-9.]*')" \
@@ -37,7 +37,7 @@ record = {
     "network": network,
     "env": env,
 }
-path = f"results/env/{node}.json"
+path = f"results/cluster/env/{node}.json"
 with open(path, "w", encoding="utf-8") as f:
     json.dump(record, f, ensure_ascii=False, indent=2)
 print(f"đã ghi {path}")

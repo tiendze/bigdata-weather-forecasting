@@ -400,7 +400,7 @@ def test_loads_without_thuml_on_path(tmp_path):
 
 **Files:**
 - Create: `notebooks/kaggle_vn_train.ipynb`, `src/bdwf/experiments/vn_tables.py`, `tests/experiments/test_vn_tables.py`
-- Create (khi chạy): `results/vn_accuracy/*.json`, `results/E4/*.json`, `results/vn/accuracy.csv`, `results/vn/cost.csv`
+- Create (khi chạy): `results/models/vietnam/runs/*.json`, `results/benchmarks/E4/*.json`, `results/models/vietnam/summary/accuracy.csv`, `results/models/vietnam/summary/cost.csv`
 
 **Interfaces:**
 - Consumes: CLI `run_vn` (Task 4–5); Kaggle Dataset (Phase 3 Task 8).
@@ -434,7 +434,7 @@ def test_cost_table_train_seconds_total(tmp_path):
 ```
 
 - [x] **Step 2: Chạy test, xác nhận thất bại** — [Claude chạy]: `.venv/Scripts/python -m pytest tests/experiments/test_vn_tables.py -q` → FAIL.
-- [x] **Step 3: Cài đặt `vn_tables.py`** + CLI ghi `results/vn/accuracy.csv`, `results/vn/cost.csv`.
+- [x] **Step 3: Cài đặt `vn_tables.py`** + CLI ghi `results/models/vietnam/summary/accuracy.csv`, `results/models/vietnam/summary/cost.csv`.
 - [x] **Step 4: Chạy test, xác nhận qua** — cùng lệnh → PASS.
 - [x] **Step 5: Hỏi người dùng cách đưa code lên Kaggle** — (a) repo GitHub công khai → notebook `git clone` đúng commit; (b) repo riêng tư → nén `src/` + `config/` + `third_party/Time-Series-Library` thành Kaggle Dataset `bdwf-code` (người dùng chạy `kaggle datasets create/version`). Viết notebook theo lựa chọn: ghi env, chạy 12 lệnh `run_vn` (`--model A|B|P --horizon 8|16|40|56 --save-preds`), tee log, nén `checkpoints/` + `results/` + `logs/` để tải về.
 - [x] **Step 6: Huấn luyện** — [Người dùng chạy]:
@@ -445,12 +445,12 @@ def test_cost_table_train_seconds_total(tmp_path):
 **Lệnh:** mở `notebooks/kaggle_vn_train.ipynb`, bật GPU, Run All. Chạy local thì: `python -m bdwf.ml.run_vn --model P --horizon 8 --device cuda --save-preds 2>&1 | Tee-Object logs/vn/P_h8.log` (lặp cho 12 cấu hình).
 **Lệnh này làm gì:** train + chấm test + đo E4 + export checkpoint cho A, B, Proposed ở 4 horizon.
 **Ước tính:** Proposed và A tốn nhất (vài chục phút đến ~1 giờ mỗi cấu hình tùy GPU); tổng vài giờ GPU · **Rủi ro:** tốn hạn mức GPU Kaggle.
-**Kiểm tra kết quả:** 12 file trong `results/vn_accuracy/`, 12 trong `results/E4/`, 12 thư mục trong `checkpoints/`.
+**Kiểm tra kết quả:** 12 file trong `results/models/vietnam/runs/`, 12 trong `results/benchmarks/E4/`, 12 thư mục trong `checkpoints/`.
 **Gửi lại cho Claude:** giải nén vào repo (`results/`, `logs/vn/`, `checkpoints/`), báo đường dẫn.
 
 - [x] **Step 7: Sinh bảng** — [Claude chạy]: `.venv/Scripts/python -m bdwf.experiments.vn_tables` → `accuracy.csv` (12 dòng), `cost.csv` (12 dòng); không có `ValueError` công bằng.
 - [x] **Step 8: Đưa checkpoint lên HDFS** — [Người dùng chạy]: `docker exec bdwf-tools hdfs dfs -put -f /workspace/checkpoints/* /models/` (Phase 5 đặt nhân bản 2 cho `/models`).
-- [x] **Step 9: Commit (local)** — `notebooks/kaggle_vn_train.ipynb src/bdwf/experiments/vn_tables.py tests/experiments/test_vn_tables.py results/vn_accuracy results/E4 results/vn` · `exp(vn): train A/B/Proposed and record accuracy + E4`.
+- [x] **Step 9: Commit (local)** — `notebooks/kaggle_vn_train.ipynb src/bdwf/experiments/vn_tables.py tests/experiments/test_vn_tables.py results/models/vietnam/runs results/benchmarks/E4 results/models/vietnam/summary` · `exp(vn): train A/B/Proposed and record accuracy + E4`.
 
 ---
 
@@ -460,7 +460,7 @@ def test_cost_table_train_seconds_total(tmp_path):
 
 **Files:**
 - Create: `src/bdwf/experiments/e6_tradeoff.py`, `src/bdwf/experiments/vn_analysis.py`, `tests/experiments/test_e6.py`
-- Create (khi chạy): `results/vn/e6_tradeoff.csv`, `results/vn/lookback.csv`, `results/vn/stations.csv`, `results/figures/e6_*.png`, `results/figures/lookback.png`, `results/figures/stations.png`
+- Create (khi chạy): `results/models/vietnam/summary/e6_tradeoff.csv`, `results/models/vietnam/summary/lookback.csv`, `results/models/vietnam/summary/stations.csv`, `results/figures/e6_*.png`, `results/figures/lookback.png`, `results/figures/stations.png`
 
 **Interfaces:**
 - Consumes: `accuracy.csv`, `cost.csv` (Task 6); `test_preds.npz` (Task 4 `--save-preds`); `coverage.json`; `score`.
@@ -503,6 +503,6 @@ def test_rescore_subset_counts_only_subset(tmp_path):
 - [x] **Step 5: E6 từ kết quả có sẵn** — [Claude chạy]: `.venv/Scripts/python -m bdwf.experiments.e6_tradeoff` → `e6_tradeoff.csv` + 2 hình.
 - [x] **Step 6: Train phân tích** — [Người dùng chạy]: 11 lệnh `run_vn` theo bảng trên (`--lookback 48|192|336 --horizon 16`; `--model P --stations 10|20 --horizon 16`), cùng mẫu "Lệnh cần bạn chạy" như Task 6 Step 6.
 - [x] **Step 7: Tổng hợp** — [Claude chạy]: `.venv/Scripts/python -m bdwf.experiments.vn_analysis` → `lookback.csv`, `stations.csv` + hình.
-- [x] **Step 8: Commit (local)** — `src/bdwf/experiments/e6_tradeoff.py src/bdwf/experiments/vn_analysis.py tests/experiments/test_e6.py results/vn results/figures results/vn_accuracy results/E4` · `exp(vn): E6 trade-off and look-back/station-count analysis`.
+- [x] **Step 8: Commit (local)** — `src/bdwf/experiments/e6_tradeoff.py src/bdwf/experiments/vn_analysis.py tests/experiments/test_e6.py results/models/vietnam/summary results/figures results/models/vietnam/runs results/benchmarks/E4` · `exp(vn): E6 trade-off and look-back/station-count analysis`.
 
-**Phase 4 xong khi:** `results/vn/accuracy.csv` và `cost.csv` đủ 3 mô hình × 4 horizon, cùng `n_points` ở mỗi horizon; có E6 và hai bảng phân tích; 12 checkpoint có `model.ts` chạy được trên CPU và đã nằm trên `/models/`.
+**Phase 4 xong khi:** `results/models/vietnam/summary/accuracy.csv` và `cost.csv` đủ 3 mô hình × 4 horizon, cùng `n_points` ở mỗi horizon; có E6 và hai bảng phân tích; 12 checkpoint có `model.ts` chạy được trên CPU và đã nằm trên `/models/`.

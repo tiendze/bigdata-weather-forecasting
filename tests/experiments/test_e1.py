@@ -67,7 +67,7 @@ def test_write_summary_csv_reads_all_json_and_ignores_others(tmp_path):
     (d / "20261129T000000Z_b.json").write_text(json.dumps(_record("t2", "b" * 40, s2)), encoding="utf-8")
     (d / "notes.txt").write_text("không phải json", encoding="utf-8")
     out = e1.write_summary_csv(tmp_path)
-    assert out == d / "summary.csv"
+    assert out == tmp_path / "benchmarks" / "E1" / "summary.csv"
     with open(out, encoding="utf-8", newline="") as fh:
         rows = list(csv.DictReader(fh))
     assert [(r["result_file"], r["metric"]) for r in rows] == [

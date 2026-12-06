@@ -9,12 +9,12 @@
 #
 # Chạy từ gốc repo (PowerShell 5.1 hoặc 7):
 #   powershell -File infra/scripts/check-network.ps1 -Peers node2-host,node3-host
-#   powershell -File infra/scripts/check-network.ps1 -Peers node1-host -Out results/env/network_20261110.json -Iperf
+#   powershell -File infra/scripts/check-network.ps1 -Peers node1-host -Out results/cluster/env/network_20261110.json -Iperf
 # (File lưu UTF-8 có BOM để PowerShell 5.1 đọc đúng tiếng Việt.)
 param(
     [Parameter(Mandatory = $true)]
     [string[]]$Peers,       # hostname MagicDNS hoặc IP Tailscale; cho phép "a,b" trong một chuỗi
-    [string]$Out = "",      # mặc định results/env/network_<yyyyMMdd>.json ở gốc repo
+    [string]$Out = "",      # mặc định results/cluster/env/network_<yyyyMMdd>.json ở gốc repo
     [int]$PingCount = 5,
     [int]$TimeoutMs = 1500,
     [switch]$Iperf
@@ -38,7 +38,7 @@ $Ports = @(
 [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)
 
 $repo = (Resolve-Path (Join-Path $PSScriptRoot "../..")).Path
-if (-not $Out) { $Out = Join-Path $repo ("results/env/network_{0}.json" -f (Get-Date -Format 'yyyyMMdd')) }
+if (-not $Out) { $Out = Join-Path $repo ("results/cluster/env/network_{0}.json" -f (Get-Date -Format 'yyyyMMdd')) }
 $peerList = @($Peers | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 
 function Get-PingMs([string]$target) {

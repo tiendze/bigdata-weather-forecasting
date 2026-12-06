@@ -1,6 +1,6 @@
 """Code nhóm viết (không thuộc thuml).
 
-Test lệnh `history` của e5_predict: lưu số đo từ Spark history server (REST) thành results/E5/history/<app>.json (bằng chứng cho
+Test lệnh `history` của e5_predict: lưu số đo từ Spark history server (REST) thành results/benchmarks/E5/history/<app>.json (bằng chứng cho
 mục "node nào chậm" của E5). Fetch giả được truyền vào, không cần mạng/Spark.
 """
 import json
@@ -58,7 +58,7 @@ def test_write_history_one_file_per_app_with_hosts_sources_and_time(tmp_path):
     paths = E.write_history(res, "http://h:18080/", fetch=fake)
     assert sorted(p.name for p in paths) == ["app-1.json", "app-2.json"]
     assert urls == ["http://h:18080/api/v1/applications/app-1/executors", "http://h:18080/api/v1/applications/app-2/executors"]
-    got = json.loads((res / "E5" / "history" / "app-1.json").read_text(encoding="utf-8"))
+    got = json.loads((res / "benchmarks/E5" / "history" / "app-1.json").read_text(encoding="utf-8"))
     assert got["app_id"] == "app-1" and got["source_records"] == ["20261130T000001Z_a.json", "20261130T000002Z_a.json"]
     assert got["fetched_utc"].endswith("Z") and got["history_url"] == "http://h:18080" and got["endpoint"] == "executors"
     assert [e["host"] for e in got["executors"]] == ["laptop-bottb07g.ts.net", "node-1.ts.net", "node-3.ts.net"]
@@ -76,7 +76,7 @@ def test_write_history_explicit_app_ids_and_failed_fetch_is_reported_not_written
         return [ex(1, "node-1.ts.net", 10, 20_000)]
 
     paths = E.write_history(res, "http://h:18080", app_ids=["app-2", "app-1"], fetch=fake)
-    assert [p.name for p in paths] == ["app-1.json"] and not (res / "E5" / "history" / "app-2.json").exists()
+    assert [p.name for p in paths] == ["app-1.json"] and not (res / "benchmarks/E5" / "history" / "app-2.json").exists()
     assert "app-2" in capsys.readouterr().err
 
 
@@ -89,7 +89,7 @@ def test_write_history_falls_back_to_allexecutors_when_only_driver_is_listed(tmp
         return [DRIVER] if url.endswith("/executors") else [DRIVER, ex(1, "node-1.ts.net", 10, 20_000)]
 
     E.write_history(res, "http://h:18080", app_ids=["app-1"], fetch=fake)
-    got = json.loads((res / "E5" / "history" / "app-1.json").read_text(encoding="utf-8"))
+    got = json.loads((res / "benchmarks/E5" / "history" / "app-1.json").read_text(encoding="utf-8"))
     assert calls == ["executors", "allexecutors"] and got["endpoint"] == "allexecutors"
     assert any(e["host"] == "node-1.ts.net" for e in got["executors"])
 
@@ -101,6 +101,6 @@ def test_cli_history_parse_args_and_main(tmp_path, monkeypatch, capsys):
     res = seed(tmp_path)
     monkeypatch.setattr(E, "_http_json", lambda url: [ex(1, "node-1.ts.net", 4, 8000)])
     assert E.main(["history", "--out-dir", str(res)]) == 0
-    assert (res / "E5" / "history" / "app-1.json").exists() and "2 app" in capsys.readouterr().out
+    assert (res / "benchmarks/E5" / "history" / "app-1.json").exists() and "2 app" in capsys.readouterr().out
     monkeypatch.setattr(E, "_http_json", lambda url: (_ for _ in ()).throw(OSError("refused")))
     assert E.main(["history", "--out-dir", str(res)]) == 1                       # không lấy được app nào -> mã lỗi

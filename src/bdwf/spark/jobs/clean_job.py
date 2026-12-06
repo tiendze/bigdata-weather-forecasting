@@ -109,7 +109,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--format", choices=["psv", "parquet"], help="mặc định: thành phần cuối của --raw")
     p.add_argument("--level", type=int, help="mức thang E2 (1/5/20/80): đọc file của manifest thay cho thư mục năm; "
                                              "chỉ một năm, định dạng psv")
-    p.add_argument("--manifests-dir", default="results/manifests", help="chứa ladder_<level>_node-*.csv (chỉ với --level)")
+    p.add_argument("--manifests-dir", default="results/cluster/manifests", help="chứa ladder_<level>_node-*.csv (chỉ với --level)")
     p.add_argument("--rules", default="config/ghcnh_rules.yaml", help="tính từ thư mục làm việc của driver")
     a = p.parse_args(argv)
     names = [c.strip() for c in a.countries.split(",") if c.strip()]

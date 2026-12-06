@@ -208,5 +208,5 @@ def test_hdfs_size_ok_and_failures(monkeypatch):
 def test_parse_args_defaults():
     a = describe_job.parse_args(["--year-raw", "2023", "--curated", "hdfs:///curated/ghcnh",
                                  "--features", "hdfs:///features/vn_3h"])
-    assert a.raw_root == "hdfs:///raw/ghcnh" and a.format == "parquet" and a.out_dir == "results/describe"
+    assert a.raw_root == "hdfs:///raw/ghcnh" and a.format == "parquet" and a.out_dir == "results/pipeline/profile"
     assert a.rules == "config/ghcnh_rules.yaml" and a.countries == ["VM"] and a.year_raw == 2023

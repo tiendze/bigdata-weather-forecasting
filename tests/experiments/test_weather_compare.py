@@ -85,8 +85,8 @@ def test_load_repro_reads_result_files(tmp_path):
     row = df[(df.repo == "TSLib") & (df.model == "DLinear") & (df.horizon == 192)].iloc[0]
     assert row.mse == pytest.approx(0.205)
     assert row.peak_gpu_mem_mb == 475
-    assert (tmp_path / "weather_repro" / row.result_file.split("/")[-1]).exists()
-    assert row.result_file.endswith(".json") and "weather_repro" in row.result_file
+    assert (tmp_path / "models" / "weather" / "runs" / row.result_file.split("/")[-1]).exists()
+    assert row.result_file.endswith(".json") and "models/weather/runs" in row.result_file
 
 
 def test_load_repro_ignores_other_experiments(tmp_path):

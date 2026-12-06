@@ -14,7 +14,7 @@ Với mọi thư mục trực tiếp dưới `--checkpoints-dir` có `model.ts` 
    Bố cục npz là wide (N, H, S*K) cho cả A, B, P (N = số cửa sổ test theo thứ tự `window_starts`); A/B chạy từng trạm s với
    cột `s*K:(s+1)*K`, P chạy mọi cột.
 Đạt khi: hình đầu ra (B, H, n_channels), hữu hạn, và (nếu có npz) max|CPU - GPU| <= TOLERANCE_ABS.
-Kết quả ghi bằng `write_result("vn_ckpt_check", ...)` vào `<results-dir>/vn_ckpt_check/`; thoát mã 1 nếu có checkpoint hỏng.
+Kết quả ghi bằng `write_result("vn_ckpt_check", ...)` vào `<results-dir>/models/vietnam/checks/`; thoát mã 1 nếu có checkpoint hỏng.
 """
 from __future__ import annotations
 

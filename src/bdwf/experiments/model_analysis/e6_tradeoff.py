@@ -2,15 +2,15 @@
 
 E6: đánh đổi giữa độ chính xác và chi phí của Baseline A / B / Proposed trên tập Việt Nam (FR-ML-8, Phase 4 Task 7).
 
-Đầu vào: results/vn/accuracy.csv và results/vn/cost.csv (do bdwf.experiments.vn_tables dựng, cấu hình chuẩn, 1 seed).
+Đầu vào: results/models/vietnam/summary/accuracy.csv và results/models/vietnam/summary/cost.csv (do bdwf.experiments.vn_tables dựng, cấu hình chuẩn, 1 seed).
 Đầu ra:
-    results/vn/e6_tradeoff.csv                   một dòng một (model, horizon): mse_norm, train_seconds_total,
+    results/models/vietnam/summary/e6_tradeoff.csv                   một dòng một (model, horizon): mse_norm, train_seconds_total,
                                                  network_windows_per_s, n_params, epochs_run, sec_per_epoch_mean
     results/figures/e6_mse_vs_train_time.png     MSE chuẩn hóa theo tổng thời gian huấn luyện (trục x log)
     results/figures/e6_mse_vs_throughput.png     MSE chuẩn hóa theo throughput suy luận (trục x log)
 Mỗi điểm là MỘT lần chạy (một seed mỗi cấu hình): hình mô tả, không có khoảng tin cậy.
 
-Chạy: python -m bdwf.experiments.e6_tradeoff [--results-dir results/vn] [--out-dir results/figures]
+Chạy: python -m bdwf.experiments.e6_tradeoff [--results-dir results/models/vietnam/summary] [--out-dir results/figures]
 """
 from __future__ import annotations
 
@@ -114,7 +114,7 @@ def plot_tradeoff(df: pd.DataFrame, out_dir: Path) -> list[Path]:
 
 def main(argv: list[str] | None = None) -> pd.DataFrame:
     ap = argparse.ArgumentParser(description="E6: MSE theo chi phí huấn luyện / suy luận của A, B, Proposed")
-    ap.add_argument("--results-dir", default="results/vn", help="thư mục chứa accuracy.csv, cost.csv; ghi e6_tradeoff.csv")
+    ap.add_argument("--results-dir", default="results/models/vietnam/summary", help="thư mục chứa accuracy.csv, cost.csv; ghi e6_tradeoff.csv")
     ap.add_argument("--out-dir", default="results/figures", help="thư mục ghi hai PNG")
     args = ap.parse_args(argv)
     for stream in (sys.stdout, sys.stderr):

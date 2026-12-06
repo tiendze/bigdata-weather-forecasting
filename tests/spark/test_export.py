@@ -191,7 +191,7 @@ def test_cli_merge_check_and_write_result(tmp_path, capsys):
     out = capsys.readouterr().out
     assert rc == 0 and '"ok": true' in out
     assert (local / "dataset-metadata.json").exists() and (local / "coverage.json").exists()
-    rec = json.loads(next((res / "p3_export").glob("*.json")).read_text(encoding="utf-8"))
+    rec = json.loads(next((res / "pipeline" / "export").glob("*.json")).read_text(encoding="utf-8"))
     assert rec["config"] == {"slug": "someone/vn-weather-3h", "hdfs_path": "/features/vn_3h"}
     assert rec["metrics"]["n_columns"] == 16 and rec["metrics"]["ok"] is True
 

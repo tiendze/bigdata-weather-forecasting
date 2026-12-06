@@ -207,7 +207,7 @@ class CliEnv:
                        "--model-dir-hdfs", str(self.model), "--out-dir", str(self.res)])
 
     def files(self, sub):
-        d = self.res / sub
+        d = E.result_directory(self.res, sub)
         return sorted(p for p in d.glob("*.json")) if d.exists() else []
 
 
@@ -221,10 +221,10 @@ def test_cli_spark_ok_two_levels_one_session_writes_records_and_summary(spark, t
     assert [c["cold_start"] for c in cfgs] == [True, False] and [c["level"] for c in cfgs] == [3, "all"]
     assert all(c["engine"] == "spark" and c["n_nodes"] == 1 and c["workers_match_after_run"] for c in cfgs)
     assert all(r["metrics"]["status"] == "ok" and len(r["metrics"]["runs"]) == 3 for _, r in recs)
-    with open(env.res / "E5" / "summary.csv", encoding="utf-8", newline="") as fh:
+    with open(env.res / "benchmarks/E5" / "summary.csv", encoding="utf-8", newline="") as fh:
         rows = list(csv.DictReader(fh))
     assert [r["level"] for r in rows] == ["3", "all"] and all(r["engine"] == "spark" for r in rows)
-    assert (env.res / "E5" / "break_even.json").exists()
+    assert (env.res / "benchmarks/E5" / "break_even.json").exists()
     out = capsys.readouterr().out
     assert out.count("đã ghi") >= 3 and "đã dựng" in out
 
@@ -232,7 +232,7 @@ def test_cli_spark_ok_two_levels_one_session_writes_records_and_summary(spark, t
 def test_cli_spark_mismatch_after_run_writes_rejected_not_e5_and_exits_3(spark, tmp_path, monkeypatch, capsys):
     env = CliEnv(spark, tmp_path, monkeypatch, "m_e5_cli_after", after=("node-1", "node-2"))     # node-2 vào sau khi đo
     assert env.run() == 3
-    assert not env.files("E5") and not (env.res / "E5" / "summary.csv").exists()
+    assert not env.files("E5") and not (env.res / "benchmarks/E5" / "summary.csv").exists()
     (rej,) = env.files("E5_rejected")
     rec = json.loads(rej.read_text(encoding="utf-8"))
     assert rec["experiment"] == "E5_rejected" and "node-2" in rec["metrics"]["rejected_reason"]
@@ -251,5 +251,5 @@ def test_cli_spark_early_exit_after_first_level_still_rebuilds_summary(spark, tm
     env = CliEnv(spark, tmp_path, monkeypatch, "m_e5_cli_early", levels=("3", "all"), verify_fail_on=2)
     assert env.run() == 2                                                       # mức 3 đã ghi, mức all bị từ chối trước khi đo
     assert len(E.load_records(env.res)) == 1
-    with open(env.res / "E5" / "summary.csv", encoding="utf-8", newline="") as fh:
+    with open(env.res / "benchmarks/E5" / "summary.csv", encoding="utf-8", newline="") as fh:
         assert [r["level"] for r in csv.DictReader(fh)] == ["3"]

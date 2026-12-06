@@ -121,7 +121,7 @@ def test_main_collects_all_repos(tmp_path, capsys):
     _make_repo_logs(logs, "iTransformer", FIXTURE, [("iTransformer", 96), ("iTransformer", 192)])
     _make_repo_logs(logs, "TSLib", TSLIB_FIXTURE, [("iTransformer", 96), ("DLinear", 96)])
     main(["--logs", str(logs), "--out", str(tmp_path / "res"), "--commits", "iTransformer=aaa,TSLib=bbb"])
-    files = list((tmp_path / "res" / "weather_repro").glob("*.json"))
+    files = list((tmp_path / "res" / "models" / "weather" / "runs").glob("*.json"))
     assert len(files) == 4
     cap = capsys.readouterr()
     assert "Đã ghi 4 file JSON" in cap.out and "CẢNH BÁO" in cap.err  # 4 != 12

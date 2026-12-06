@@ -160,11 +160,11 @@ venv/
 ENV/
 env.bak/
 venv.bak/
-# results/env/ chứa bằng chứng phiên bản node (NFR-1, FR-EXP-4): phải được commit
-!results/env/
-!results/env/*.json
+# results/cluster/env/ chứa bằng chứng phiên bản node (NFR-1, FR-EXP-4): phải được commit
+!results/cluster/env/
+!results/cluster/env/*.json
 # file tạm khi ManifestWriter ghi lại manifest (os.replace); bị ngắt giữa chừng thì còn sót
-results/manifests/*.tmp
+results/cluster/manifests/*.tmp
 
 # Spyder project settings
 .spyderproject
@@ -229,8 +229,9 @@ __marimo__/
 # Course materials (kept locally, not in the repo)
 /Yêu cầu đồ án Công nghệ dữ liệu lớn IE405.pdf
 
-# Claude Code local config and rules
+# Hướng dẫn và cấu hình agent cục bộ
 /.claude/
+/AGENTS.md
 
 # Dữ liệu, checkpoint, log lớn (CLAUDE.md §3, NFR-6)
 /data/

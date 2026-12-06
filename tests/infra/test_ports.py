@@ -9,6 +9,7 @@ import os
 import re
 import shutil
 import subprocess
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import pytest
@@ -53,6 +54,21 @@ def test_firewall_ports_equal_canonical_set():
 
 def test_check_network_ports_equal_firewall_ports():
     assert _ports(CHECK_NET) == _ports(FIREWALL)
+
+
+def test_yarn_ports_are_opt_in_and_match_hadoop_templates():
+    firewall = _read(FIREWALL)
+    yarn_ports = set(map(int, _ps_array(firewall, "YarnPorts")))
+    assert yarn_ports == {8030, 8031, 8032, 8033, 8040, 8041, 8042, 8088, 13562}
+    assert re.search(r"if \(\$Yarn\)\s*\{\s*\$Ports \+= \$YarnPorts\s*\$PortRanges \+= \$YarnPortRanges\s*\}", firewall)
+    conf = REPO / "infra" / "conf"
+    yarn = {p.findtext("name"): p.findtext("value")
+            for p in ET.parse(conf / "yarn-site.xml.tmpl").getroot().iter("property")}
+    mapred = {p.findtext("name"): p.findtext("value")
+              for p in ET.parse(conf / "mapred-site.xml.tmpl").getroot().iter("property")}
+    assert int(yarn["yarn.nodemanager.address"].rsplit(":", 1)[1]) in yarn_ports
+    assert int(yarn["mapreduce.shuffle.port"]) in yarn_ports
+    assert _ps_array(firewall, "YarnPortRanges") == [mapred["yarn.app.mapreduce.am.job.client.port-range"]]
 
 
 def test_ports_match_entrypoint_spark_literals():

@@ -152,7 +152,7 @@ flowchart LR
 | node-3 | i7-13650HX (20 luồng), 24 GB RAM | DataNode, Worker | ~100 GB | Executor được cấp nhiều RAM nhất |
 
 - `.wslconfig` mỗi máy chừa ~4–6 GB RAM cho Windows; bộ nhớ executor đặt riêng theo từng node (design §6.1).
-- Spark chạy **standalone**, driver ở **client mode** trên node-1. Nếu làm X2, cân nhắc chuyển cả Spark sang YARN cho thống nhất.
+- Spark chạy **standalone**, driver ở **client mode** trên node-1. Job MapReduce của X2 chạy trên YARN khi bật profile `yarn`.
 
 ### 2.2. Cổng mạng cần mở trên giao diện Tailscale
 
@@ -168,7 +168,9 @@ flowchart LR
 | Spark Driver + Block Manager | **đặt cố định** (`spark.driver.port`, `spark.blockManager.port`) | node-1 | Mặc định là cổng ngẫu nhiên, firewall sẽ chặn; executor ở node khác phải gọi ngược về driver |
 | Spark History Server | 18080 | node-1 | Xem event log sau khi chạy |
 | Kafka broker (X1) | 9092 | node-1 | |
-| YARN ResourceManager UI (X2) | 8088 | node-1 | |
+| YARN ResourceManager RPC và UI (X2) | 8030–8033 / 8088 | node-1 | Bật bằng `open-firewall.ps1 -Yarn` |
+| YARN NodeManager localizer, RPC và UI (X2) | 8040 / 8041 / 8042 | cả 3 | Dùng hostname Tailscale của từng node |
+| MapReduce shuffle và ApplicationMaster RPC (X2) | 13562 / 10040–10055 | cả 3 | Reducer đọc dữ liệu từ map; client và task kết nối ApplicationMaster |
 
 Các thiết lập mạng quan trọng:
 

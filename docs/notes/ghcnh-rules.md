@@ -142,7 +142,7 @@ Các giá trị đặc biệt khác: tài liệu nhắc `-9999` là "special mis
 
 ## 7. Kết quả khảo sát VM 2023
 
-Nguồn số liệu: `results/p3_code_survey/20261030T075011Z_f28e7c3.json` (job `src/bdwf/spark/jobs/survey_codes.py`, `config.format` = `parquet`, `hdfs:///raw/ghcnh/parquet/year=2023`, `single-node`, `metrics.seconds` = 8.57; chạy một lần). `metrics.n_rows` = 187715, khớp `results/p2_read_check/*.json`. Đếm trên dòng thô, chưa khử trùng (cặp file `VMUg` trùng của Phase 2 được đếm hai lần). `git_dirty` = `true` trong file này vì lúc chạy các file job còn untracked (nguyên nhân thật, không phải lỗi).
+Nguồn số liệu: `results/pipeline/code_survey/20261030T075011Z_f28e7c3.json` (job `src/bdwf/spark/jobs/survey_codes.py`, `config.format` = `parquet`, `hdfs:///raw/ghcnh/parquet/year=2023`, `single-node`, `metrics.seconds` = 8.57; chạy một lần). `metrics.n_rows` = 187715, khớp `results/pipeline/read_check/*.json`. Đếm trên dòng thô, chưa khử trùng (cặp file `VMUg` trùng của Phase 2 được đếm hai lần). `git_dirty` = `true` trong file này vì lúc chạy các file job còn untracked (nguyên nhân thật, không phải lỗi).
 
 Lệnh đã chạy (PowerShell, node-1):
 
@@ -189,7 +189,7 @@ Tổ hợp (`temperature`, dòng có giá trị): `FM15`+`223` 114100; `FM12`+`2
 
 **Hai phát hiện thêm:**
 1. **Kiểu Parquet thật** (`metrics.dtypes`): `wind_direction`, `relative_humidity`, `visibility` là `string`; `temperature`, `dew_point_temperature`, `sea_level_pressure`, `altimeter`, `wind_speed` là `double`. Bước `clean` (Task 2) phải ép về một kiểu thống nhất (string rồi double) trước khi unpivot (`stack()` đòi mọi cột cùng kiểu); PSV thì mọi cột là `string`.
-2. **`sea_level_pressure` min = 860.0 hPa** (`FM12`, nguồn 220, QC `1`): giá trị không hợp lý về vật lý nhưng qua QC. Nguồn: `results/p3_code_survey/20261030T075011Z_f28e7c3.json`, `metrics.variables.sea_level_pressure.groups`: nhóm `FM12`/220/QC `1` có min 860.0 và max 1035.2 (chính nhóm này); các nhóm còn lại: `FM12`/223/QC `1` 995.9 đến 1031.9, `FM12`/220/QC `4` 997.3 đến 1023.2, `FM12`/223/QC `4` 1004.6 đến 1005.4, `FM12`/220/QC `2` 993.8 đến 1022.2 (QC `2` không nằm trong `qc_pass`, bị loại). Gộp mọi nhóm khác ngoài nhóm có 860.0: 993.8 đến 1031.9. Chỉ ghi là phát hiện; **không thêm quy tắc chặn khoảng giá trị** (ngoài phạm vi plan); để dành cho thống kê mô tả (Task 7).
+2. **`sea_level_pressure` min = 860.0 hPa** (`FM12`, nguồn 220, QC `1`): giá trị không hợp lý về vật lý nhưng qua QC. Nguồn: `results/pipeline/code_survey/20261030T075011Z_f28e7c3.json`, `metrics.variables.sea_level_pressure.groups`: nhóm `FM12`/220/QC `1` có min 860.0 và max 1035.2 (chính nhóm này); các nhóm còn lại: `FM12`/223/QC `1` 995.9 đến 1031.9, `FM12`/220/QC `4` 997.3 đến 1023.2, `FM12`/223/QC `4` 1004.6 đến 1005.4, `FM12`/220/QC `2` 993.8 đến 1022.2 (QC `2` không nằm trong `qc_pass`, bị loại). Gộp mọi nhóm khác ngoài nhóm có 860.0: 993.8 đến 1031.9. Chỉ ghi là phát hiện; **không thêm quy tắc chặn khoảng giá trị** (ngoài phạm vi plan); để dành cho thống kê mô tả (Task 7).
 
 ## 8. Quyết định đã chốt (người dùng, 2026-10-30; ghi vào `config/ghcnh_rules.yaml`)
 
@@ -211,14 +211,14 @@ Tổ hợp (`temperature`, dòng có giá trị): `FM15`+`223` 114100; `FM12`+`2
 
 ## 10. Khảo sát 16 năm (2010–2025)
 
-Nguồn số liệu: 16 file `results/p3_code_survey/*.json`, mỗi năm một file (`config.year` = năm, `config.format` = `parquet`, `single-node`; năm 2023 là `20261030T075011Z_f28e7c3.json`, chính là file ở mục 7). Tổng `metrics.n_rows` = 2618185 (từ 114405 năm 2010 đến 188660 năm 2024). Cả 16 file có `git_dirty` = `true`. Số trong mục này lấy bằng đoạn Python sau (chạy ở gốc repo; `PYTHONIOENCODING=utf-8` vì console Windows là cp1252; đừng thêm `-I`, chế độ này bỏ qua biến môi trường đó):
+Nguồn số liệu: 16 file `results/pipeline/code_survey/*.json`, mỗi năm một file (`config.year` = năm, `config.format` = `parquet`, `single-node`; năm 2023 là `20261030T075011Z_f28e7c3.json`, chính là file ở mục 7). Tổng `metrics.n_rows` = 2618185 (từ 114405 năm 2010 đến 188660 năm 2024). Cả 16 file có `git_dirty` = `true`. Số trong mục này lấy bằng đoạn Python sau (chạy ở gốc repo; `PYTHONIOENCODING=utf-8` vì console Windows là cp1252; đừng thêm `-I`, chế độ này bỏ qua biến môi trường đó):
 
 ```python
 import glob, json
 from collections import defaultdict
 
 D = {}
-for f in sorted(glob.glob("results/p3_code_survey/*.json")):
+for f in sorted(glob.glob("results/pipeline/code_survey/*.json")):
     d = json.load(open(f, encoding="utf-8"))
     D[d["config"]["year"]] = d["metrics"]
 groups = [(y, v, g) for y, m in D.items() for v, x in m["variables"].items()
