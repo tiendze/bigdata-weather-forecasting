@@ -39,6 +39,7 @@ from bdwf.common.results import write_result
 from bdwf.common.stats import summarize_runs
 from bdwf.common.timing import Timer
 from bdwf.experiments.e1_formats import NETWORK_WARNING, cluster_label, spark_node_config
+from bdwf.spark.rules import qc_rule
 
 COLS = ["STATION", "Year", "Month", "temperature", "temperature_Quality_Code"]
 KEYS = ["STATION", "Year", "Month"]
@@ -70,11 +71,6 @@ SUMMARY_COLUMNS = ["result_file", "timestamp_utc", "git_commit", "git_dirty", "e
 
 
 # ---------- job ----------
-
-def qc_rule(rules: dict) -> tuple[list[str], bool]:
-    """(mã QC được nhận, ô QC trống có được nhận không) từ dict của `load_rules`."""
-    return [str(c) for c in rules["qc_pass"]["default"]], bool(rules["qc_empty_is_pass"])
-
 
 def _header(path: Path) -> bytes:
     with open(path, "rb") as fh:

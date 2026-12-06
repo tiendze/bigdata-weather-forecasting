@@ -45,8 +45,20 @@
 - `reducer.py`: cộng dồn theo key đã sắp.
 - `spark_station_year_stats(spark, paths, rules) -> DataFrame`.
 
+Giữ mọi dòng có khóa trạm/năm hợp lệ trong mẫu số, kể cả khi nhiệt độ thiếu hoặc không qua QC. Hai job ghi TSV không header, để ô trung bình trống nếu nhóm không có nhiệt độ hợp lệ. Hadoop Streaming giữ một split cho mỗi file PSV để mapper luôn đọc được header. Dùng danh sách file PSV cùng cấu trúc cột cho cả hai job.
+
 **Tiêu chí kiểm tra:**
-- [ ] Test chạy mapper | sort | reducer bằng subprocess trên fixture PSV, so khớp với `spark_station_year_stats` trên cùng fixture (sai số 1e-9). **[Claude chạy]** cho phần pipe; phần Spark **[Claude chạy nếu được phép]**.
+- [x] Chạy mapper → sort → reducer bằng subprocess trên fixture giả và mẫu NOAA. Đã kiểm trường hợp có QC tùy chỉnh và mapper chạy với các file Hadoop sẽ gửi. **[Claude chạy]** `python -m pytest tests/mapreduce/test_mr_local.py -q`.
+- [x] Đối chiếu TSV Spark với MapReduce trên cùng hai fixture, sai số tối đa 1e-9. **[Người dùng đã chạy]** Trong Ubuntu WSL của node-2, từ gốc repo, dùng image sẵn có để chạy Spark cục bộ trên file mẫu:
+
+```bash
+docker run --rm --pull never \
+  -v "$PWD:/workspace:ro" -w /workspace \
+  -e PYTHONPATH=/workspace/src -e SPARK_LOCAL_IP=127.0.0.1 \
+  --entrypoint python3 bdwf-node:0.1 +  -m pytest -q -p no:cacheprovider tests/spark/test_station_year_stats.py
+```
+
+Kết quả người dùng báo trên node-2: `2 passed in 24.34s`.
 
 ### Task 3: E8 — MapReduce vs Spark
 
