@@ -64,13 +64,27 @@ Kết quả người dùng báo trên node-2: `2 passed in 24.34s`.
 
 **Yêu cầu:** E8
 
-**Files:** `src/bdwf/experiments/e8_mr_vs_spark.py`, `tests/experiments/test_e8.py`, `results/E8/*.json`, `results/E8/summary.csv`, `results/figures/e8.png`.
+**Files:** `src/bdwf/experiments/e8_mr_vs_spark.py`, `tests/experiments/test_e8.py`, `results/benchmarks/E8/*.json`, `results/benchmarks/E8/summary.csv`, `results/figures/e8.png`.
 
 **Interfaces:** `compare_outputs(mr_tsv_dir: str, spark_tsv_dir: str) -> dict` (số dòng, số dòng khác, sai lệch lớn nhất); `e8_run(level: str, engine: str) -> dict` (seconds; với MR lấy thêm thời gian map/reduce từ job counters).
 
 **Tiêu chí kiểm tra:**
-- [ ] Test `compare_outputs` (giống nhau, khác một dòng, khác số dòng). **[Claude chạy]**
-- [ ] Chạy ở 2–3 mức thang E2 (chốt khi bổ sung bước); `compare_outputs` báo 0 dòng khác trước khi ghi thời gian; `run_repeated` 1 + 3 lần. **[Người dùng chạy]**
+- [x] Kiểm thử bộ so sánh TSV, cách dò manifest và luồng benchmark với các lệnh Hadoop/Spark giả lập. Chạy `python -m pytest -q tests/experiments/test_e8.py`.
+- [ ] Chạy ở mức E2 1 và 5 GB. Mỗi mức gồm 1 lượt khởi động và 3 lượt đo cho mỗi engine. Chỉ ghi kết quả của mức dữ liệu khi mọi cặp TSV có dữ liệu và 0 dòng khác. **[Người dùng chạy]**
+
+Chạy từ Ubuntu WSL trên node-1 sau khi hoàn thành kiểm tra YARN ở Task 1 và xác nhận HDFS có dữ liệu theo manifest E2 ở hai mức. Các lệnh chạy trong container `bdwf-tools` tại `/workspace`.
+
+```bash
+docker exec -w /workspace bdwf-tools bash infra/scripts/package_py.sh
+docker exec -w /workspace bdwf-tools python -m bdwf.experiments.e8_mr_vs_spark run --level 1 --level 5 --out-root hdfs:///tmp/bdwf-e8
+```
+
+Mỗi lượt ghi hai thư mục TSV riêng trên HDFS. Thời gian mỗi engine tính từ khi gửi job đến khi ghi xong đầu ra. Bộ đếm map/reduce là tổng thời gian của các task, tính bằng mili giây. Sau khi có bản ghi JSON và `summary.csv`, chạy từ thư mục gốc repo trên máy đã cài `requirements-dev.txt` để tạo biểu đồ:
+
+```powershell
+$env:PYTHONPATH = 'src'
+python -m bdwf.experiments.e8_mr_vs_spark plot
+```
 
 ### Task 4: Chọn vùng dày trạm và dựng tập dữ liệu theo giờ
 

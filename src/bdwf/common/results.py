@@ -13,7 +13,8 @@ from bdwf.common.env import collect_env, git_commit, git_status_porcelain
 
 
 def write_result(experiment: str, config: dict, metrics: dict, *, out_dir: str | Path = "results",
-                 env: dict | None = None, run_index: int | None = None, notes: str = "") -> Path:
+                 env: dict | None = None, run_index: int | None = None, notes: str = "",
+                 result_dir: str | Path | None = None) -> Path:
     commit, dirty = git_commit()
     now = datetime.now(timezone.utc)
     record = {
@@ -28,7 +29,7 @@ def write_result(experiment: str, config: dict, metrics: dict, *, out_dir: str |
         "run_index": run_index,
         "notes": notes,
     }
-    directory = Path(out_dir) / experiment
+    directory = Path(result_dir) if result_dir is not None else Path(out_dir) / experiment
     directory.mkdir(parents=True, exist_ok=True)
     stem = f"{now.strftime('%Y%m%dT%H%M%SZ')}_{commit[:7]}"
     if run_index is not None:
