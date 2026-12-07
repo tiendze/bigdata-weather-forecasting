@@ -1,13 +1,21 @@
 """Code nhóm viết (không thuộc thuml). Test CLI run_vn trên export tổng hợp nhỏ (CPU, 1 epoch)."""
+import hashlib
 import json
 
 import numpy as np
 import pandas as pd
 import pytest
+import torch
 
 import tests.helpers.tiny_export as tiny
 from bdwf.common import splits
+from bdwf.ml import run_vn
+from bdwf.ml.export import load_torchscript_cpu
+from bdwf.ml.models import build_model, count_params, load_config
 from bdwf.ml.run_vn import main
+from bdwf.ml.spatial_metadata import SpatialMetadata
+from bdwf.ml.spatial_models import attach_spatial
+from bdwf.ml.train import TrainResult
 
 N = 200          # 200 mốc 3 giờ từ 2010-01-01: train 120, val 40, test 40
 LB, HZ = 8, 4
@@ -180,3 +188,65 @@ def test_vn_accuracy_records_epoch_history_and_best_epoch(long_export, tmp_path,
     assert "epoch_history" not in acc["config"] and "best_epoch" not in acc["config"]
     lines = [ln for ln in capsys.readouterr().out.splitlines() if ln.startswith("epoch ")]
     assert len(lines) == len(hist) and lines[0].startswith("epoch 1/3 ")
+
+
+@pytest.mark.parametrize(("model", "spatial_args", "message"), [
+    ("A", ["--spatial", "position"], "--spatial chỉ dùng với --model P"),
+    ("P", ["--spatial", "distance"], "--spatial cần --station-metadata"),
+    ("P", ["--spatial", "distance", "--station-metadata", "does-not-exist.csv"], "Không tìm thấy --station-metadata"),
+    ("P", ["--station-metadata", "stations.csv"], "--station-metadata cần --spatial"),
+])
+def test_spatial_cli_validates_model_and_metadata(model, spatial_args, message, capsys):
+    with pytest.raises(SystemExit) as exc:
+        main(["--model", model, "--horizon", "8", *spatial_args])
+    assert exc.value.code == 2
+    assert message in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(("variant", "label"), [("position", "P-V2"), ("distance", "P-V3")])
+def test_spatial_runs_keep_wide_shapes_and_separate_outputs(long_export, tmp_path, monkeypatch, variant, label):
+    stations = tmp_path / "stations.csv"
+    stations.write_text("GHCN_ID,LATITUDE,LONGITUDE,ELEVATION\nVMS2,21.2,105.8,200\nVMS1,10.8,106.7,50\n",
+                        encoding="utf-8")
+    cfg = load_config()
+    cfg["itransformer"]["params"].update(d_model=16, d_ff=16, e_layers=1, n_heads=2)
+    monkeypatch.setattr(run_vn, "load_config", lambda: cfg)
+    monkeypatch.setattr(run_vn, "train", lambda model, *_: TrainResult(
+        model.state_dict(), 0.5, 1, sec_per_epoch=[0.1], n_params=count_params(model)))
+    monkeypatch.setattr(run_vn, "measure_inference", lambda *_: {
+        "latency_ms_per_batch": 1.0, "samples_per_s": 200.0, "device": "cpu", "batch_size": 32,
+    })
+    monkeypatch.setattr(run_vn, "station_to_wide", lambda *_: pytest.fail("Expected native wide forecast"))
+
+    path = run("P", long_export, tmp_path, "--spatial", variant, "--station-metadata", str(stations), "--save-preds")
+
+    results = tmp_path / "results"
+    pair_root = results / "models" / "vietnam" / "spatial" / "runs"
+    assert path.parent == pair_root / "accuracy"
+    (cost_path,) = (pair_root / "cost").glob("*.json")
+    accuracy, cost = read(path), read(cost_path)
+    config = accuracy["config"]
+    assert accuracy["experiment"] == "vn_spatial_accuracy" and cost["experiment"] == "vn_spatial_cost"
+    assert config["model"] == label and config["variant"] == variant
+    assert config["run_id"] and config["run_id"] == cost["config"]["run_id"]
+    assert config["metadata_sha256"] == hashlib.sha256(stations.read_bytes()).hexdigest()
+    assert config["columns"] == read(long_export / "meta.json")["columns"]
+    assert cost["metrics"]["network_windows_per_s"] == 200 and cost["metrics"]["n_points"] == accuracy["metrics"]["n_points"]
+    assert not (results / "models" / "vietnam" / "runs").exists() and not (results / "benchmarks" / "E4").exists()
+
+    (run_dir,) = (tmp_path / "ckpt").glob(f"{label}_h{HZ}_l{LB}_*")
+    assert (run_dir / "best_state.pt").is_file()
+    with np.load(run_dir / "test_preds.npz") as forecasts:
+        assert forecasts["pred"].shape == forecasts["target"].shape == forecasts["mask"].shape == (N_TEST_WINDOWS, HZ, 16)
+    checkpoint = read(run_dir / "config.json")
+    assert checkpoint["role"] == label and checkpoint["run_id"] == config["run_id"]
+    stored = checkpoint["spatial_metadata"]
+    geo = SpatialMetadata(tuple(checkpoint["stations"]), np.array(stored["token_to_station"], dtype=np.int64),
+                          np.array(stored["position_features"], dtype=np.float32),
+                          np.array(stored["distance_bins"], dtype=np.int64), checkpoint["metadata_sha256"])
+    rebuilt = attach_spatial(build_model("itransformer", 16, LB, HZ, checkpoint["hparams"]), geo, variant).eval()
+    rebuilt.load_state_dict(torch.load(run_dir / "state_dict.pt", map_location="cpu", weights_only=True))
+    traced = load_torchscript_cpu(run_dir / "model.ts")
+    x = torch.randn(3, LB, 16)
+    with torch.no_grad():
+        torch.testing.assert_close(traced(x), rebuilt(x), atol=1e-5, rtol=1e-5)

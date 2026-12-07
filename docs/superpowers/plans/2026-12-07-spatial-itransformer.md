@@ -52,16 +52,16 @@
 
 ### Task 3 — Nối vào CLI train và checkpoint
 
-**Tệp** — Sửa `src/bdwf/ml/run_vn.py` và `tests/ml/test_run_vn.py`. Dùng `export_checkpoint` trong `src/bdwf/ml/export.py` và hai giao diện từ Task 1–2.
+**Tệp** — Sửa `src/bdwf/ml/run_vn.py`, `tests/ml/test_run_vn.py` và `tests/ml/test_spatial_models.py`. Dùng `export_checkpoint` trong `src/bdwf/ml/export.py` và hai giao diện từ Task 1–2.
 
 **Giao diện** — Thêm `--spatial {position,distance}` và `--station-metadata <csv>` cho `--model P`. `position` ghi nhãn `P-V2`, `distance` ghi nhãn `P-V3`. CLI cũ vẫn dùng `--model P` để chạy P-V1.
 
-- [ ] Thêm `test_spatial_cli_validates_model_and_metadata` và `test_spatial_runs_keep_wide_shapes_and_separate_outputs`. Kiểm tra từ chối chế độ không gian khi dùng A/B hoặc thiếu CSV. Dùng fixture nhỏ và mock train để xác nhận hai bản không gọi `station_to_wide`, lưu đúng thứ tự cột và ghi `metadata_sha256`. Kiểm tra đường CLI `P` cũ vẫn ghi kết quả như trước.
-- [ ] Thêm `test_spatial_export_preserves_inference` trong `tests/ml/test_spatial_models.py`. Với mỗi bản, trace khi batch 2 rồi nạp trên CPU và so đầu ra batch 1 và 3 với mô hình `eval()` trong dung sai `1e-5`.
-- [ ] Chạy `python -m pytest -q tests/ml/test_run_vn.py tests/ml/test_spatial_models.py -k spatial` để xác nhận hành vi mới chưa có.
-- [ ] Sau `load_vn_arrays`, gọi `load_spatial_metadata` với `arr.columns` rồi `attach_spatial` trên mô hình mới. Giữ cách dùng `WideWindowDataset`, loss và metric của `P`. Tên thư mục checkpoint chứa `P-V2` hoặc `P-V3` để mỗi bản có đường dẫn riêng.
-- [ ] Ghi bản ghi accuracy và cost cùng một `run_id`, dùng `write_result(..., result_dir=...)` để đặt vào `models/vietnam/spatial/runs/accuracy/` và `models/vietnam/spatial/runs/cost/` bên dưới `--results-dir`. Ghi `variant`, `seed`, `horizon`, nhà cung cấp dữ liệu, mã băm CSV, danh sách trạm/cột, `data_meta_commit`, cấu hình train và `n_points`. Ghi metadata đủ để tái tạo và trace hai bản mới bằng luồng export hiện tại.
-- [ ] Chạy lại `python -m pytest -q tests/ml/test_run_vn.py tests/ml/test_spatial_models.py`. Commit `feat(ml): wire spatial variants into Vietnam training` khi các kiểm tra đạt.
+- [x] Thêm `test_spatial_cli_validates_model_and_metadata` và `test_spatial_runs_keep_wide_shapes_and_separate_outputs`. Kiểm tra từ chối chế độ không gian khi dùng A/B hoặc thiếu CSV. Dùng fixture nhỏ và mock train để xác nhận hai bản không gọi `station_to_wide`, lưu đúng thứ tự cột và ghi `metadata_sha256`. Kiểm tra đường CLI `P` cũ vẫn ghi kết quả như trước.
+- [x] Thêm `test_spatial_export_preserves_inference` trong `tests/ml/test_spatial_models.py`. Với mỗi bản, trace khi batch 2 rồi nạp trên CPU và so đầu ra batch 1 và 3 với mô hình `eval()` trong dung sai `1e-5`.
+- [x] Chạy `python -m pytest -q tests/ml/test_run_vn.py tests/ml/test_spatial_models.py -k spatial` và xác nhận test CLI lỗi vì chưa có hai tham số mới.
+- [x] Sau `load_vn_arrays`, gọi `load_spatial_metadata` với `arr.columns` rồi `attach_spatial` trên mô hình mới. Giữ cách dùng `WideWindowDataset`, loss và metric của `P`. Tên thư mục checkpoint chứa `P-V2` hoặc `P-V3` cùng `run_id` để mỗi lượt chạy có đường dẫn riêng.
+- [x] Ghi bản ghi accuracy và cost cùng một `run_id` trong `models/vietnam/spatial/runs/accuracy/` và `models/vietnam/spatial/runs/cost/` dưới `--results-dir`. Lưu cấu hình và metadata để dựng lại hai bản mới từ `state_dict.pt` hoặc sử dụng `model.ts` trực tiếp.
+- [x] 15 test spatial mới và hiện có đạt, cùng 2 test đối chứng CLI cũ đạt. Commit `feat(ml): wire spatial variants into Vietnam training`.
 
 ### Task 4 — Tổng hợp và kiểm tra tính công bằng
 

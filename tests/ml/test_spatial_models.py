@@ -5,6 +5,7 @@ import math
 import pytest
 import torch
 
+from bdwf.ml.export import export_checkpoint, load_torchscript_cpu
 from bdwf.ml.models import build_model
 from bdwf.ml.spatial_metadata import load_spatial_metadata
 from bdwf.ml.spatial_models import attach_spatial
@@ -97,3 +98,17 @@ def test_spatial_keeps_position_and_distance_as_separate_variants(metadata):
     distance = attach_spatial(_base_model(), metadata, "distance")
     with pytest.raises(ValueError, match="đã gắn bias"):
         attach_spatial(distance, metadata, "position")
+
+
+@pytest.mark.parametrize("variant", ["position", "distance"])
+def test_spatial_export_preserves_inference(metadata, variant, tmp_path):
+    model = attach_spatial(_base_model(), metadata, variant).eval()
+    info = {"model": "itransformer", "role": variant, "n_channels": 3, "lookback": 8, "horizon": 2,
+            "hparams": {}, "channels": ["temperature", "pressure"], "data_meta_commit": "tiny",
+            "mean": [0.0] * 3, "std": [1.0] * 3}
+    out = export_checkpoint(model, info, tmp_path, torch.randn(2, 8, 3))
+    restored = load_torchscript_cpu(out / "model.ts")
+    with torch.no_grad():
+        for batch in (1, 3):
+            x = torch.randn(batch, 8, 3)
+            torch.testing.assert_close(restored(x), model(x), atol=1e-5, rtol=1e-5)
