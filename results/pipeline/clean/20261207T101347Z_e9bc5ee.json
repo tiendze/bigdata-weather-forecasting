@@ -1,0 +1,260 @@
+{
+  "experiment": "p3_clean",
+  "timestamp_utc": "2026-12-07T10:13:47Z",
+  "git_commit": "e9bc5ee2b826654338f5dd4603c5ca3fafafef68",
+  "git_dirty": true,
+  "git_status_porcelain": [
+    " M tests/fixtures/thuml/gpu_mem_a.csv",
+    " M tests/fixtures/thuml/gpu_mem_b.csv",
+    " M tests/fixtures/thuml/result_long_term_forecast.txt",
+    " M tests/fixtures/thuml/result_long_term_forecast_tslib.txt",
+    " M tests/fixtures/thuml/train_log_excerpt.txt",
+    " M third_party/Time-Series-Library",
+    " M third_party/iTransformer"
+  ],
+  "config": {
+    "cluster": "2-node",
+    "raw": null,
+    "format": "parquet",
+    "years": [
+      2010,
+      2011,
+      2012,
+      2013,
+      2014,
+      2015,
+      2016,
+      2017,
+      2018,
+      2019,
+      2020,
+      2021,
+      2022,
+      2023,
+      2024,
+      2025
+    ],
+    "countries": [
+      "US"
+    ],
+    "out": "hdfs:///curated/ghcnh_x3_us_ca",
+    "rules": "config/ghcnh_rules.yaml",
+    "rules_version": 1,
+    "spark_master": "spark://laptop-bottb07g.tail61f4d5.ts.net:7077",
+    "manifest_in": "results/cluster/manifests/ingested_x3_US-CA_2010-2025_parquet.csv",
+    "n_files": 3968,
+    "executor_hosts": [
+      "laptop-4s5ik2d8.tail61f4d5.ts.net",
+      "laptop-bottb07g.tail61f4d5.ts.net"
+    ],
+    "node_config": {
+      "spark_master": "spark://laptop-bottb07g.tail61f4d5.ts.net:7077",
+      "spark_conf": {
+        "spark.driver.extraJavaOptions": "-Djava.net.preferIPv6Addresses=false -XX:+IgnoreUnrecognizedVMOptions --add-opens=java.base/java.lang=ALL-UNNAMED --add-opens=java.base/java.lang.invoke=ALL-UNNAMED --add-opens=java.base/java.lang.reflect=ALL-UNNAMED --add-opens=java.base/java.io=ALL-UNNAMED --add-opens=java.base/java.net=ALL-UNNAMED --add-opens=java.base/java.nio=ALL-UNNAMED --add-opens=java.base/java.util=ALL-UNNAMED --add-opens=java.base/java.util.concurrent=ALL-UNNAMED --add-opens=java.base/java.util.concurrent.atomic=ALL-UNNAMED --add-opens=java.base/jdk.internal.ref=ALL-UNNAMED --add-opens=java.base/sun.nio.ch=ALL-UNNAMED --add-opens=java.base/sun.nio.cs=ALL-UNNAMED --add-opens=java.base/sun.security.action=ALL-UNNAMED --add-opens=java.base/sun.util.calendar=ALL-UNNAMED --add-opens=java.security.jgss/sun.security.krb5=ALL-UNNAMED -Djdk.reflect.useDirectMethodHandle=false",
+        "spark.executor.id": "driver",
+        "spark.driver.port": "7078",
+        "spark.driver.host": "laptop-bottb07g.tail61f4d5.ts.net",
+        "spark.master": "spark://laptop-bottb07g.tail61f4d5.ts.net:7077",
+        "spark.executor.extraJavaOptions": "-Djava.net.preferIPv6Addresses=false -XX:+IgnoreUnrecognizedVMOptions --add-opens=java.base/java.lang=ALL-UNNAMED --add-opens=java.base/java.lang.invoke=ALL-UNNAMED --add-opens=java.base/java.lang.reflect=ALL-UNNAMED --add-opens=java.base/java.io=ALL-UNNAMED --add-opens=java.base/java.net=ALL-UNNAMED --add-opens=java.base/java.nio=ALL-UNNAMED --add-opens=java.base/java.util=ALL-UNNAMED --add-opens=java.base/java.util.concurrent=ALL-UNNAMED --add-opens=java.base/java.util.concurrent.atomic=ALL-UNNAMED --add-opens=java.base/jdk.internal.ref=ALL-UNNAMED --add-opens=java.base/sun.nio.ch=ALL-UNNAMED --add-opens=java.base/sun.nio.cs=ALL-UNNAMED --add-opens=java.base/sun.security.action=ALL-UNNAMED --add-opens=java.base/sun.util.calendar=ALL-UNNAMED --add-opens=java.security.jgss/sun.security.krb5=ALL-UNNAMED -Djdk.reflect.useDirectMethodHandle=false",
+        "spark.sql.codegen.maxFields": "100",
+        "spark.sql.parquet.enableVectorizedReader": "true",
+        "spark.sql.files.maxPartitionBytes": "134217728b",
+        "spark.sql.files.openCostInBytes": "4194304b"
+      },
+      "spark_effective_conf": {
+        "spark.executor.memory": {
+          "value": "1g",
+          "source": "default"
+        },
+        "spark.executor.cores": {
+          "value": null,
+          "source": "default"
+        },
+        "spark.driver.memory": {
+          "value": "1g",
+          "source": "default"
+        },
+        "spark.cores.max": {
+          "value": null,
+          "source": "default"
+        },
+        "spark.locality.wait": {
+          "value": "3s",
+          "source": "default"
+        }
+      },
+      "default_parallelism": 14,
+      "driver": {
+        "host": "laptop-bottb07g.tail61f4d5.ts.net",
+        "port": 7079
+      },
+      "executors": [
+        {
+          "host": "laptop-bottb07g.tail61f4d5.ts.net",
+          "port": 7080,
+          "total_on_heap_storage_memory": 455501414
+        },
+        {
+          "host": "laptop-4s5ik2d8.tail61f4d5.ts.net",
+          "port": 7079,
+          "total_on_heap_storage_memory": 455501414
+        }
+      ]
+    }
+  },
+  "env": {
+    "hostname": "LAPTOP-BOTTB07G",
+    "os": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+    "cpu": "x86_64",
+    "cpu_count": 8,
+    "ram_gb": 10.7,
+    "python": "3.10.12",
+    "packages": {
+      "torch": "2.5.1+cpu",
+      "pyspark": "3.5.3",
+      "pandas": "2.2.3",
+      "numpy": "1.26.4",
+      "pyarrow": "18.1.0"
+    },
+    "gpu": null
+  },
+  "metrics": {
+    "per_year": {
+      "2010": {
+        "rows_in": 5198293,
+        "n_stations_raw": 248,
+        "rows_out": 2517196,
+        "n_stations_out": 152,
+        "rows_out_of_year": 0,
+        "seconds": 534.91587402
+      },
+      "2011": {
+        "rows_in": 5329964,
+        "n_stations_raw": 248,
+        "rows_out": 2674775,
+        "n_stations_out": 151,
+        "rows_out_of_year": 0,
+        "seconds": 367.66233077500056
+      },
+      "2012": {
+        "rows_in": 5599482,
+        "n_stations_raw": 248,
+        "rows_out": 2707830,
+        "n_stations_out": 151,
+        "rows_out_of_year": 0,
+        "seconds": 203.99079379899922
+      },
+      "2013": {
+        "rows_in": 5689313,
+        "n_stations_raw": 248,
+        "rows_out": 2498842,
+        "n_stations_out": 152,
+        "rows_out_of_year": 0,
+        "seconds": 235.21490979099963
+      },
+      "2014": {
+        "rows_in": 5645489,
+        "n_stations_raw": 248,
+        "rows_out": 2439586,
+        "n_stations_out": 152,
+        "rows_out_of_year": 0,
+        "seconds": 1099.3529841300006
+      },
+      "2015": {
+        "rows_in": 5679864,
+        "n_stations_raw": 248,
+        "rows_out": 2419660,
+        "n_stations_out": 152,
+        "rows_out_of_year": 0,
+        "seconds": 175.87195702700046
+      },
+      "2016": {
+        "rows_in": 5625598,
+        "n_stations_raw": 248,
+        "rows_out": 2420839,
+        "n_stations_out": 152,
+        "rows_out_of_year": 0,
+        "seconds": 225.3506283050001
+      },
+      "2017": {
+        "rows_in": 5480730,
+        "n_stations_raw": 248,
+        "rows_out": 2398725,
+        "n_stations_out": 152,
+        "rows_out_of_year": 0,
+        "seconds": 213.02545380100037
+      },
+      "2018": {
+        "rows_in": 5528285,
+        "n_stations_raw": 248,
+        "rows_out": 2387560,
+        "n_stations_out": 152,
+        "rows_out_of_year": 0,
+        "seconds": 215.55800071399972
+      },
+      "2019": {
+        "rows_in": 5445336,
+        "n_stations_raw": 248,
+        "rows_out": 2435237,
+        "n_stations_out": 152,
+        "rows_out_of_year": 0,
+        "seconds": 261.9467292700001
+      },
+      "2020": {
+        "rows_in": 5354802,
+        "n_stations_raw": 248,
+        "rows_out": 2374709,
+        "n_stations_out": 151,
+        "rows_out_of_year": 0,
+        "seconds": 188.9787161969998
+      },
+      "2021": {
+        "rows_in": 5284022,
+        "n_stations_raw": 248,
+        "rows_out": 2380880,
+        "n_stations_out": 152,
+        "rows_out_of_year": 0,
+        "seconds": 196.4570166880003
+      },
+      "2022": {
+        "rows_in": 5546024,
+        "n_stations_raw": 248,
+        "rows_out": 2413837,
+        "n_stations_out": 152,
+        "rows_out_of_year": 0,
+        "seconds": 280.39848362199973
+      },
+      "2023": {
+        "rows_in": 5567821,
+        "n_stations_raw": 248,
+        "rows_out": 2429210,
+        "n_stations_out": 152,
+        "rows_out_of_year": 0,
+        "seconds": 263.55157049599984
+      },
+      "2024": {
+        "rows_in": 5604070,
+        "n_stations_raw": 248,
+        "rows_out": 2442886,
+        "n_stations_out": 152,
+        "rows_out_of_year": 0,
+        "seconds": 234.61936882499958
+      },
+      "2025": {
+        "rows_in": 5414989,
+        "n_stations_raw": 248,
+        "rows_out": 2419829,
+        "n_stations_out": 152,
+        "rows_out_of_year": 0,
+        "seconds": 312.7327654490009
+      }
+    },
+    "missing_years": [],
+    "totals": {
+      "rows_in": 87994082,
+      "rows_out": 39361601
+    }
+  },
+  "run_index": null,
+  "notes": ""
+}
