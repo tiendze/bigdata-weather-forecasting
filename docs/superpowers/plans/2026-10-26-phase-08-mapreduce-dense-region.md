@@ -92,15 +92,70 @@ python -m bdwf.experiments.e8_mr_vs_spark plot
 
 **Yêu cầu:** X3
 
-**Files:** `src/bdwf/experiments/x3_region.py`, `tests/experiments/test_x3_region.py`, `results/X3/region_candidates.csv`, `results/X3/build_*.json`.
+**Files:** `src/bdwf/experiments/x3_region.py`, `tests/experiments/test_x3_region.py`, `results/benchmarks/X3/region_candidates.csv`, `results/benchmarks/X3/build_*.json`.
 
 **Interfaces:** `rank_regions(station_list_csv: Path, listing: list[RemoteFile], years: list[int]) -> pd.DataFrame` (theo quốc gia hoặc bang Mỹ: số trạm có file đủ các năm, mật độ trạm/km² nếu tính được); dữ liệu dựng bằng `build_dataset(scope="region", countries=[…], step_hours=1)`.
 
 Quyết định của plan cho X3 (ghi trong báo cáo): horizon theo **ngày giống tập VN** = {1, 2, 5, 7} ngày = {24, 48, 120, 168} bước 1 giờ; look-back 96 bước (4 ngày); giai đoạn và split giữ nguyên theo năm như VN nếu đủ dữ liệu, nếu không thì ghi rõ giai đoạn dùng.
 
 **Tiêu chí kiểm tra:**
-- [ ] Test `rank_regions` trên station list + listing giả. **[Claude chạy]**
-- [ ] Người dùng chốt vùng (ví dụ Anh / Pháp / một bang Mỹ) từ `region_candidates.csv`. Ingest (Parquet) + clean + build chạy trên cụm; `interval_profile` xác nhận dữ liệu gốc theo giờ. **[Người dùng chạy]**
+- [x] Kiểm thử `rank_regions` trên danh sách trạm mẫu và danh mục giả. Xác minh CLI đọc manifest cục bộ, lọc định dạng và ghi CSV. `python -m pytest -q tests/experiments/test_x3_region.py tests/ingest/test_noaa.py` báo 28 test qua.
+- [x] Chọn California (`US-CA`) từ bảng xếp hạng. Lượt tra NOAA đầu tiên ghi nhận 248 trạm có tệp Parquet đủ giai đoạn 2010–2025.
+- [x] Đối chiếu danh sách tệp California với HDFS và nạp phần thiếu. `results/cluster/manifests/ingested_x3_US-CA_2010-2025_parquet.csv` ghi nhận 3.968/3.968 tệp tải thành công.
+- [x] Kiểm thử cục bộ cách job làm sạch chọn đường dẫn từ manifest từng năm và cách job dựng tập nhận lưới 1 giờ. Kiểm thử dùng Spark giả lập.
+- [ ] Làm sạch và dựng tập trên lưới 1 giờ. Dùng `interval_profile` để xác nhận tần suất quan trắc gốc và đối chiếu số trạm giữ lại sau lọc độ phủ. **[Người dùng chạy trên cụm]**
+
+Để so sánh Anh, Pháp và các bang Mỹ trên cùng giai đoạn với tập VN, lưu [CSV danh sách trạm GHCNh](https://noaa-ghcnh-pds.s3.amazonaws.com/hourly/doc/ghcnh-station-list.csv) ở `data/ghcnh-station-list.csv`. Chạy trong PowerShell tại thư mục gốc repo với `requirements-dev.txt` đã cài:
+
+```powershell
+$env:PYTHONPATH = 'src'
+python -m bdwf.experiments.x3_region --stations data/ghcnh-station-list.csv --years 2010-2025 --country UK --country FR --country US
+```
+
+Lệnh truy vấn danh mục Parquet và ghi `results/benchmarks/X3/region_candidates.csv`. Có thể truyền `--manifest <tệp.csv>` nhiều lần để chạy cục bộ trên danh mục có cột `key,size_bytes`. Kết quả chỉ phản ánh phạm vi tệp trong danh mục đầu vào. Dòng `US` là tổng toàn quốc, đã gồm các trạm trong những dòng như `US-NY`. Phép xếp hạng hiện dùng số trạm có tệp đủ năm. Tần suất đo thực tế cần được xác nhận khi dựng tập dữ liệu.
+
+Để tái tạo manifest California, dùng cùng PowerShell và cùng danh sách trạm:
+
+```powershell
+$env:PYTHONPATH = 'src'
+python -m bdwf.experiments.x3_region --stations data/ghcnh-station-list.csv --years 2010-2025 --select-region US-CA --out results/cluster/manifests/x3_US-CA_2010-2025_parquet.csv
+```
+
+Để kiểm kê Parquet đang có, chạy từ thư mục gốc repo trong Ubuntu WSL trên node-1 với `bdwf-tools` đang chạy. Lệnh dưới đây chỉ lấy đường dẫn và lưu vào một tệp văn bản trên máy gọi lệnh. Gửi lại tệp này nếu lệnh thành công, hoặc gửi thông báo lỗi nếu HDFS báo không tìm thấy đường dẫn.
+
+```bash
+docker exec -w /workspace bdwf-tools hdfs dfs -ls -C '/raw/ghcnh/parquet/year=*' > x3_hdfs_parquet_paths.txt
+```
+
+Đối chiếu đầu ra với cột `hdfs_path` trong manifest California để biết tệp nào cần nạp. Khi làm sạch, dùng danh sách tệp California và một thư mục curated riêng cho X3 để giới hạn đầu vào theo bang.
+
+Sau khi ingest thành công, đồng bộ mã và manifest `ingested_x3_US-CA_2010-2025_parquet.csv` sang repo node-1. Bật HDFS và Spark trên cụm ba máy, rồi chạy lần lượt trong Ubuntu WSL tại thư mục gốc repo trên node-1. Đợi mỗi lệnh hoàn tất trước khi chạy lệnh tiếp theo.
+
+```bash
+docker exec -w /workspace bdwf-tools bash infra/scripts/package_py.sh
+
+docker exec -w /workspace bdwf-tools spark-submit --master spark://localhost:7077 \
+  --py-files dist/bdwf.zip src/bdwf/spark/jobs/clean_job.py \
+  --manifest-in results/cluster/manifests/ingested_x3_US-CA_2010-2025_parquet.csv \
+  --years 2010-2025 --countries US --out hdfs:///curated/ghcnh_x3_us_ca
+
+docker exec -w /workspace bdwf-tools spark-submit --master spark://localhost:7077 \
+  --py-files dist/bdwf.zip src/bdwf/spark/jobs/build_job.py \
+  --scope region --countries US --curated hdfs:///curated/ghcnh_x3_us_ca \
+  --out hdfs:///features/x3_us_ca_1h --step-hours 1 \
+  --start '2010-01-01 00:00' --end '2025-12-31 23:00'
+```
+
+Hai job ghi bản ghi lần chạy vào `results/pipeline/clean/` và `results/pipeline/build/`. Sau khi dựng tập, ghi nhận `n_stations_kept`, `n_stations_dropped` và `n_steps` từ bản ghi build. Đọc `meta.json` trên HDFS để xác nhận `step_hours` bằng 1. Có thể dùng job mô tả hiện có để đo khoảng cách giữa các quan trắc trong curated California. `raw_profile.json` của lệnh dưới đây mô tả thư mục thô chung năm 2023, còn `interval_profile.json` tính riêng từ curated California.
+
+```bash
+docker exec -w /workspace bdwf-tools hdfs dfs -cat /features/x3_us_ca_1h/meta.json
+
+docker exec -w /workspace bdwf-tools spark-submit --master spark://localhost:7077 \
+  --py-files dist/bdwf.zip src/bdwf/spark/jobs/describe_job.py \
+  --year-raw 2023 --countries US --curated hdfs:///curated/ghcnh_x3_us_ca \
+  --features hdfs:///features/x3_us_ca_1h --out-dir results/benchmarks/X3/profile
+```
 
 ### Task 5: Proposed khi số token tăng
 

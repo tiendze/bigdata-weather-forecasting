@@ -1,6 +1,6 @@
 """Code nhóm viết (không thuộc thuml).
 
-Job dựng tập đặc trưng 3 giờ từ /curated/ghcnh (FR-PRO-2, FR-PRO-3). `--scope vn` dùng khoảng mặc định
+Job dựng tập đặc trưng từ /curated/ghcnh (FR-PRO-2, FR-PRO-3). Bước lưới mặc định là 3 giờ. `--scope vn` dùng khoảng mặc định
 2010-01-01 00:00 .. 2025-12-31 21:00; `global`/`region` bắt buộc `--start/--end` (độ phủ tính trên khoảng
 này nên phải là giai đoạn đã ingest thật). Chạy:
 
@@ -23,13 +23,14 @@ VN_START, VN_END = "2010-01-01 00:00", "2025-12-31 21:00"
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
-    p = argparse.ArgumentParser(description="Dựng tập đặc trưng 3 giờ từ curated bằng Spark")
+    p = argparse.ArgumentParser(description="Dựng tập đặc trưng từ curated bằng Spark")
     p.add_argument("--scope", required=True, choices=["vn", "global", "region"])
     p.add_argument("--curated", required=True, help="ví dụ hdfs:///curated/ghcnh")
     p.add_argument("--out", required=True, help="ví dụ hdfs:///features/vn_3h")
     p.add_argument("--countries", help="mã nước phân tách bằng dấu phẩy; chỉ dùng với --scope region")
     p.add_argument("--start", help=f"UTC 'YYYY-MM-DD HH:MM'; mặc định (chỉ scope vn) {VN_START}")
     p.add_argument("--end", help=f"UTC 'YYYY-MM-DD HH:MM'; mặc định (chỉ scope vn) {VN_END}")
+    p.add_argument("--step-hours", type=int, choices=(1, 3), default=3, help="số giờ giữa hai mốc lưới")
     p.add_argument("--min-coverage", type=float, default=0.8)
     p.add_argument("--max-gap", type=int, default=2)
     p.add_argument("--rules", default="config/ghcnh_rules.yaml", help="tính từ thư mục làm việc của driver")
@@ -51,9 +52,10 @@ def main(argv: list[str] | None = None) -> dict:
     report: dict = {}
     with Timer() as t:
         meta = build_dataset(spark, a.curated, a.out, a.scope, rules, countries=a.countries, start=a.start,
-                             end=a.end, min_coverage=a.min_coverage, max_gap=a.max_gap, report=report)
+                             end=a.end, step_hours=a.step_hours, min_coverage=a.min_coverage,
+                             max_gap=a.max_gap, report=report)
     config = {"cluster": "single-node", "scope": a.scope, "curated": a.curated, "out": a.out,
-              "countries": meta["countries"], "start": a.start, "end": a.end,
+              "countries": meta["countries"], "start": a.start, "end": a.end, "step_hours": a.step_hours,
               "min_coverage": a.min_coverage, "max_gap": a.max_gap, "rules": a.rules,
               "rules_version": rules.get("version"), "spark_master": spark.sparkContext.master}
     if not spark.sparkContext.master.startswith("local"):   # build trên cụm: nhãn cụm suy từ executor thật, không ghi cứng
