@@ -84,11 +84,12 @@ class ThumlForecaster(nn.Module):
     số 0 là tương đương và không rò y.
     """
 
-    def __init__(self, model: nn.Module, label_len: int, pred_len: int):
+    def __init__(self, model: nn.Module, label_len: int, pred_len: int, *, n_channels: int | None = None):
         super().__init__()
         self.model = model
         self.label_len = label_len
         self.pred_len = pred_len
+        self.n_channels = n_channels
 
     def forward(self, x: Tensor) -> Tensor:
         b, _, c = x.shape
@@ -111,7 +112,7 @@ def build_model(name: str, n_channels: int, lookback: int, horizon: int, hparams
         dropout=hp.get("dropout", 0.1), activation=hp.get("activation", "gelu"),
         embed=hp.get("embed", "timeF"), freq=hp.get("freq", "h"), moving_avg=hp.get("moving_avg", 25),
     )
-    return ThumlForecaster(model_cls(configs).float(), label_len, horizon)
+    return ThumlForecaster(model_cls(configs).float(), label_len, horizon, n_channels=n_channels)
 
 
 def count_params(model: nn.Module) -> int:

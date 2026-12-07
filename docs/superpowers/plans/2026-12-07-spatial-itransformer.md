@@ -43,12 +43,12 @@
 
 **Giao diện** — `attach_spatial(base: ThumlForecaster, metadata: SpatialMetadata, variant: Literal['position', 'distance']) -> ThumlForecaster` gắn thành phần mới vào mô hình `P` vừa tạo và trả lại lớp bọc có giao diện `forward(x)` hiện tại.
 
-- [ ] Viết `test_position_and_distance_match_original_at_zero` với cùng trọng số gốc, `eval()`, batch `2` và dung sai `rtol=1e-5, atol=1e-6`. Tắt phần cộng vị trí hoặc bias bằng cách đặt tham số mới bằng 0. So tất cả giá trị và shape `(2, horizon, channels)` với P-V1.
-- [ ] Viết `test_position_reuses_station_vector_and_trains` và `test_bias_is_added_before_softmax`. Kiểm tra token cùng trạm lấy cùng vector vị trí, một bias dương làm tăng xác suất attention trong fixture đối xứng, và tham số mới có gradient hữu hạn khác 0 khi backpropagate một loss mẫu.
-- [ ] Chạy `python -m pytest -q tests/ml/test_spatial_models.py` để xác nhận test thất bại trước khi có module.
-- [ ] Với `position`, bọc `base.model.enc_embedding`, giữ đầu ra embedding chuỗi và cộng `Linear(4, d_model, bias=False)` sau khi tra `token_to_station`. Kiểm tra số token khớp khi gắn. Lưu đặc trưng và ánh xạ dưới dạng buffer để chuyển thiết bị và trace cùng mô hình.
-- [ ] Với `distance`, thay `inner_attention` trong từng lớp encoder. Giữ phép chiếu Q/K/V, dropout và hợp đồng trả tensor của TSLib. Dùng tham số zero-init theo `[head, 6 nhóm]` cho mỗi lớp. Cộng logit bias sau scale `1/√d_head` rồi softmax. Tra nhóm cấp token một lần và dùng broadcasting qua batch.
-- [ ] Chạy lại `python -m pytest -q tests/ml/test_spatial_models.py tests/ml/test_models.py`. Commit `feat(ml): add spatial embedding and distance attention bias` khi các kiểm tra đạt.
+- [x] Viết `test_position_and_distance_match_original_at_zero` với cùng trọng số gốc, `eval()`, batch `2` và dung sai `rtol=1e-5, atol=1e-6`. Tắt phần cộng vị trí hoặc bias bằng cách đặt tham số mới bằng 0. So tất cả giá trị và shape `(2, horizon, channels)` với P-V1.
+- [x] Viết `test_position_reuses_station_vector_and_trains` và `test_bias_is_added_before_softmax`. Kiểm tra token cùng trạm lấy cùng vector vị trí, một bias dương làm tăng xác suất attention trong fixture đối xứng, và tham số mới có gradient hữu hạn khác 0 khi backpropagate một loss mẫu.
+- [x] Chạy `python -m pytest -q tests/ml/test_spatial_models.py` và xác nhận test lỗi khi module chưa tồn tại.
+- [x] Với `position`, bọc `base.model.enc_embedding` và giữ đầu ra embedding chuỗi. Áp dụng `Linear(4, d_model, bias=False)` một lần cho mỗi trạm rồi tra `token_to_station` trước khi cộng vào từng token. Kiểm tra số token khi gắn. Lưu đặc trưng và ánh xạ dưới dạng buffer.
+- [x] Với `distance`, thay `inner_attention` trong từng lớp encoder. Giữ phép chiếu Q/K/V, dropout và hợp đồng trả tensor của TSLib. Dùng tham số zero-init theo `[head, 6 nhóm]` cho mỗi lớp. Cộng logit bias sau scale `1/√d_head` rồi softmax. Tra nhóm cấp token một lần và dùng broadcasting qua batch.
+- [x] Chạy `python -m pytest -q tests/ml/test_spatial_models.py tests/ml/test_models.py tests/ml/test_spatial_metadata.py`, 30 test đạt. Với metadata NOAA thật và tensor mẫu trên CPU, hai bản đều trả `(1, 8, 176)`. P-V2 thêm 2.048 tham số, P-V3 thêm 144 tham số theo cấu hình VN hiện có.
 
 ### Task 3 — Nối vào CLI train và checkpoint
 
