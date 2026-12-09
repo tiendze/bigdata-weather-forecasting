@@ -9,11 +9,13 @@
 #
 # Chạy bằng PowerShell quyền Administrator (PowerShell 5.1 hoặc 7), từ gốc repo:
 #   powershell -File infra/scripts/open-firewall.ps1            # tạo/thay rule
+#   powershell -File infra/scripts/open-firewall.ps1 -Yarn      # thêm cổng YARN cho Phase 8
 #   powershell -File infra/scripts/open-firewall.ps1 -WhatIf    # chỉ in việc sẽ làm
 #   powershell -File infra/scripts/open-firewall.ps1 -Remove    # gỡ mọi rule bdwf-
 # (File lưu UTF-8 có BOM để PowerShell 5.1 đọc đúng tiếng Việt.)
 [CmdletBinding(SupportsShouldProcess = $true)]
 param(
+    [switch]$Yarn,      # thêm cổng quản lý YARN và shuffle MapReduce (X2, E8)
     [switch]$Remove     # chỉ gỡ rule bdwf-, không tạo lại
 )
 
@@ -38,6 +40,25 @@ $Ports = @(
 $PortRanges = @(
     '7079-7094'
 )
+
+$YarnPorts = @(
+    8030,    # ResourceManager Scheduler
+    8031,    # ResourceManager ResourceTracker
+    8032,    # ResourceManager Client
+    8033,    # ResourceManager Admin
+    8040,    # NodeManager Localizer
+    8041,    # NodeManager RPC
+    8042,    # NodeManager Web UI
+    8088,    # ResourceManager Web UI
+    13562    # MapReduce shuffle
+)
+$YarnPortRanges = @(
+    '10040-10055' # MapReduce ApplicationMaster RPC
+)
+if ($Yarn) {
+    $Ports += $YarnPorts
+    $PortRanges += $YarnPortRanges
+}
 
 $TailscaleRange = '100.64.0.0/10'                       # dải CGNAT mà Tailscale cấp (100.x.y.z)
 $Prefix = 'bdwf-'

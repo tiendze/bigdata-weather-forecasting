@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # entrypoint.sh <role>: render cấu hình từ template + biến môi trường, rồi chạy dịch vụ ở foreground.
-# role: namenode | datanode | spark-master | spark-worker | history | tools | monitor
+# role: namenode | datanode | spark-master | spark-worker | history | tools | monitor | resourcemanager | nodemanager
 # Template và render_conf.py được compose mount vào /opt/bdwf/{conf,scripts}.
 set -euo pipefail
 
@@ -31,6 +31,12 @@ case "$role" in
   datanode)
     exec hdfs datanode
     ;;
+  resourcemanager)
+    exec yarn resourcemanager
+    ;;
+  nodemanager)
+    exec yarn nodemanager
+    ;;
   spark-master)
     exec spark-class org.apache.spark.deploy.master.Master \
       --host "$SPARK_MASTER_HOST" --port 7077 --webui-port 8080
@@ -58,7 +64,7 @@ case "$role" in
     exec python3 -m bdwf.common.monitor --node "$NODE_NAME" --out "/logs/monitor/${NODE_NAME}.csv"
     ;;
   *)
-    echo "role không hợp lệ: '${role}'. Dùng: namenode|datanode|spark-master|spark-worker|history|tools|monitor" >&2
+    echo "role không hợp lệ: '${role}'. Dùng: namenode|datanode|spark-master|spark-worker|history|tools|monitor|resourcemanager|nodemanager" >&2
     exit 2
     ;;
 esac

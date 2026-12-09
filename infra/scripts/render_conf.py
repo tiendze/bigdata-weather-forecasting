@@ -23,11 +23,13 @@ def render(template_dir: Path, out_dir: Path, env: Mapping[str, str]) -> list[Pa
 
     Dùng string.Template.substitute nên thiếu biến thì ném KeyError (không âm thầm để trống).
     """
+    # Môi trường Phase 5/7 đã chạy vẫn render được với template YARN mới.
+    values = {"YARN_NODEMANAGER_MEMORY_MB": "2048", **env}
     template_dir, out_dir = Path(template_dir), Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     written = []
     for tmpl in sorted(template_dir.glob("*.tmpl")):
-        text = Template(tmpl.read_text(encoding="utf-8")).substitute(env)
+        text = Template(tmpl.read_text(encoding="utf-8")).substitute(values)
         target = out_dir / tmpl.name[: -len(".tmpl")]
         with open(target, "w", encoding="utf-8", newline="\n") as f:
             f.write(text)

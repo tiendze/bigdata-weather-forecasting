@@ -89,6 +89,26 @@ services:
       - ../../src:/opt/bdwf/src:ro
       - ../../logs/monitor:/logs/monitor
 
+  # X2 (E8): YARN dùng chung HDFS với Spark Standalone.
+  resourcemanager:
+    <<: *node
+    container_name: bdwf-resourcemanager
+    profiles: ["yarn"]
+    restart: unless-stopped
+    command: ["resourcemanager"]
+    environment:
+      HADOOP_HEAPSIZE_MAX: 512m
+
+  nodemanager:
+    <<: *node
+    container_name: bdwf-nodemanager
+    profiles: ["yarn"]
+    restart: unless-stopped
+    command: ["nodemanager"]
+    depends_on: [resourcemanager]
+    environment:
+      HADOOP_HEAPSIZE_MAX: 512m
+
   # Kafka cho streaming X1 (Phase 7, FR-SRV-3): KRaft một node, chỉ chạy trên node-1, chỉ nghe localhost vì job
   # streaming chạy master local trên node-1 (chung đồng hồ với producer). Không mở cổng 9092/9093 ra Tailscale.
   # Bật bằng: docker compose -f infra/compose/node1.yaml --profile streaming up -d kafka

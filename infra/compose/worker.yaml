@@ -50,6 +50,16 @@ services:
       - ../../src:/opt/bdwf/src:ro
       - ../../logs/monitor:/logs/monitor
 
+  # X2 (E8): NodeManager đăng ký với ResourceManager trên node-1 qua Tailscale.
+  nodemanager:
+    <<: *node
+    container_name: bdwf-nodemanager
+    profiles: ["yarn"]
+    restart: unless-stopped
+    command: ["nodemanager"]
+    environment:
+      HADOOP_HEAPSIZE_MAX: 512m
+
   # Chỉ để ingest phần file của node này (Phase 5 Task 4): không chạy mặc định, bật bằng `--profile tools`.
   tools:
     <<: *node

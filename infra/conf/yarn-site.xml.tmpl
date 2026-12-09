@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- X2: YARN cho cụm ba máy. Các daemon chỉ chạy khi bật profile yarn. -->
+<configuration>
+  <property>
+    <name>yarn.resourcemanager.hostname</name>
+    <value>${NAMENODE_HOST}</value>
+  </property>
+  <property>
+    <name>yarn.nodemanager.hostname</name>
+    <value>${NODE_HOST}</value>
+  </property>
+  <property>
+    <name>yarn.nodemanager.address</name>
+    <value>${NODE_HOST}:8041</value>
+  </property>
+  <property>
+    <name>yarn.nodemanager.resource.memory-mb</name>
+    <value>${YARN_NODEMANAGER_MEMORY_MB}</value>
+  </property>
+  <property>
+    <name>yarn.nodemanager.resource.cpu-vcores</name>
+    <value>${SPARK_WORKER_CORES}</value>
+  </property>
+  <property>
+    <!-- Java 11 có thể đặt trước vùng địa chỉ lớn hơn lượng RAM thực dùng. -->
+    <name>yarn.nodemanager.vmem-check-enabled</name>
+    <value>false</value>
+  </property>
+  <property>
+    <name>yarn.nodemanager.aux-services</name>
+    <value>mapreduce_shuffle</value>
+  </property>
+  <property>
+    <name>mapreduce.shuffle.port</name>
+    <value>13562</value>
+  </property>
+</configuration>
