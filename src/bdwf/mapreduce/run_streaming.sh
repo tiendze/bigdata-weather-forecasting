@@ -19,6 +19,8 @@ for input in "$@"; do
 done
 
 # Mỗi mapper cần header của file PSV; giữ một split cho mỗi file đầu vào.
+# Hadoop để mỗi file -files trong một thư mục cache riêng và chỉ đặt symlink ở thư mục làm việc.
+# Python giải symlink của mapper.py khi lập sys.path[0], nên cần PYTHONPATH=. để thấy rules.py, station_year.py.
 # Một reducer và comparator theo từng trường bảo đảm thứ tự station, year.
 exec mapred streaming \
     -D mapreduce.framework.name=yarn \
@@ -31,5 +33,6 @@ exec mapred streaming \
     -files "$files" \
     "${inputs[@]}" \
     -output "$output" \
+    -cmdenv PYTHONPATH=. \
     -mapper 'python3 mapper.py --rules ghcnh_rules.yaml' \
     -reducer 'python3 reducer.py'

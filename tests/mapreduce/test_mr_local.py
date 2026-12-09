@@ -1,6 +1,7 @@
 """Kiểm tra luồng MapReduce E8 bằng PSV nhỏ và subprocess cục bộ."""
 
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -56,14 +57,31 @@ def test_real_noaa_fixture_keeps_all_records_under_one_station():
     assert 0 <= int(row[3]) <= 100
 
 
+def streaming_cmdenv():
+    """Các biến -cmdenv mà run_streaming.sh truyền cho mapper/reducer."""
+    script = (REPO / "src/bdwf/mapreduce/run_streaming.sh").read_text(encoding="utf-8")
+    return dict(value.split("=", 1) for value in re.findall(r"-cmdenv\s+'?([^'\s]+)'?", script))
+
+
 def test_mapper_starts_with_only_the_files_shipped_by_hadoop(tmp_path):
+    # Hadoop đặt mỗi file -files vào một thư mục cache riêng và chỉ tạo symlink trong thư mục làm việc,
+    # nên Python giải symlink của mapper.py và không thấy các module đi kèm qua sys.path[0].
     source = REPO / "src/bdwf"
-    for path in (source / "mapreduce/mapper.py", source / "mapreduce/station_year.py",
-                 source / "spark/rules.py", RULES):
-        shutil.copyfile(path, tmp_path / path.name)
+    work = tmp_path / "work"
+    work.mkdir()
+    for index, path in enumerate((source / "mapreduce/mapper.py", source / "mapreduce/station_year.py",
+                                  source / "spark/rules.py", RULES)):
+        cache = tmp_path / "filecache" / str(index)
+        cache.mkdir(parents=True)
+        shutil.copyfile(path, cache / path.name)
+        try:
+            (work / path.name).symlink_to(cache / path.name)
+        except OSError:
+            pytest.skip("máy không cho tạo symlink")
+    env = {key: value for key, value in os.environ.items() if key != "PYTHONPATH"}
     result = subprocess.run(
-        [sys.executable, "mapper.py", "--rules", RULES.name], cwd=tmp_path,
-        env={key: value for key, value in os.environ.items() if key != "PYTHONPATH"},
+        [sys.executable, "mapper.py", "--rules", RULES.name], cwd=work,
+        env={**env, **streaming_cmdenv()},
         input="temperature|Year|temperature_Quality_Code|STATION\n23.5|2024|4|A\n",
         encoding="utf-8", capture_output=True, check=True, timeout=10,
     )
