@@ -134,12 +134,12 @@ Sau khi ingest thành công, đồng bộ mã và manifest `ingested_x3_US-CA_20
 ```bash
 docker exec -w /workspace bdwf-tools bash infra/scripts/package_py.sh
 
-docker exec -w /workspace bdwf-tools spark-submit --master spark://localhost:7077 \
+docker exec -w /workspace bdwf-tools spark-submit \
   --py-files dist/bdwf.zip src/bdwf/spark/jobs/clean_job.py \
   --manifest-in results/cluster/manifests/ingested_x3_US-CA_2010-2025_parquet.csv \
   --years 2010-2025 --countries US --out hdfs:///curated/ghcnh_x3_us_ca
 
-docker exec -w /workspace bdwf-tools spark-submit --master spark://localhost:7077 \
+docker exec -w /workspace bdwf-tools spark-submit \
   --py-files dist/bdwf.zip src/bdwf/spark/jobs/build_job.py \
   --scope region --countries US --curated hdfs:///curated/ghcnh_x3_us_ca \
   --out hdfs:///features/x3_us_ca_1h --step-hours 1 \
@@ -151,7 +151,7 @@ Hai job ghi bản ghi lần chạy vào `results/pipeline/clean/` và `results/p
 ```bash
 docker exec -w /workspace bdwf-tools hdfs dfs -cat /features/x3_us_ca_1h/meta.json
 
-docker exec -w /workspace bdwf-tools spark-submit --master spark://localhost:7077 \
+docker exec -w /workspace bdwf-tools spark-submit \
   --py-files dist/bdwf.zip src/bdwf/spark/jobs/describe_job.py \
   --year-raw 2023 --countries US --curated hdfs:///curated/ghcnh_x3_us_ca \
   --features hdfs:///features/x3_us_ca_1h --out-dir results/benchmarks/X3/profile
