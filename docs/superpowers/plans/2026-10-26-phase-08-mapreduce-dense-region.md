@@ -34,7 +34,7 @@
 **Tiêu chí kiểm tra:**
 - [x] Test render: `yarn.resourcemanager.hostname` = `NAMENODE_HOST`, bộ nhớ NodeManager lấy từ biến theo node và template không có IP cứng. **[Claude chạy]**
 - [x] Thêm cổng YARN vào `open-firewall.ps1` sau cờ `-Yarn` và cập nhật test cổng, Compose. **[Claude chạy]** `python -m pytest tests/infra -q` báo 76 test qua.
-- [ ] UI 8088 thấy 3 NodeManager ở trạng thái `RUNNING` và job mẫu `pi` có ứng dụng MapReduce `SUCCEEDED` trên YARN. **[Người dùng chạy]** Xem [lệnh cho từng node](../../../infra/README.md#yarn-cho-mapreduce-phase-8-x2).
+- [x] UI 8088 thấy 3 NodeManager ở trạng thái `RUNNING` và job mẫu `pi` có ứng dụng MapReduce `SUCCEEDED` trên YARN. **[Người dùng chạy]** Xem [lệnh cho từng node](../../../infra/README.md#yarn-cho-mapreduce-phase-8-x2). Người dùng báo đạt ngày 2026-12-09.
 
 ### Task 2: Job MapReduce và job Spark tương ứng
 
