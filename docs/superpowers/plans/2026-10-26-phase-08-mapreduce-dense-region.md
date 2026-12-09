@@ -72,7 +72,7 @@ Kết quả người dùng báo trên node-2: `2 passed in 24.34s`.
 
 **Tiêu chí kiểm tra:**
 - [x] Kiểm thử bộ so sánh TSV, cách dò manifest và luồng benchmark với các lệnh Hadoop/Spark giả lập. Chạy `python -m pytest -q tests/experiments/test_e8.py`.
-- [ ] Chạy ở mức E2 1 và 5 GB. Mỗi mức gồm 1 lượt khởi động và 3 lượt đo cho mỗi engine. Chỉ ghi kết quả của mức dữ liệu khi mọi cặp TSV có dữ liệu và 0 dòng khác. **[Người dùng chạy]**
+- [x] Chạy ở mức E2 1 và 5 GB. Mỗi mức gồm 1 lượt khởi động và 3 lượt đo cho mỗi engine. Chỉ ghi kết quả của mức dữ liệu khi mọi cặp TSV có dữ liệu và 0 dòng khác. **[Người dùng chạy]** Người dùng chạy ngày 2026-12-09 trên cụm 3 máy. Cả 4 lượt của mỗi mức đều có 0 dòng khác (250 và 1.275 dòng). Kết quả ở `results/benchmarks/E8/summary.csv` và `results/figures/e8.png`.
 
 Chạy từ Ubuntu WSL trên node-1 sau khi hoàn thành kiểm tra YARN ở Task 1 và xác nhận HDFS có dữ liệu theo manifest E2 ở hai mức. Các lệnh chạy trong container `bdwf-tools` tại `/workspace`.
 
