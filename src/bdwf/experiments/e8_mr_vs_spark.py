@@ -20,7 +20,9 @@ from bdwf.experiments.runner import run_repeated
 
 ENGINES = ("mapreduce", "spark")
 TOLERANCE = 1e-9
-DEFAULT_SPARK_MASTER = "spark://localhost:7077"
+# None: không truyền --master, dùng spark.master trong spark-defaults.conf của cụm. Trên cụm 3 máy master chỉ
+# lắng nghe ở hostname Tailscale, nên spark://localhost:7077 bị từ chối kết nối.
+DEFAULT_SPARK_MASTER = None
 MANIFESTS = (Path("results/cluster/manifests"), Path("results/manifests"))
 RESULT_SUBDIR = Path("benchmarks/E8")
 DEFAULT_PACKAGE = "dist/bdwf.zip"
@@ -96,7 +98,7 @@ def _level_inputs(level: int | str, manifests_dir: str | Path | None) -> tuple[l
 
 def e8_run(level: int | str, engine: str, *, output: str | None = None,
            inputs: list[str] | None = None, manifests_dir: str | Path | None = None,
-           spark_master: str = DEFAULT_SPARK_MASTER, package: str = DEFAULT_PACKAGE) -> dict:
+           spark_master: str | None = DEFAULT_SPARK_MASTER, package: str = DEFAULT_PACKAGE) -> dict:
     """Đo từ lúc gửi job đến khi job hoàn tất, gồm cả thời gian ghi đầu ra."""
     if engine not in ENGINES:
         raise ValueError(f"Engine E8 không hợp lệ: {engine}")
@@ -107,8 +109,10 @@ def e8_run(level: int | str, engine: str, *, output: str | None = None,
     if engine == "mapreduce":
         command = ["bash", "src/bdwf/mapreduce/run_streaming.sh", output, *inputs]
     else:
-        command = ["spark-submit", "--master", spark_master, "--py-files", package,
-                   "src/bdwf/spark/jobs/station_year_stats.py", "--out", output]
+        command = ["spark-submit"]
+        if spark_master:
+            command.extend(["--master", spark_master])
+        command.extend(["--py-files", package, "src/bdwf/spark/jobs/station_year_stats.py", "--out", output])
         for path in inputs:
             command.extend(["--input", path])
     with Timer() as timer:
@@ -125,7 +129,7 @@ def e8_run(level: int | str, engine: str, *, output: str | None = None,
 
 
 def run_level(level: int, *, out_root: str, manifests_dir: str | Path | None = None,
-              results_dir: str | Path = "results", spark_master: str = DEFAULT_SPARK_MASTER,
+              results_dir: str | Path = "results", spark_master: str | None = DEFAULT_SPARK_MASTER,
               package: str = DEFAULT_PACKAGE, repeats: int = 3) -> Path:
     inputs, input_bytes = _level_inputs(level, manifests_dir)
     prefix = f"{out_root.rstrip('/')}/{uuid4().hex}/level-{level}"
@@ -157,7 +161,7 @@ def run_level(level: int, *, out_root: str, manifests_dir: str | Path | None = N
 
     metrics = run_repeated(run_pair, repeats)
     config = {"level": level, "input_files": len(inputs), "input_bytes": input_bytes, "inputs": inputs,
-              "spark_master": spark_master, "spark_package": package, "output_prefix": prefix,
+              "spark_master": spark_master or "spark-defaults.conf", "spark_package": package, "output_prefix": prefix,
               "tolerance": TOLERANCE}
     record = write_result("E8", config, metrics, result_dir=Path(results_dir) / RESULT_SUBDIR)
     write_summary_csv(results_dir)
@@ -217,7 +221,8 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--out-root", required=True, help="thư mục HDFS chứa các lượt chạy")
     run.add_argument("--manifests-dir", help="thư mục manifest E2, mặc định dò bố cục hiện tại và cũ")
     run.add_argument("--results-dir", default="results")
-    run.add_argument("--spark-master", default=DEFAULT_SPARK_MASTER)
+    run.add_argument("--spark-master", default=DEFAULT_SPARK_MASTER,
+                     help="mặc định theo spark.master trong spark-defaults.conf")
     run.add_argument("--spark-package", default=DEFAULT_PACKAGE)
     run.add_argument("--repeats", default=3, type=int)
     plot = subparsers.add_parser("plot", help="tạo CSV và biểu đồ từ các bản ghi hiện có")

@@ -99,3 +99,18 @@ def test_run_compares_every_pair_before_recording(tmp_path, monkeypatch, mismatc
         rows = list(csv.DictReader(csv_file))
     assert [(row["engine"], row["n_measured"]) for row in rows] == [("mapreduce", "3"), ("spark", "3")]
     assert Path(e8.plot_summary(results)).read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+
+
+@pytest.mark.parametrize(("master", "expected"), [(None, None), ("spark://h:7077", "spark://h:7077")])
+def test_spark_master_defaults_to_cluster_config(monkeypatch, master, expected):
+    commands = []
+
+    def fake_run(command, **kwargs):
+        commands.append(command)
+        return subprocess.CompletedProcess(command, 0, stdout="", stderr="")
+
+    monkeypatch.setattr(e8, "subprocess", SimpleNamespace(run=fake_run, PIPE=subprocess.PIPE))
+    kwargs = {} if master is None else {"spark_master": master}
+    e8.e8_run(1, "spark", output="hdfs:///o", inputs=["/raw/A.psv"], **kwargs)
+    (command,) = commands
+    assert (command[command.index("--master") + 1] if "--master" in command else None) == expected
