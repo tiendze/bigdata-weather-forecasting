@@ -99,7 +99,7 @@ Các bản Proposed nhận cùng bố cục đầu vào. Các phần mở rộng
 - **P-V2 (`position`)** biến đổi vĩ độ, kinh độ và độ cao thành một vector rồi cộng vào biểu diễn của từng token. Các biến cùng trạm nhận cùng thông tin vị trí.
 - **P-V3 (`distance`)** chia khoảng cách giữa hai trạm thành các nhóm rồi học điểm cộng hoặc trừ vào attention cho từng nhóm. Mô hình có thể học mức độ chú ý tới các trạm gần và xa.
 - **P-V4 (`--factorized`)** cho các biến trong một trạm trao đổi thông tin trước, rồi cho cùng một biến trao đổi giữa các trạm. Hai lượt dùng chung bộ chiếu attention trong mỗi lớp encoder, nên số tham số bằng P-V1 ở cùng horizon.
-- **P-V5 (`--factorized --spatial position`)** gắn embedding của P-V2 trước hai lượt attention của P-V4. Lớp chiếu thêm 2.048 tham số với `d_model=512`. Notebook Kaggle hỗ trợ so P-V4 và P-V5 trong cùng phiên. Kết quả trên tập Việt Nam đang chờ chạy. [CLI P-V5](../src/bdwf/ml/run_vn.py) · [Notebook Kaggle](../notebooks/kaggle_vn_factorized.ipynb)
+- **P-V5 (`--factorized --spatial position`)** gắn embedding của P-V2 trước hai lượt attention của P-V4. Lớp chiếu thêm 2.048 tham số với `d_model=512`. Nhóm đã đo đủ bốn horizon trong phiên so sánh với P-V4 trên Kaggle. [CLI P-V5](../src/bdwf/ml/run_vn.py) · [Notebook Kaggle](../notebooks/kaggle_vn_factorized.ipynb) · [Kết quả P-V4/P-V5](../results/models/vietnam/factorized/sessions/bda8cf6fe3a7466ab644a3a662fe5977/summary.csv)
 
 Kiến trúc gốc iTransformer/DLinear lấy từ `third_party/Time-Series-Library`. Nhóm viết lớp bọc, bộ nạp dữ liệu Việt Nam, cách xử lý mask, vòng huấn luyện và đánh giá, cùng các phần mở rộng Proposed. [Mã mô hình](../src/bdwf/ml/models.py) · [P-V2 và P-V3](../src/bdwf/ml/spatial_models.py) · [P-V4](../src/bdwf/ml/factorized_models.py)
 
@@ -121,7 +121,7 @@ Repo báo MSE/MAE trên dữ liệu chuẩn hóa và MAE/RMSE theo đơn vị v�
 
 ### Độ chính xác trên tập Việt Nam
 
-Sáu phương pháp dùng 22 trạm, look-back 96 và seed `2021`. Các bản ghi khớp phiên bản tập xuất và số điểm chấm tại từng mốc. P-V1 và P-V4 chạy ghép cặp trong cùng phiên Kaggle với cùng SHA-256 dữ liệu. Kết quả P-V2/P-V3 là số liệu tham chiếu từ phiên Spatial trước đó, lưu trong `results/models/vietnam/spatial/comparison.csv` của stash `994d446`. [Bản ghi A/B/P-V1](../results/models/vietnam/summary/accuracy.csv) · [Phiên P-V1/P-V4](../results/models/vietnam/factorized/sessions/8a94f61cc157485e8300a165817e94c4/summary.csv)
+Bảy mô hình dùng 22 trạm, look-back 96 và seed `2021`. Cả 28 lượt chuẩn khớp commit tập xuất và số điểm chấm tại từng mốc. Bảng dùng kết quả lịch sử cho A, B, P-V2 và P-V3, kết quả P-V1 từ phiên ghép cặp P-V1/P-V4, và kết quả P-V4, P-V5 từ phiên ghép cặp mới nhất. Hai phiên ghép cặp có cùng SHA-256 dữ liệu. Mỗi dòng trong CSV dẫn đến cặp JSON độ chính xác và chi phí. [Bảng đủ 28 lượt](../results/models/vietnam/summary/model_comparison.csv) · [Kết quả P-V2/P-V3](../results/models/vietnam/spatial/comparison.csv)
 
 **MSE chuẩn hóa trên 8 biến**
 
@@ -130,9 +130,10 @@ Sáu phương pháp dùng 22 trạm, look-back 96 và seed `2021`. Các bản gh
 | Baseline A | 0,412446 | 0,479453 | 0,572172 | 0,594069 |
 | Baseline B | 0,448344 | 0,503930 | 0,574320 | 0,593239 |
 | P-V1 | 0,412811 | 0,472662 | 0,563099 | 0,590846 |
-| P-V2 | 0,410494 | **0,469580** | 0,563072 | **0,585586** |
-| P-V3 | 0,411392 | 0,471686 | **0,562802** | 0,590712 |
-| P-V4 | **0,410165** | 0,470012 | 0,564712 | 0,585765 |
+| P-V2 | 0,410494 | 0,469580 | 0,563072 | 0,585586 |
+| P-V3 | 0,411392 | 0,471686 | 0,562802 | 0,590712 |
+| P-V4 | 0,410165 | 0,470012 | 0,564712 | 0,585765 |
+| P-V5 | **0,405587** | **0,465234** | **0,560935** | **0,583290** |
 
 **RMSE nhiệt độ (°C)**
 
@@ -141,15 +142,18 @@ Sáu phương pháp dùng 22 trạm, look-back 96 và seed `2021`. Các bản gh
 | Baseline A | 1,541 | 1,893 | 2,352 | 2,460 |
 | Baseline B | 1,761 | 2,044 | 2,405 | 2,501 |
 | P-V1 | 1,533 | 1,833 | 2,303 | 2,436 |
-| P-V2 | **1,523** | **1,821** | **2,291** | **2,401** |
+| P-V2 | 1,523 | 1,821 | **2,291** | **2,401** |
 | P-V3 | 1,527 | 1,830 | 2,302 | 2,436 |
 | P-V4 | 1,538 | 1,829 | 2,315 | 2,418 |
+| P-V5 | **1,506** | **1,803** | 2,300 | 2,407 |
 
-P-V2 có RMSE nhiệt độ thấp nhất ở cả bốn mốc và MSE thấp nhất ở mốc 2 và 7 ngày. P-V4 có MSE thấp nhất ở mốc 1 ngày, còn P-V3 dẫn ở mốc 5 ngày. So trực tiếp với P-V1, P-V4 giảm MSE ở 3/4 mốc. Cải thiện lớn nhất là **0,86% ở mốc 7 ngày**, đồng thời RMSE nhiệt độ giảm từ **2,436 xuống 2,418 °C**. Chênh lệch giữa các bản Proposed còn nhỏ và được quan sát với một seed.
+P-V5 có MSE thấp nhất ở cả bốn mốc. RMSE nhiệt độ thấp nhất thuộc về P-V5 ở mốc 1–2 ngày và P-V2 ở mốc 5–7 ngày. Trong phiên ghép cặp, P-V5 giảm MSE **0,42–1,12%** và giảm RMSE nhiệt độ **0,010–0,032 °C** so với P-V4. Các mức chênh lệch này được quan sát với một seed. [Phiên P-V4/P-V5](../results/models/vietnam/factorized/sessions/bda8cf6fe3a7466ab644a3a662fe5977/summary.csv)
 
-### Chi phí của P-V4 trên Tesla T4
+### Chi phí của P-V4 và P-V5 trên Tesla T4
 
 So với P-V1 cùng phiên và cùng cỡ batch, P-V4 giữ số tham số bằng nhau tại từng mốc. Thời gian vòng huấn luyện tăng từ khoảng **88 lên 125 giây/epoch**, bộ nhớ GPU đỉnh tăng **14–21 MiB**, và thông lượng dự báo theo cửa sổ toàn mạng giảm **30–31%**. Đây là đánh đổi quan sát được trên tập Việt Nam **176 token**. [Bản ghi độ chính xác và chi phí P-V1/P-V4](../results/models/vietnam/factorized/sessions/8a94f61cc157485e8300a165817e94c4/summary.csv) · [Đối chiếu chi phí A/B/P-V1](../results/models/vietnam/summary/e6_tradeoff.csv)
+
+So với P-V4 trong phiên tiếp theo, P-V5 thêm **2.048 tham số**. Chênh lệch tuyệt đối dưới **0,72 giây/epoch**, **0,56 MiB VRAM đỉnh** và **0,69% thông lượng dự báo** ở cả bốn mốc. Ở mốc 1 ngày, P-V5 chạy 10 epoch và P-V4 chạy 9 epoch. [Chi phí P-V4/P-V5](../results/models/vietnam/factorized/sessions/bda8cf6fe3a7466ab644a3a662fe5977/summary.csv)
 
 Ngoài dữ liệu Việt Nam, repo có nhánh **tái hiện Weather benchmark** để kiểm tra việc sử dụng mô hình so với paper. Các lần chạy này có bảng đối chiếu riêng tại [weather/comparison.md](../results/models/weather/comparison.md); không trộn số của Weather benchmark với tập Việt Nam vì dữ liệu và giao thức khác nhau.
 
@@ -174,6 +178,7 @@ Bảng ghi thời gian trung bình ± độ lệch chuẩn của ba lượt đo.
 | Train A/B/P | Có đủ bảng 3 mô hình × 4 horizon, chi phí và phân tích look-back/số trạm |
 | Proposed có thông tin địa lý | Có 8 lượt P-V2/P-V3 trên Kaggle, mỗi lượt có JSON độ chính xác và chi phí |
 | Proposed theo hai trục (P-V4) | Đã chạy đủ 8 lượt P-V1/P-V4 trên Kaggle, tạo bảng so sánh độ chính xác, thời gian và bộ nhớ cho bốn mốc |
+| Proposed theo hai trục có embedding vị trí (P-V5) | Đã chạy đủ 8 lượt P-V4/P-V5. Bảng tổng hợp có 28 lượt của 7 mô hình và đường dẫn đến bản ghi gốc |
 | Checkpoint CPU | Log ngày 09/11/2026 ghi 23/23 checkpoint nạp và forward được trên 3 cửa sổ test mỗi checkpoint |
 | Cụm 3 máy thật | `hdfs fsck` ngày 27/11/2026 xác nhận 14.771 tệp benchmark 80 GB nằm đúng máy trên cả ba DataNode |
 | Dự báo phân tán Spark (E5) | Có [job dự báo theo lô](../src/bdwf/spark/jobs/predict_job.py) và [kết quả đo E5](../results/benchmarks/E5/summary.csv) theo số trạm và số node |
@@ -193,10 +198,10 @@ Bản ghi kiểm tra checkpoint xác nhận khả năng nạp và chạy mô hì
 | Luật làm sạch dữ liệu NOAA | [ghcnh-rules.md](notes/ghcnh-rules.md) |
 | Các bước tạo tập Việt Nam | [build_dataset.py](../src/bdwf/spark/build_dataset.py) |
 | Cách chạy một cấu hình train | [run_vn.py](../src/bdwf/ml/run_vn.py), [vn_models.yaml](../config/vn_models.yaml) |
-| Kết quả mô hình | [accuracy.csv](../results/models/vietnam/summary/accuracy.csv), [cost.csv](../results/models/vietnam/summary/cost.csv) |
+| Kết quả mô hình | [Bảng 7 mô hình](../results/models/vietnam/summary/model_comparison.csv), [độ chính xác baseline](../results/models/vietnam/summary/accuracy.csv), [chi phí baseline](../results/models/vietnam/summary/cost.csv) |
 | Thực hành trên Kaggle | [kaggle_vn_train.ipynb](../notebooks/kaggle_vn_train.ipynb), [kaggle_vn_analysis.ipynb](../notebooks/kaggle_vn_analysis.ipynb) |
 | Huấn luyện P-V2 và P-V3 | [Kế hoạch Spatial](superpowers/plans/2026-12-07-spatial-itransformer.md) |
-| So P-V1 và P-V4 trên tập Việt Nam | [Notebook Kaggle P-V4](../notebooks/kaggle_vn_factorized.ipynb) · [Kế hoạch P-V4](superpowers/plans/2026-12-09-p-v4-factorized-itransformer.md) |
+| So P-V1/P-V4 và P-V4/P-V5 trên tập Việt Nam | [Notebook Kaggle](../notebooks/kaggle_vn_factorized.ipynb) · [Kế hoạch P-V4](superpowers/plans/2026-12-09-p-v4-factorized-itransformer.md) |
 | Tiến độ YARN, E8 và California | [Kế hoạch Phase 8](superpowers/plans/2026-10-26-phase-08-mapreduce-dense-region.md) |
 
 Để giới thiệu ngắn với người khác, nhóm dùng HDFS và Spark trên cụm ba máy để xử lý dữ liệu khí tượng NOAA, rồi so sánh iTransformer, DLinear và các biến thể gộp trạm trên tập Việt Nam lưới 3 giờ. Nhóm đã đo dự báo theo lô, dự báo theo luồng và hiệu năng MapReduce so với Spark. Thử nghiệm California tiếp tục đo chi phí và độ chính xác khi tăng số trạm đầu vào.

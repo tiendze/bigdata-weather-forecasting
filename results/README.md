@@ -19,6 +19,9 @@ Khi có kết quả so sánh MapReduce và Spark, ghi vào `benchmarks/E8/`. Bi�
 | [`models/vietnam/runs/`](models/vietnam/runs/) | Bản ghi đánh giá `vn_accuracy` |
 | [`models/vietnam/checks/`](models/vietnam/checks/) | Kết quả kiểm tra checkpoint `vn_ckpt_check` |
 | [`models/vietnam/summary/`](models/vietnam/summary/) | Bảng độ chính xác, chi phí, E6, look-back và số trạm |
+| [`model_comparison.csv`](models/vietnam/summary/model_comparison.csv) | 28 lượt của A, B và P-V1–P-V5 ở bốn mốc dự báo. Hai cột cuối trỏ đến JSON gốc tính từ gốc repo |
+| [`models/vietnam/spatial/`](models/vietnam/spatial/) | Bảng và JSON gốc của P-V2/P-V3 |
+| [`models/vietnam/factorized/sessions/`](models/vietnam/factorized/sessions/) | Phiên ghép cặp P-V1/P-V4 và P-V4/P-V5, gồm manifest, bảng tổng hợp và JSON gốc |
 | [`models/weather/`](models/weather/) | Bảng đối chiếu với bài báo và bản ghi `weather_repro` trong `runs/` |
 
 Các trình đọc kết quả vẫn nhận bản ghi JSON tải về theo bố cục cũ. Bản ghi mới được ghi vào các thư mục trên. Chi phí huấn luyện E4 nằm trong `benchmarks/E4/`.
