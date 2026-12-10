@@ -11,6 +11,7 @@ from pathlib import Path
 
 from bdwf.common.env import collect_env, git_commit, git_status_porcelain
 
+FACTORIZED_RESULTS = Path("models/vietnam/factorized")
 
 _RESULT_DIRECTORIES = {
     **{experiment: Path("benchmarks") / experiment

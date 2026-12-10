@@ -1,6 +1,6 @@
 # Project summary — Hệ thống dự báo thời tiết trên dữ liệu lớn
 
-> Bản đọc nhanh bằng tiếng Việt, dành cho người mới tìm hiểu project. Đối chiếu mã nguồn và kết quả có trong repo ngày 11/11/2026. Trạng thái bên dưới phản ánh bằng chứng lưu trong repo, không phải kiểm tra các dịch vụ đang chạy.
+> Bản đọc nhanh bằng tiếng Việt, dành cho người mới tìm hiểu đồ án. Cập nhật ngày 10/12/2026 với kết quả sáu phương pháp dự báo trên tập Việt Nam, benchmark E8 trên cụm ba máy và tiến độ thí nghiệm California.
 
 ## 1. Project này làm gì?
 
@@ -21,18 +21,20 @@ flowchart TD
     E --> F[PyTorch: train A, B và Proposed trên GPU]
     F --> G[Checkpoint chạy được trên CPU]
     F --> H[Bảng độ chính xác, chi phí và biểu đồ]
-    G -. Bước dự kiến tiếp theo .-> I[Spark: dự báo phân tán trên cụm thật]
+    G --> I[Spark: dự báo theo lô trên cụm]
 ```
 
 | Thành phần | Vai trò dễ hiểu | Phần tương ứng trong repo |
 |---|---|---|
-| HDFS | Kho chứa dữ liệu thô và đã xử lý; thiết kế cuối cùng lưu trên nhiều máy | `infra/`, `src/bdwf/ingest/hdfs.py` |
+| HDFS | Lưu dữ liệu thô và dữ liệu đã xử lý trên các DataNode | `infra/`, `src/bdwf/ingest/hdfs.py` |
 | Ingest | Tải dữ liệu NOAA, ghi manifest để theo dõi và hỗ trợ chạy lại | `src/bdwf/ingest/` |
-| Spark | Dọn dữ liệu và biến các bản ghi rời rạc thành chuỗi thời gian dùng được | `src/bdwf/spark/` |
+| Spark | Làm sạch, tạo chuỗi thời gian và chạy dự báo theo lô | `src/bdwf/spark/` |
 | PyTorch | Học quy luật từ dữ liệu quá khứ và tạo mô hình dự báo | `src/bdwf/ml/` |
+| Kafka và Structured Streaming | Phát lại quan trắc và cập nhật dự báo theo luồng | `src/bdwf/streaming/` |
+| YARN và Hadoop Streaming | Phân việc MapReduce cho cụm để so sánh với Spark trong E8 | `infra/compose/`, `src/bdwf/mapreduce/` |
 | Experiments | Tổng hợp kết quả, so sánh mô hình và vẽ biểu đồ | `src/bdwf/experiments/`, `results/` |
 
-**Huấn luyện hiện chạy ngoài cụm bằng PyTorch.** Spark phụ trách pipeline dữ liệu; thiết kế còn có bước dùng checkpoint để dự báo phân tán. Hạ tầng một máy hiện có là Docker trên WSL2. Kiến trúc đích là 3 laptop nối qua Tailscale; cần phân biệt kiến trúc này với triển khai một máy đã có kết quả.
+**Huấn luyện chạy ngoài cụm bằng PyTorch.** Cụm ba laptop dùng Docker trong WSL2 và kết nối qua Tailscale. Spark Standalone chạy các job dữ liệu và dự báo theo lô. YARN quản lý các job MapReduce của E8. [Hướng dẫn hạ tầng](../infra/README.md)
 
 ## 3. Dữ liệu được biến đổi như thế nào?
 
@@ -47,31 +49,63 @@ Pipeline chính gồm:
 5. **Xử lý thiếu:** chỉ nội suy khoảng thiếu ngắn tối đa 2 mốc; khoảng dài được biểu diễn bằng mask. Mask cho biết điểm nào đủ điều kiện dùng để tính loss/metric, tránh coi giá trị điền vào là quan trắc thật.
 6. **Chuẩn hóa và xuất dữ liệu:** tính thống kê z-score trên train; xuất giá trị, mask, thống kê và metadata. Đầu vào còn thiếu dài được điền 0 sau chuẩn hóa khi nạp vào PyTorch.
 
-Hướng gió được đổi sang sin/cos vì góc 359° và 1° thực tế rất gần nhau. Pipeline giữ bước 3 giờ, không nội suy thành chuỗi 1 giờ.
+Hướng gió được đổi sang sin/cos vì góc 359° và 1° thực tế rất gần nhau. Tập Việt Nam giữ bước 3 giờ. Thử nghiệm California tạo lưới 1 giờ trực tiếp từ dữ liệu quan trắc đã làm sạch.
 
 Kết quả build đã lưu ghi nhận **22 trạm**, **46.752 mốc thời gian**, tương ứng **176 cột đặc trưng** khi gộp trạm. Dạng dài có **1.028.544 dòng trạm × thời điểm**. Đây là lưới đầu ra có cả vị trí thiếu, không phải số quan trắc thật đầy đủ.
 
 Nguồn: [build_dataset.py](../src/bdwf/spark/build_dataset.py), [features.py](../src/bdwf/spark/features.py), [kết quả build](../results/pipeline/build/20261031T072001Z_112990b.json).
 
-## 4. Ba mô hình đang được so sánh
+### Bộ dữ liệu 80 GB trên cụm ba máy
+
+Mức benchmark **80 GB** dùng **14.771 tệp PSV** chứa quan trắc thời tiết **năm 2023**, mỗi tệp ứng với một trạm trong năm đó. Nhóm lấy các tệp theo thứ tự mã trạm từ danh sách trạm toàn cầu của NOAA GHCNh đến sát mốc 80 GB. Vì vậy, độ phủ địa lý không đều và tập benchmark này không có trạm Việt Nam. [Nguồn NOAA](https://www.ncei.noaa.gov/products/global-historical-climatology-network-hourly) · [Tổng hợp danh sách tệp](../results/cluster/manifests/ladder_summary.json)
+
+Script phân công từng tệp cho một máy để tổng dung lượng gần với tỷ lệ ổ trống **44 : 56 : 27**. Mỗi máy tải phần được giao và ghi vào HDFS tại `/raw/ghcnh/psv/year=2023` với hệ số nhân bản **1**. [Script phân công tệp](../src/bdwf/ingest/plan_ladder.py)
+
+| Máy | Số tệp benchmark | Dung lượng |
+|---|---:|---:|
+| `node-1` | 5.057 | 27,71 GB |
+| `node-2` | 6.585 | 35,27 GB |
+| `node-3` | 3.129 | 17,00 GB |
+| **Tổng** | **14.771** | **79,98 GB** |
+
+Kết quả `hdfs fsck` ngày 27/11/2026 xác nhận cả 14.771 tệp đều nằm đúng máy được giao. `hdfs dfs -du` ghi nhận **80,13 GB** cho cả thư mục vì `node-1` còn giữ **33 tệp trạm Việt Nam năm 2023** đã nạp trước đó. [Kết quả kiểm tra HDFS](../results/cluster/ingest_placement/20261127T072012Z_fda2b08.json)
+
+### California lưới 1 giờ cho thử nghiệm X3
+
+Nhóm đã làm sạch **3.968 tệp Parquet** của California giai đoạn 2010–2025, thu được khoảng **39,36 triệu dòng**. Ở ngưỡng độ phủ 80%, báo cáo lưới 1 giờ ghi nhận **23 trạm (184 token)** cho toàn bộ giai đoạn. **2010–2012** là khoảng dài nhất đạt mục tiêu ít nhất 63 trạm, với **66 trạm (528 token)**. [Bản ghi làm sạch](../results/pipeline/clean/20261207T101347Z_e9bc5ee.json) · [Báo cáo độ phủ](../results/benchmarks/X3/annual_coverage_1h.json)
+
+Task 5 dùng khoảng **2010–2012**, với train từ **01/2010 đến 06/2011**, validation từ **07/2011 đến 12/2011** và test trong **cả năm 2012** để đánh giá đủ bốn mùa. Bản triển khai Spark tính chuẩn hóa trên train, nội suy riêng trong mỗi tập và lưu mốc chia trong `meta.json` để PyTorch chọn cửa sổ dự báo. Mã và notebook X3 đang được giữ trong stash `994d446` của workspace.
+
+Còn chờ dựng tập mới trên HDFS và xác nhận **26.304 mốc giờ, 66 trạm và 528 token**. Notebook Kaggle được cấu hình để chạy thử **6 trạm trong 1 epoch**. Nếu số trạm sau khi dựng khớp báo cáo, lượt chính thức sẽ đo Proposed ở **48, 96, 200, 400 và 528 token**, với MSE tính trên cùng 6 trạm giữa các mức. [Kế hoạch Task 5](superpowers/plans/2026-10-26-phase-08-mapreduce-dense-region.md#task-5-proposed-khi-số-token-tăng)
+
+## 4. Hai baseline và các biến thể Proposed
 
 | Tên | Mô hình | Một mẫu đầu vào | Ý tưởng |
 |---|---|---|---|
 | Baseline A | iTransformer | Chuỗi 8 kênh của một trạm | Học quan hệ giữa các biến trong trạm |
 | Baseline B | DLinear | Chuỗi 8 kênh của một trạm | Mốc so sánh đơn giản, ít tham số và chi phí thấp |
-| Proposed / P | iTransformer gộp trạm | Chuỗi 176 kênh của toàn bộ 22 trạm | Cho phép học quan hệ cả giữa biến lẫn giữa các trạm |
+| P-V1 | iTransformer gộp trạm | 22 trạm × 8 biến = 176 token | Attention toàn bộ giữa các token |
+| P-V2 | P-V1 với thông tin vị trí | 176 token | Thêm embedding từ vĩ độ, kinh độ và độ cao |
+| P-V3 | P-V1 với bias khoảng cách | 176 token | Học độ lệch điểm attention theo khoảng cách giữa trạm |
+| P-V4 | Station–Variable Factorized iTransformer | 176 token | Tách attention theo biến và theo trạm |
+| P-V5 | P-V4 với thông tin vị trí | 176 token | Cộng embedding vị trí của P-V2 trước encoder factorized |
 
 **A và B dùng chung một mô hình trên các mẫu của nhiều trạm**, mỗi mẫu chỉ chứa một trạm; không phải huấn luyện một mạng riêng cho từng trạm. P nhận toàn bộ các trạm trong cùng một mẫu.
 
 Với iTransformer, token biểu diễn một chuỗi biến. Ở P, token là một cặp **trạm × biến**: chẳng hạn nhiệt độ trạm X và áp suất trạm Y là hai token. Giả thuyết là thông tin giữa các trạm có thể hỗ trợ dự báo.
 
-Phần đề xuất hiện nằm ở cách tổ chức dữ liệu và dùng iTransformer gộp trạm. Code kiến trúc iTransformer/DLinear lấy từ `third_party/Time-Series-Library`; nhóm viết lớp bọc, dataset Việt Nam, xử lý mask, vòng train và đánh giá riêng. Thay look-back hay siêu tham số được coi là phân tích thực nghiệm.
+Các bản Proposed nhận cùng bố cục đầu vào. Các phần mở rộng thay đổi cách mô hình dùng thông tin giữa các token.
 
-Nguồn: [run_vn.py](../src/bdwf/ml/run_vn.py), [vn_data.py](../src/bdwf/ml/vn_data.py), [models.py](../src/bdwf/ml/models.py).
+- **P-V2 (`position`)** biến đổi vĩ độ, kinh độ và độ cao thành một vector rồi cộng vào biểu diễn của từng token. Các biến cùng trạm nhận cùng thông tin vị trí.
+- **P-V3 (`distance`)** chia khoảng cách giữa hai trạm thành các nhóm rồi học điểm cộng hoặc trừ vào attention cho từng nhóm. Mô hình có thể học mức độ chú ý tới các trạm gần và xa.
+- **P-V4 (`--factorized`)** cho các biến trong một trạm trao đổi thông tin trước, rồi cho cùng một biến trao đổi giữa các trạm. Hai lượt dùng chung bộ chiếu attention trong mỗi lớp encoder, nên số tham số bằng P-V1 ở cùng horizon.
+- **P-V5 (`--factorized --spatial position`)** gắn embedding của P-V2 trước hai lượt attention của P-V4. Lớp chiếu thêm 2.048 tham số với `d_model=512`. Notebook Kaggle hỗ trợ so P-V4 và P-V5 trong cùng phiên. Kết quả trên tập Việt Nam đang chờ chạy. [CLI P-V5](../src/bdwf/ml/run_vn.py) · [Notebook Kaggle](../notebooks/kaggle_vn_factorized.ipynb)
+
+Kiến trúc gốc iTransformer/DLinear lấy từ `third_party/Time-Series-Library`. Nhóm viết lớp bọc, bộ nạp dữ liệu Việt Nam, cách xử lý mask, vòng huấn luyện và đánh giá, cùng các phần mở rộng Proposed. [Mã mô hình](../src/bdwf/ml/models.py) · [P-V2 và P-V3](../src/bdwf/ml/spatial_models.py) · [P-V4](../src/bdwf/ml/factorized_models.py)
 
 ## 5. Cách huấn luyện và đánh giá
 
-Các mô hình dùng cùng cách chia thời gian để so sánh công bằng:
+Các mô hình trên tập Việt Nam dùng cùng cách chia thời gian để so sánh công bằng:
 
 | Tập | Giai đoạn | Mục đích |
 |---|---|---|
@@ -85,20 +119,50 @@ Repo báo MSE/MAE trên dữ liệu chuẩn hóa và MAE/RMSE theo đơn vị v�
 
 ## 6. Kết quả hiện có nói gì?
 
-Bảng dưới lấy từ [accuracy.csv](../results/models/vietnam/summary/accuracy.csv), làm tròn 4 chữ số, với look-back 96:
+### Độ chính xác trên tập Việt Nam
 
-| Khoảng dự báo | A: MSE | B: MSE | P: MSE | MSE thấp nhất |
-|---|---:|---:|---:|---|
-| 1 ngày | 0,4124 | 0,4483 | 0,4128 | A |
-| 2 ngày | 0,4795 | 0,5039 | 0,4727 | P |
-| 5 ngày | 0,5722 | 0,5743 | 0,5631 | P |
-| 7 ngày | 0,5941 | 0,5932 | 0,5908 | P |
+Sáu phương pháp dùng 22 trạm, look-back 96 và seed `2021`. Các bản ghi khớp phiên bản tập xuất và số điểm chấm tại từng mốc. P-V1 và P-V4 chạy ghép cặp trong cùng phiên Kaggle với cùng SHA-256 dữ liệu. Kết quả P-V2/P-V3 là số liệu tham chiếu từ phiên Spatial trước đó, lưu trong `results/models/vietnam/spatial/comparison.csv` của stash `994d446`. [Bản ghi A/B/P-V1](../results/models/vietnam/summary/accuracy.csv) · [Phiên P-V1/P-V4](../results/models/vietnam/factorized/sessions/8a94f61cc157485e8300a165817e94c4/summary.csv)
 
-Trong các lần chạy đã lưu, P có MSE tốt nhất ở 3/4 horizon, mức cải thiện so với A còn nhỏ. P không thắng mọi metric: ví dụ MAE chuẩn hóa ở horizon 7 ngày của A thấp hơn P. Ở horizon 2 ngày, MAE nhiệt độ của P khoảng **1,29°C**, A khoảng **1,32°C**, B khoảng **1,47°C**, tính trên chuỗi dự báo và các điểm hợp lệ.
+**MSE chuẩn hóa trên 8 biến**
 
-[e6_tradeoff.csv](../results/models/vietnam/summary/e6_tradeoff.csv) cho thấy thời gian vòng train được ghi nhận của P thấp hơn A ở cả bốn horizon. Cần đọc cùng số epoch và định nghĩa phép đo: số mẫu của A/P khác nhau, nên `network_windows_per_s` không đại diện cho cùng lượng đầu ra vật lý. Đây chưa phải số đo tăng tốc trên cụm nhiều máy, cũng chưa đủ để kết luận ưu thế có ý nghĩa thống kê qua nhiều seed.
+| Phương pháp | 1 ngày | 2 ngày | 5 ngày | 7 ngày |
+|---|---:|---:|---:|---:|
+| Baseline A | 0,412446 | 0,479453 | 0,572172 | 0,594069 |
+| Baseline B | 0,448344 | 0,503930 | 0,574320 | 0,593239 |
+| P-V1 | 0,412811 | 0,472662 | 0,563099 | 0,590846 |
+| P-V2 | 0,410494 | **0,469580** | 0,563072 | **0,585586** |
+| P-V3 | 0,411392 | 0,471686 | **0,562802** | 0,590712 |
+| P-V4 | **0,410165** | 0,470012 | 0,564712 | 0,585765 |
+
+**RMSE nhiệt độ (°C)**
+
+| Phương pháp | 1 ngày | 2 ngày | 5 ngày | 7 ngày |
+|---|---:|---:|---:|---:|
+| Baseline A | 1,541 | 1,893 | 2,352 | 2,460 |
+| Baseline B | 1,761 | 2,044 | 2,405 | 2,501 |
+| P-V1 | 1,533 | 1,833 | 2,303 | 2,436 |
+| P-V2 | **1,523** | **1,821** | **2,291** | **2,401** |
+| P-V3 | 1,527 | 1,830 | 2,302 | 2,436 |
+| P-V4 | 1,538 | 1,829 | 2,315 | 2,418 |
+
+P-V2 có RMSE nhiệt độ thấp nhất ở cả bốn mốc và MSE thấp nhất ở mốc 2 và 7 ngày. P-V4 có MSE thấp nhất ở mốc 1 ngày, còn P-V3 dẫn ở mốc 5 ngày. So trực tiếp với P-V1, P-V4 giảm MSE ở 3/4 mốc. Cải thiện lớn nhất là **0,86% ở mốc 7 ngày**, đồng thời RMSE nhiệt độ giảm từ **2,436 xuống 2,418 °C**. Chênh lệch giữa các bản Proposed còn nhỏ và được quan sát với một seed.
+
+### Chi phí của P-V4 trên Tesla T4
+
+So với P-V1 cùng phiên và cùng cỡ batch, P-V4 giữ số tham số bằng nhau tại từng mốc. Thời gian vòng huấn luyện tăng từ khoảng **88 lên 125 giây/epoch**, bộ nhớ GPU đỉnh tăng **14–21 MiB**, và thông lượng dự báo theo cửa sổ toàn mạng giảm **30–31%**. Đây là đánh đổi quan sát được trên tập Việt Nam **176 token**. [Bản ghi độ chính xác và chi phí P-V1/P-V4](../results/models/vietnam/factorized/sessions/8a94f61cc157485e8300a165817e94c4/summary.csv) · [Đối chiếu chi phí A/B/P-V1](../results/models/vietnam/summary/e6_tradeoff.csv)
 
 Ngoài dữ liệu Việt Nam, repo có nhánh **tái hiện Weather benchmark** để kiểm tra việc sử dụng mô hình so với paper. Các lần chạy này có bảng đối chiếu riêng tại [weather/comparison.md](../results/models/weather/comparison.md); không trộn số của Weather benchmark với tập Việt Nam vì dữ liệu và giao thức khác nhau.
+
+### E8 trên cụm ba máy
+
+Ngày 09/12/2026, cả ba NodeManager ở trạng thái `RUNNING` và job mẫu `pi` báo `SUCCEEDED`. Nhóm chạy Hadoop MapReduce và Spark trên cùng các tệp PSV năm 2023 ở hai mức E2. Ở mỗi mức, cả lượt khởi động và ba lượt đo đều có **0 dòng khác** theo phép đối chiếu của E8. [Kế hoạch và xác nhận YARN](superpowers/plans/2026-10-26-phase-08-mapreduce-dense-region.md) · [Bản ghi 1 GB](../results/benchmarks/E8/20261209T053321Z_a9e7c9a.json) · [Bản ghi 5 GB](../results/benchmarks/E8/20261209T101442Z_a9e7c9a.json)
+
+| Mức dữ liệu | Dòng đầu ra mỗi lượt | MapReduce (giây) | Spark (giây) |
+|---|---:|---:|---:|
+| 1 GB | 250 | 398,4 ± 40,7 | 305,8 ± 141,1 |
+| 5 GB | 1.275 | 1.914,5 ± 177,5 | 665,9 ± 88,4 |
+
+Bảng ghi thời gian trung bình ± độ lệch chuẩn của ba lượt đo. Ở mức 5 GB, thời gian trung bình của MapReduce gấp **2,88 lần** Spark. Ở mức 1 GB, thời gian Spark dao động lớn giữa các lượt. [Bảng kết quả E8](../results/benchmarks/E8/summary.csv) · [Biểu đồ E8](../results/figures/e8.png)
 
 ## 7. Hiện đã làm đến đâu?
 
@@ -108,12 +172,16 @@ Ngoài dữ liệu Việt Nam, repo có nhánh **tái hiện Weather benchmark**
 | HDFS + Spark một máy | Có Docker Compose, script, manifest và kết quả đọc dữ liệu |
 | Pipeline Việt Nam | Có code làm sạch, build, export và kết quả chạy trên HDFS một máy |
 | Train A/B/P | Có đủ bảng 3 mô hình × 4 horizon, chi phí và phân tích look-back/số trạm |
+| Proposed có thông tin địa lý | Có 8 lượt P-V2/P-V3 trên Kaggle, mỗi lượt có JSON độ chính xác và chi phí |
+| Proposed theo hai trục (P-V4) | Đã chạy đủ 8 lượt P-V1/P-V4 trên Kaggle, tạo bảng so sánh độ chính xác, thời gian và bộ nhớ cho bốn mốc |
 | Checkpoint CPU | Log ngày 09/11/2026 ghi 23/23 checkpoint nạp và forward được trên 3 cửa sổ test mỗi checkpoint |
-| Cụm 3 máy thật | Có thiết kế và kế hoạch; chưa thấy cấu hình triển khai nhiều node và kết quả chứng minh trong các file được kiểm tra |
-| Dự báo phân tán Spark | Có kế hoạch phase 6; chưa thấy module inference phân tán và kết quả E5 trong source/results hiện tại |
-| Kafka/streaming, MapReduce, vùng dày trạm | Là các hướng mở rộng X1–X3 trong kế hoạch |
+| Cụm 3 máy thật | `hdfs fsck` ngày 27/11/2026 xác nhận 14.771 tệp benchmark 80 GB nằm đúng máy trên cả ba DataNode |
+| Dự báo phân tán Spark (E5) | Có [job dự báo theo lô](../src/bdwf/spark/jobs/predict_job.py) và [kết quả đo E5](../results/benchmarks/E5/summary.csv) theo số trạm và số node |
+| Kafka và streaming (X1/E7) | Có [bản ghi độ trễ và throughput](../results/benchmarks/E7/summary.csv) cùng [ảnh dashboard](../results/figures/x1_dashboard.png) |
+| YARN và MapReduce vs Spark (X2/E8) | Phase 8 Task 1–3 đã có bằng chứng kiểm tra. E8 có kết quả đối chiếu đầu ra và đo thời gian ở cả hai mức 1 GB và 5 GB |
+| California (X3) | Đã có lưới 1 giờ cho 2010–2025, báo cáo độ phủ, mã chia tập 2010–2012 và notebook Kaggle. Task 5 còn chờ dựng và xuất tập mới, chạy thử GPU, rồi đo chính thức |
 
-Kiểm tra checkpoint CPU là bước chuẩn bị để đưa mô hình vào Spark executor, chưa chứng minh bước dự báo phân tán đã hoàn thành. Log chỉ đối chiếu CPU/GPU ở những checkpoint có file dự báo GPU để so sánh. Nguồn: [vn_ckpt_check](../results/models/vietnam/checks/20261109T090332Z_9750cce.json).
+Bản ghi kiểm tra checkpoint xác nhận khả năng nạp và chạy mô hình trên CPU. Các phép đối chiếu CPU/GPU trong bản ghi áp dụng cho những checkpoint có file dự báo GPU. Kết quả chạy dự báo trên cụm nằm trong E5. [Bản ghi kiểm tra checkpoint](../results/models/vietnam/checks/20261109T090332Z_9750cce.json)
 
 ## 8. Nên đọc file nào để hiểu tiếp?
 
@@ -127,5 +195,8 @@ Kiểm tra checkpoint CPU là bước chuẩn bị để đưa mô hình vào Sp
 | Cách chạy một cấu hình train | [run_vn.py](../src/bdwf/ml/run_vn.py), [vn_models.yaml](../config/vn_models.yaml) |
 | Kết quả mô hình | [accuracy.csv](../results/models/vietnam/summary/accuracy.csv), [cost.csv](../results/models/vietnam/summary/cost.csv) |
 | Thực hành trên Kaggle | [kaggle_vn_train.ipynb](../notebooks/kaggle_vn_train.ipynb), [kaggle_vn_analysis.ipynb](../notebooks/kaggle_vn_analysis.ipynb) |
+| Huấn luyện P-V2 và P-V3 | [Kế hoạch Spatial](superpowers/plans/2026-12-07-spatial-itransformer.md) |
+| So P-V1 và P-V4 trên tập Việt Nam | [Notebook Kaggle P-V4](../notebooks/kaggle_vn_factorized.ipynb) · [Kế hoạch P-V4](superpowers/plans/2026-12-09-p-v4-factorized-itransformer.md) |
+| Tiến độ YARN, E8 và California | [Kế hoạch Phase 8](superpowers/plans/2026-10-26-phase-08-mapreduce-dense-region.md) |
 
-Để giới thiệu ngắn với người khác: “Nhóm xây pipeline HDFS và Spark để xử lý dữ liệu khí tượng NOAA thành chuỗi Việt Nam 3 giờ, rồi so sánh iTransformer, DLinear và iTransformer gộp trạm. Hiện đã có tập dữ liệu và kết quả mô hình; phần cụm nhiều máy và dự báo phân tán cần tiếp tục triển khai, đo kiểm.”
+Để giới thiệu ngắn với người khác, nhóm dùng HDFS và Spark trên cụm ba máy để xử lý dữ liệu khí tượng NOAA, rồi so sánh iTransformer, DLinear và các biến thể gộp trạm trên tập Việt Nam lưới 3 giờ. Nhóm đã đo dự báo theo lô, dự báo theo luồng và hiệu năng MapReduce so với Spark. Thử nghiệm California tiếp tục đo chi phí và độ chính xác khi tăng số trạm đầu vào.

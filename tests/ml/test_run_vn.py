@@ -11,9 +11,10 @@ import tests.helpers.tiny_export as tiny
 from bdwf.common import splits
 from bdwf.ml import run_vn
 from bdwf.ml.export import load_torchscript_cpu
+from bdwf.ml.factorized_models import attach_factorized
 from bdwf.ml.models import build_model, count_params, load_config
 from bdwf.ml.run_vn import main
-from bdwf.ml.spatial_metadata import SpatialMetadata
+from bdwf.ml.spatial_metadata import SpatialMetadata, load_spatial_metadata
 from bdwf.ml.spatial_models import attach_spatial
 from bdwf.ml.train import TrainResult
 
@@ -48,6 +49,89 @@ def run(model, d, tmp_path, *extra):
 
 def read(path):
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("model,flags,message", [
+    ("A", ["--factorized"], "--factorized chỉ dùng với --model P"),
+    ("P", ["--factorized", "--spatial", "position"], "--spatial cần --station-metadata"),
+    ("P", ["--factorized", "--spatial", "distance"], "--factorized không dùng chung"),
+    ("P", ["--comparison-session", "0" * 32], "--comparison-session và --dataset-sha256"),
+    ("P", ["--comparison-session", "../escape", "--dataset-sha256", "a" * 64], "--comparison-session phải"),
+])
+def test_factorized_cli_rejects_invalid_flags(model, flags, message, capsys):
+    with pytest.raises(SystemExit) as exc:
+        main(["--model", model, "--horizon", str(HZ), *flags])
+    assert exc.value.code == 2
+    assert message in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("with_position", [False, True])
+def test_factorized_pair_records_use_session_and_same_points(long_export, tmp_path, monkeypatch, capsys, with_position):
+    from bdwf.experiments.model_analysis.factorized_vn import dataset_fingerprint, start_session, write_summary
+
+    meta_path = long_export / "meta.json"
+    meta = read(meta_path)
+    meta["splits"] = {name: list(bounds) for name, bounds in splits.SPLITS.items()}
+    meta_path.write_text(json.dumps(meta), encoding="utf-8")
+    cfg = load_config()
+    cfg["itransformer"]["params"].update(d_model=8, d_ff=8, n_heads=2, e_layers=1)
+    monkeypatch.setattr(run_vn, "load_config", lambda: cfg)
+    fingerprint = dataset_fingerprint(long_export)
+    position_flags = ()
+    session_options = {}
+    roles = ["P-V1", "P-V4"]
+    if with_position:
+        stations = tmp_path / "stations.csv"
+        source = b"GHCN_ID,LATITUDE,LONGITUDE,ELEVATION\nVMS2,21.2,105.8,200\nVMS1,10.8,106.7,50\n"
+        stations.write_bytes(source)
+        session_options["metadata_sha256"] = hashlib.sha256(source).hexdigest()
+        position_flags = ("--spatial", "position", "--station-metadata", str(stations))
+        roles = ["P-V4", "P-V5"]
+    session = start_session(tmp_path / "results", "smoke", 2021, fingerprint, **session_options)
+    args = ("--comparison-session", session, "--dataset-sha256", fingerprint, "--lookback", "96", "--horizon", "8")
+    reference_flags = ()
+    if with_position:
+        with pytest.raises(SystemExit):
+            run("P", long_export, tmp_path, *args)
+        assert "P-V1" in capsys.readouterr().err
+        stations.write_bytes(source + b"\n")
+        with pytest.raises(SystemExit):
+            run("P", long_export, tmp_path, *args, "--factorized", *position_flags)
+        assert "metadata_sha256" in capsys.readouterr().err
+        stations.write_bytes(source)
+        reference_flags = ("--factorized",)
+    reference = run("P", long_export, tmp_path, *args, *reference_flags)
+    candidate = run("P", long_export, tmp_path, *args, "--factorized", *position_flags)
+    session_dir = tmp_path / "results/models/vietnam/factorized/sessions" / session
+    assert reference.parent == candidate.parent == session_dir / "runs/accuracy"
+    records = [read(path) for path in (reference, candidate)]
+    assert [r["config"]["model"] for r in records] == roles
+    assert all(r["config"]["session_id"] == session and r["config"]["dataset_sha256"] == fingerprint for r in records)
+    assert records[0]["metrics"]["n_points"] == records[1]["metrics"]["n_points"] > 0
+    assert np.isfinite(records[1]["metrics"]["mse_norm"])
+    costs = {r["config"]["run_id"]: r for r in (read(p) for p in (session_dir / "runs/cost").glob("*.json"))}
+    assert all(costs[r["config"]["run_id"]]["config"] == r["config"] for r in records)
+    params = [costs[r["config"]["run_id"]]["metrics"]["n_params"] for r in records]
+    assert params[1] - params[0] == (32 if with_position else 0)
+    (model_path,) = (session_dir / "checkpoints").glob(f"{roles[1]}_*/model.ts")
+    traced = load_torchscript_cpu(model_path)
+    x = torch.randn(1, 96, 16)
+    assert traced(x).shape == (1, 8, 16)
+    if with_position:
+        checkpoint = read(model_path.with_name("config.json"))
+        assert checkpoint["factorized"] and checkpoint["variant"] == "position"
+        assert checkpoint["metadata_sha256"] == session_options["metadata_sha256"]
+        assert records[1]["config"]["metadata_sha256"] == checkpoint["metadata_sha256"]
+        geo = load_spatial_metadata(stations, checkpoint["columns"])
+        rebuilt = build_model("itransformer", 16, 96, 8, checkpoint["hparams"])
+        attach_spatial(rebuilt, geo, "position")
+        attach_factorized(rebuilt, checkpoint["stations"], checkpoint["channels"], checkpoint["columns"])
+        rebuilt.load_state_dict(torch.load(model_path.with_name("state_dict.pt"), map_location="cpu", weights_only=True))
+        with torch.no_grad():
+            torch.testing.assert_close(traced(x), rebuilt.eval()(x), atol=1e-5, rtol=1e-5)
+    summary = pd.read_csv(write_summary(tmp_path / "results", session))
+    assert summary["model"].tolist() == roles
+    assert summary["dataset_sha256"].tolist() == [fingerprint, fingerprint]
 
 
 def test_run_vn_writes_results_and_checkpoint(long_export, tmp_path):
