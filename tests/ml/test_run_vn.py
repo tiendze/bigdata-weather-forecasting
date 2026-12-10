@@ -25,7 +25,7 @@ N_TEST_WINDOWS = 40 - HZ + 1   # input có thể nằm ở split trước, chỉ
 
 @pytest.fixture
 def long_export(tmp_path, monkeypatch):
-    """Export hợp lệ 2 trạm x 8 kênh, 200 mốc, mask có ~10% số 0; SPLITS thu gọn trên lưới này (chỉ trong test)."""
+    """Export hợp lệ 2 trạm x 8 kênh, 200 mốc và mask có khoảng 10% số 0."""
     monkeypatch.setattr(tiny, "N_STEPS", N)
     d = tiny.make_tiny_export(tmp_path / "vn_3h")
     ts = pd.date_range(tiny.START, periods=N, freq="3h")
@@ -33,6 +33,10 @@ def long_export(tmp_path, monkeypatch):
     monkeypatch.setattr(splits, "SPLITS", {"train": (ts[0].strftime(fmt), ts[119].strftime(fmt)),
                                            "val": (ts[120].strftime(fmt), ts[159].strftime(fmt)),
                                            "test": (ts[160].strftime(fmt), ts[199].strftime(fmt))})
+    meta_path = d / "meta.json"
+    meta = read(meta_path)
+    meta["splits"] = {name: list(bounds) for name, bounds in splits.SPLITS.items()}
+    meta_path.write_text(json.dumps(meta), encoding="utf-8")
     mask = pd.read_parquet(d / "wide_mask.parquet")
     cols = [c for c in mask.columns if c != "ts"]
     rng = np.random.default_rng(1)
@@ -69,10 +73,6 @@ def test_factorized_cli_rejects_invalid_flags(model, flags, message, capsys):
 def test_factorized_pair_records_use_session_and_same_points(long_export, tmp_path, monkeypatch, capsys, with_position):
     from bdwf.experiments.model_analysis.factorized_vn import dataset_fingerprint, start_session, write_summary
 
-    meta_path = long_export / "meta.json"
-    meta = read(meta_path)
-    meta["splits"] = {name: list(bounds) for name, bounds in splits.SPLITS.items()}
-    meta_path.write_text(json.dumps(meta), encoding="utf-8")
     cfg = load_config()
     cfg["itransformer"]["params"].update(d_model=8, d_ff=8, n_heads=2, e_layers=1)
     monkeypatch.setattr(run_vn, "load_config", lambda: cfg)
@@ -334,3 +334,18 @@ def test_spatial_runs_keep_wide_shapes_and_separate_outputs(long_export, tmp_pat
     x = torch.randn(3, LB, 16)
     with torch.no_grad():
         torch.testing.assert_close(traced(x), rebuilt(x), atol=1e-5, rtol=1e-5)
+
+
+def test_score_stations_uses_export_splits_and_preserves_wide_predictions(long_export, tmp_path, monkeypatch):
+    cfg = load_config()
+    cfg["itransformer"]["params"].update(d_model=16, d_ff=16, e_layers=1, n_heads=2)
+    monkeypatch.setattr(splits, "SPLITS", tiny.SPLITS)
+    monkeypatch.setattr(run_vn, "load_config", lambda: cfg)
+
+    result = read(run("P", long_export, tmp_path, "--score-stations", "1", "--save-preds"))
+    assert result["config"]["score_stations"] == ["VMS1"]
+    assert result["config"]["splits"] == read(long_export / "meta.json")["splits"]
+    run_dir = tmp_path / "ckpt" / f"P_h{HZ}_l{LB}_score1"
+    with np.load(run_dir / "test_preds.npz") as forecasts:
+        assert forecasts["pred"].shape == (N_TEST_WINDOWS, HZ, 16)
+        assert result["metrics"]["n_points"] == np.count_nonzero(forecasts["mask"][..., :8])

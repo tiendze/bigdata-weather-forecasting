@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from pyspark.sql import DataFrame, Window
+from pyspark.sql import Column, DataFrame, Window
 from pyspark.sql import functions as F
 
 from bdwf.common.splits import STEP_HOURS
@@ -59,23 +59,25 @@ def filter_stations(df_grid: DataFrame, min_coverage: float = 0.8) -> tuple[Data
 
 
 def interpolate_short_gaps(df: DataFrame, cols: list[str], max_gap: int = 2,
-                           step_hours: int = STEP_HOURS) -> DataFrame:
+                           step_hours: int = STEP_HOURS, *, group: Column | None = None) -> DataFrame:
     """Thêm `mask_<col>` và nội suy tuyến tính khoảng null ngắn cho từng cột trong `cols`.
 
     Giả định `df` là lưới đầy đủ (`complete_grid`): các dòng liên tiếp của một trạm cách nhau
     `step_hours`. `mask_<col>` = 1 nếu giá trị gốc khác null, ngược lại 0 (điểm nội suy cũng là 0).
     Một ô null được điền khi cả hai giá trị thật gần nhất của CÙNG trạm (trước và sau) đều có và số
     mốc thiếu giữa chúng, (ts_sau - ts_trước)/bước - 1, <= `max_gap`. Hai đầu chuỗi và khoảng dài
-    hơn giữ null. Đầu ra: các cột đầu vào (cùng thứ tự) rồi các mask theo thứ tự `cols`.
+    hơn giữ null. Nếu có `group`, chỉ dùng các giá trị trong cùng nhóm của trạm.
+    Đầu ra: các cột đầu vào (cùng thứ tự) rồi các mask theo thứ tự `cols`.
     """
     step = step_hours * 3600
     # Cả hai cửa sổ dùng frame (unboundedPreceding, currentRow): Spark tính tăng dần O(n) mỗi trạm.
     # "Giá trị thật kế tiếp" lấy bằng cửa sổ NGƯỢC (ts giảm dần) + last(ignorenulls): trong frame
     # gồm các dòng có ts >= ts hiện tại, giá trị khác null cuối cùng chính là giá trị gần nhất phía sau.
     # (Frame (currentRow, unboundedFollowing) với first(ignorenulls) tính lại từng dòng: O(n^2).)
-    w_prev = (Window.partitionBy("station").orderBy("ts")
+    partition = Window.partitionBy("station") if group is None else Window.partitionBy("station", group)
+    w_prev = (partition.orderBy("ts")
               .rowsBetween(Window.unboundedPreceding, Window.currentRow))
-    w_next = (Window.partitionBy("station").orderBy(F.col("ts").desc())
+    w_next = (partition.orderBy(F.col("ts").desc())
               .rowsBetween(Window.unboundedPreceding, Window.currentRow))
     epoch = F.col("ts").cast("long")
 

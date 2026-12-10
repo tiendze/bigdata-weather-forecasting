@@ -14,6 +14,7 @@ import argparse
 import statistics
 
 from bdwf.common.results import write_result
+from bdwf.common.splits import contiguous_splits
 from bdwf.common.timing import Timer
 from bdwf.spark.build_dataset import build_dataset
 from bdwf.spark.rules import load_rules
@@ -30,6 +31,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--countries", help="mã nước phân tách bằng dấu phẩy; chỉ dùng với --scope region")
     p.add_argument("--start", help=f"UTC 'YYYY-MM-DD HH:MM'; mặc định (chỉ scope vn) {VN_START}")
     p.add_argument("--end", help=f"UTC 'YYYY-MM-DD HH:MM'; mặc định (chỉ scope vn) {VN_END}")
+    p.add_argument("--train-end", help="Mốc cuối train (UTC), dùng cùng --val-end")
+    p.add_argument("--val-end", help="Mốc cuối validation (UTC), test từ mốc tiếp theo đến --end")
     p.add_argument("--step-hours", type=int, choices=(1, 3), default=3, help="số giờ giữa hai mốc lưới")
     p.add_argument("--min-coverage", type=float, default=0.8)
     p.add_argument("--max-gap", type=int, default=2)
@@ -42,6 +45,14 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     a.countries = [c.strip() for c in a.countries.split(",") if c.strip()] if a.countries else None
     if a.scope == "region" and not a.countries:
         p.error("--scope region bắt buộc có --countries")
+    if (a.train_end is None) != (a.val_end is None):
+        p.error("Cần truyền cả --train-end và --val-end để chia dữ liệu theo mốc riêng")
+    a.splits = None
+    if a.train_end is not None:
+        try:
+            a.splits = contiguous_splits(a.start, a.end, a.train_end, a.val_end, a.step_hours)
+        except ValueError as exc:
+            p.error(str(exc))
     return a
 
 
@@ -53,11 +64,12 @@ def main(argv: list[str] | None = None) -> dict:
     with Timer() as t:
         meta = build_dataset(spark, a.curated, a.out, a.scope, rules, countries=a.countries, start=a.start,
                              end=a.end, step_hours=a.step_hours, min_coverage=a.min_coverage,
-                             max_gap=a.max_gap, report=report)
+                             max_gap=a.max_gap, report=report, splits=a.splits)
     config = {"cluster": "single-node", "scope": a.scope, "curated": a.curated, "out": a.out,
               "countries": meta["countries"], "start": a.start, "end": a.end, "step_hours": a.step_hours,
               "min_coverage": a.min_coverage, "max_gap": a.max_gap, "rules": a.rules,
-              "rules_version": rules.get("version"), "spark_master": spark.sparkContext.master}
+              "rules_version": rules.get("version"), "spark_master": spark.sparkContext.master,
+              "splits": meta["splits"]}
     if not spark.sparkContext.master.startswith("local"):   # build trên cụm: nhãn cụm suy từ executor thật, không ghi cứng
         from bdwf.experiments.e1_formats import cluster_label, spark_node_config
 

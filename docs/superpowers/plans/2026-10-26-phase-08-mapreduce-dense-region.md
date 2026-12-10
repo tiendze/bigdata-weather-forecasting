@@ -129,7 +129,7 @@ docker exec -w /workspace bdwf-tools hdfs dfs -ls -C '/raw/ghcnh/parquet/year=*'
 
 Đối chiếu đầu ra với cột `hdfs_path` trong manifest California để biết tệp nào cần nạp. Khi làm sạch, dùng danh sách tệp California và một thư mục curated riêng cho X3 để giới hạn đầu vào theo bang.
 
-Sau khi ingest thành công, đồng bộ mã và manifest `ingested_x3_US-CA_2010-2025_parquet.csv` sang repo node-1. Bật HDFS và Spark trên cụm ba máy, rồi chạy lần lượt trong Ubuntu WSL tại thư mục gốc repo trên node-1. Đợi mỗi lệnh hoàn tất trước khi chạy lệnh tiếp theo.
+Sau khi ingest thành công, đồng bộ mã và manifest `ingested_x3_US-CA_2010-2025_parquet.csv` sang repo node-1. Bật HDFS và Spark trên cụm ba máy, rồi chạy lần lượt trong Ubuntu WSL tại thư mục gốc repo trên node-1. `spark-submit` dùng `spark.master` từ cấu hình container, trỏ đến `SPARK_MASTER_HOST` của cụm. Đợi mỗi lệnh hoàn tất trước khi chạy lệnh tiếp theo.
 
 ```bash
 docker exec -w /workspace bdwf-tools bash infra/scripts/package_py.sh
@@ -161,13 +161,69 @@ docker exec -w /workspace bdwf-tools spark-submit \
 
 **Yêu cầu:** X3
 
-**Files:** `src/bdwf/experiments/x3_scaling.py`, `tests/experiments/test_x3_scaling.py`, `results/X3/*.json`, `results/X3/summary.csv`, `results/figures/x3_*.png`.
+**Tập dùng để đo:** Báo cáo độ phủ 1 giờ ghi nhận 66 trạm trong 2010–2012 ở ngưỡng 80%. Dùng 18 tháng đầu để train, sáu tháng cuối 2011 để validation và trọn năm 2012 để test. Job Spark ghi các mốc chia vào `meta.json`, tính z-score trên train và nội suy riêng trong từng tập. DataLoader dùng cùng các mốc từ metadata để chọn điểm đích.
 
-**Interfaces:** dùng `run_vn --data data/<region>_1h --model P --stations N --horizon 24` (và A, B làm mốc so sánh ở cùng N); `token_ladder(n_available: int) -> list[int]` (số trạm, ví dụ {6, 12, 25, 50, 100, …, tất cả}, tức token = N × 8 kênh); tổng hợp mse_norm, sec/epoch, bộ nhớ GPU đỉnh, throughput dự báo theo số token; lần chạy hết bộ nhớ GPU được ghi `oom: true`, không bỏ đi.
+**Files:** `src/bdwf/experiments/x3_scaling.py`, `notebooks/kaggle_x3_scaling.ipynb`, `results/benchmarks/X3/runs/*.json`, `results/benchmarks/X3/summary.csv`, `results/figures/x3_*.png`.
+
+**Interfaces:** `x3_scaling run` gọi `run_vn` cho từng mức, mặc định chạy P và hỗ trợ thêm A/B bằng `--models P A B`. Nếu build giữ đủ 66 trạm, thang mặc định là 6, 12, 25, 50 và 66 trạm, tương ứng 48, 96, 200, 400 và 528 token. Mọi mức chấm MSE trên cùng 6 trạm đứng đầu theo độ phủ, còn bộ nhớ và tốc độ đo trên toàn bộ đầu vào của từng mức. Lượt hết bộ nhớ CUDA có `oom: true` trong JSON và CSV.
 
 **Tiêu chí kiểm tra:**
-- [ ] Test `token_ladder` (tăng dần, mức cuối = tất cả, không trùng) và hàm tổng hợp. **[Claude chạy]**
+- [x] Kiểm thử thang số trạm, chấm cùng nhóm trạm, báo cáo OOM, CSV và PNG trên fixture nhỏ. Chạy thử đường CLI chấm theo nhóm trạm với một epoch CPU trên dữ liệu tổng hợp.
+- [ ] Kiểm thử build với mốc chia riêng và dựng tập 2010–2012 trên HDFS. Kiểm tra `meta.json`, số trạm và trạng thái export. **[Người dùng chạy]**
 - [ ] Chạy thang trên Kaggle/3070. **[Người dùng chạy]**
 - [ ] `summary.csv` + hình MSE và chi phí theo số token; ghi điểm hết bộ nhớ GPU (nếu có).
+
+Đồng bộ mã mới sang node-1. Trên node-1, chạy các lệnh sau trong Ubuntu WSL tại gốc repo khi HDFS và Spark sẵn sàng. Tên thư mục đầu ra chứa khoảng năm để giữ riêng tập đã dựng trước đó.
+
+```bash
+docker exec -w /workspace bdwf-tools python -m pytest -q \
+  tests/spark/test_build_dataset.py -k hourly_build_uses_custom_splits
+
+docker exec -w /workspace bdwf-tools bash infra/scripts/package_py.sh && \
+docker exec -w /workspace bdwf-tools spark-submit \
+  --py-files dist/bdwf.zip src/bdwf/spark/jobs/build_job.py \
+  --scope region --countries US --curated hdfs:///curated/ghcnh_x3_us_ca \
+  --out hdfs:///features/x3_us_ca_1h_2010_2012 --step-hours 1 --min-coverage 0.8 \
+  --start '2010-01-01 00:00' --end '2012-12-31 23:00' \
+  --train-end '2011-06-30 23:00' --val-end '2011-12-31 23:00'
+
+docker exec -w /workspace bdwf-tools hdfs dfs -cat /features/x3_us_ca_1h_2010_2012/meta.json \
+  | python3 -c 'import json,sys; m=json.load(sys.stdin); print({"n_steps":m["n_steps"],"n_stations":len(m["stations"]),"n_columns":len(m["columns"]),"splits":m["splits"]})'
+```
+
+Kỳ vọng 26.304 mốc, 66 trạm và 528 cột. Nếu build giữ dưới 63 trạm, đối chiếu `coverage.json` với báo cáo độ phủ trước khi chọn thang đo. Trên node-2, xuất phần wide và metadata trong Ubuntu WSL ở gốc repo. Đợi từng lệnh thành công trước khi chạy lệnh tiếp theo.
+
+```bash
+mkdir -p data/x3_us_ca_1h_2010_2012_hdfs
+docker exec -w /workspace bdwf-tools hdfs dfs -get \
+  /features/x3_us_ca_1h_2010_2012/wide_values /features/x3_us_ca_1h_2010_2012/wide_mask \
+  /features/x3_us_ca_1h_2010_2012/stats.json /features/x3_us_ca_1h_2010_2012/meta.json \
+  /features/x3_us_ca_1h_2010_2012/coverage.json /workspace/data/x3_us_ca_1h_2010_2012_hdfs/
+docker exec -w /workspace bdwf-tools python -m bdwf.spark.export \
+  --merge-from data/x3_us_ca_1h_2010_2012_hdfs --local-dir data/x3_us_ca_1h_2010_2012 \
+  --write-result --hdfs-path /features/x3_us_ca_1h_2010_2012
+```
+
+Gửi lại bản ghi `p3_build`, các trường `n_steps`, `n_stations`, `n_columns`, `splits` và bản ghi `p3_export` có `ok: true`. Nếu số trạm khác 66, gửi kèm `coverage.json` để đối chiếu trước khi chạy đầy đủ.
+
+Trên Kaggle, gói mã bằng `scripts/pack_kaggle_code.py` với slug `<owner>/bdwf-code-x3`. Tải gói mã và năm file đã xuất có `ok: true` lên thành hai Dataset riêng tư. Nhập [notebook X3](../../../notebooks/kaggle_x3_scaling.ipynb), gắn hai Dataset, bật GPU và chạy mặc định `smoke`. Gửi ZIP sau khi bảng có một dòng 6 trạm, 48 token, MSE hữu hạn và `oom=false`. Sau khi kiểm tra lượt thử, đổi sang `full` để đo các mức ở horizon 24 giờ mặc định.
+
+Có thể chạy trực tiếp các lệnh sau trong Bash, từ gốc repo trên máy có CUDA. Lượt thử lưu trong `data/x3_smoke/`.
+
+```bash
+export PYTHONPATH=src
+python -m bdwf.experiments.x3_scaling run --data data/x3_us_ca_1h_2010_2012 \
+  --models P --levels 6 --horizon 24 --epochs 1 --results-dir data/x3_smoke
+
+python -m bdwf.experiments.x3_scaling run --data data/x3_us_ca_1h_2010_2012 \
+  --models P --horizon 24 --results-dir results
+```
+
+Sau khi chạy chính thức, mang `results/benchmarks/X3/runs/*.json` về repo để tạo bảng và hình. Cấu hình mặc định chọn phiên mới nhất. Có thể chỉ định `--session` nếu cần phục hồi một phiên cũ.
+
+```bash
+export PYTHONPATH=src
+python -m bdwf.experiments.x3_scaling plot --results-dir results
+```
 
 **Phase 8 xong khi:** E8 có thời gian MR vs Spark ở nhiều mức với đầu ra đã đối chiếu bằng nhau; X3 có bảng độ chính xác + chi phí của Proposed theo số token trên vùng dày trạm.

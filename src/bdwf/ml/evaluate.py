@@ -65,3 +65,16 @@ def score(pred: np.ndarray, target: np.ndarray, mask: np.ndarray, mean: np.ndarr
             v["rmse_phys"] = float(np.sqrt((ep ** 2).sum() / d))
         out["per_variable"][ch] = v
     return out
+
+
+def score_station_subset(pred: np.ndarray, target: np.ndarray, mask: np.ndarray, mean: np.ndarray,
+                         std: np.ndarray, columns: list[str], stations: list[str]) -> dict:
+    """Dùng cùng nhóm trạm đích khi so các mô hình có số trạm đầu vào khác nhau."""
+    column_stations = [name.split("__", 1)[0] for name in columns]
+    selected = set(stations)
+    if missing := selected.difference(column_stations):
+        raise ValueError(f"Trạm chấm điểm không có trong đầu ra: {', '.join(sorted(missing))}")
+    if not selected:
+        raise ValueError("Cần ít nhất một trạm chấm điểm")
+    idx = [i for i, station in enumerate(column_stations) if station in selected]
+    return score(pred[..., idx], target[..., idx], mask[..., idx], mean[idx], std[idx], [columns[i] for i in idx])

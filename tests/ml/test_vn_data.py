@@ -91,6 +91,21 @@ def test_split_without_data_is_empty(tiny_export):
         assert len(ds) == 0 and len(ds.starts) == 0
 
 
+def test_window_datasets_use_metadata_split_boundaries(tiny_export):
+    path = tiny_export / "meta.json"
+    meta = json.loads(path.read_text(encoding="utf-8"))
+    ts = pd.read_parquet(tiny_export / "wide_values.parquet", columns=["ts"])["ts"]
+    meta["splits"] = {name: [str(ts.iloc[a]), str(ts.iloc[b])]
+                      for name, a, b in (("train", 0, 5), ("val", 6, 7), ("test", 8, 9))}
+    path.write_text(json.dumps(meta), encoding="utf-8")
+
+    arr = load_vn_arrays(tiny_export)
+    for cls in (WideWindowDataset, StationWindowDataset):
+        for split, starts in (("train", [0]), ("val", [2]), ("test", [4])):
+            ds = cls(arr, split, lookback=4, horizon=2)
+            assert ds.starts.tolist() == starts
+
+
 def test_station_dataset_order_matches_wide_columns(tiny_export):
     a = load_vn_arrays(tiny_export)
     w, s = WideWindowDataset(a, "train", 4, 2), StationWindowDataset(a, "train", 4, 2)

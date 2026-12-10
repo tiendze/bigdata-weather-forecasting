@@ -31,7 +31,7 @@ from bdwf.common import splits
 from bdwf.common.results import FACTORIZED_RESULTS, write_result
 from bdwf.common.timing import Timer
 from bdwf.experiments.model_analysis.factorized_vn import comparison_models
-from bdwf.ml.evaluate import score, station_to_wide
+from bdwf.ml.evaluate import score, score_station_subset, station_to_wide
 from bdwf.ml.export import export_checkpoint
 from bdwf.ml.factorized_models import attach_factorized
 from bdwf.ml.models import build_model, load_config
@@ -60,6 +60,7 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("--lookback", type=int, default=splits.LOOKBACK)
     p.add_argument("--data", default="data/vn_3h")
     p.add_argument("--stations", default="all", help="all hoặc N: N trạm có coverage cao nhất")
+    p.add_argument("--score-stations", type=int, help="chỉ chấm trên N trạm đứng đầu theo coverage")
     p.add_argument("--out", default="checkpoints")
     p.add_argument("--epochs", type=int, default=None, help="mặc định theo config/vn_models.yaml")
     p.add_argument("--device", default="cuda", choices=["cuda", "cpu"])
@@ -116,6 +117,13 @@ def main(argv: list[str] | None = None) -> Path:
         stations = top_stations_by_coverage(data_dir / "coverage.json", int(args.stations))
     arr = load_vn_arrays(data_dir, stations)
     n_stations, n_ch = len(arr.stations), len(arr.channels)
+    score_stations = None
+    if args.score_stations is not None:
+        if not 1 <= args.score_stations <= n_stations:
+            parser.error("--score-stations phải nằm trong số trạm đầu vào")
+        score_stations = top_stations_by_coverage(data_dir / "coverage.json", args.score_stations)
+        if len(score_stations) != args.score_stations or not set(score_stations).issubset(arr.stations):
+            parser.error("coverage.json thiếu trạm cần chấm điểm")
     spatial = None
     if args.spatial:
         try:
@@ -146,10 +154,9 @@ def main(argv: list[str] | None = None) -> Path:
 
     L, H = args.lookback, args.horizon
     train_ds, val_ds, test_ds = (ds_cls(arr, s, L, H) for s in ("train", "val", "test"))
-    if args.factorized or session_dir is not None:
-        for name, dataset in (("train", train_ds), ("val", val_ds), ("test", test_ds)):
-            if not len(dataset):
-                parser.error(f"Tập {name} không có cửa sổ cho lookback={L}, horizon={H}")
+    for name, dataset in (("train", train_ds), ("val", val_ds), ("test", test_ds)):
+        if not len(dataset):
+            parser.error(f"Tập {name} không có cửa sổ cho lookback={L}, horizon={H}. Kiểm tra splits trong meta.json.")
     n_channels = len(arr.columns) if args.model == "P" else n_ch
 
     train_cfg = TrainConfig(
@@ -196,6 +203,8 @@ def main(argv: list[str] | None = None) -> Path:
         run_name += f"_seed{train_cfg.seed}"
     if run_id is not None:
         run_name += f"_{run_id}"
+    if score_stations is not None:
+        run_name += f"_score{len(score_stations)}"
     checkpoint_root = Path(args.out) if session_dir is None else session_dir / "checkpoints"
     run_dir = checkpoint_root / run_name
     run_dir.mkdir(parents=True, exist_ok=True)
@@ -205,25 +214,31 @@ def main(argv: list[str] | None = None) -> Path:
     pred, y, m = predict(model, test_ds, train_cfg.batch_size, args.device)
     if args.model != "P":  # A/B: (N·S, H, K) -> wide (N, H, S·K)
         pred, y, m = (station_to_wide(a, n_stations) for a in (pred, y, m))
-    sc = score(pred, y, m, arr.mean, arr.std, arr.columns)
+    if score_stations is None:
+        sc = score(pred, y, m, arr.mean, arr.std, arr.columns)
+    else:
+        sc = score_station_subset(pred, y, m, arr.mean, arr.std, arr.columns, score_stations)
     if args.save_preds:
         np.savez_compressed(run_dir / "test_preds.npz", pred=pred, target=y, mask=m)
 
     config = {"model": role, "network": net, "horizon": H, "lookback": L, "seed": train_cfg.seed,
               "stations": arr.stations, "n_stations": n_stations, "data_dir": str(data_dir),
               "data_meta_commit": meta["git_commit"], "hparams": hparams, "train": asdict(train_cfg),
-              "device": args.device, "stations_arg": args.stations}
+              "device": args.device, "stations_arg": args.stations,
+              "splits": splits.SPLITS if arr.splits is None else arr.splits}
+    if score_stations is not None:
+        config["score_stations"] = score_stations
     spatial_config = {}
     if spatial is not None:
         spatial_config = {"variant": args.spatial, "run_id": run_id, "metadata_source": "NOAA GHCNh station list",
                           "metadata_sha256": spatial.source_sha256}
-        config.update(spatial_config, columns=arr.columns, splits=splits.SPLITS)
+        config.update(spatial_config, columns=arr.columns)
     factorized_config = {}
     if args.factorized or session_dir is not None:
         factorized_config = {"factorized": args.factorized, "run_id": run_id}
         if session_dir is not None:
             factorized_config.update(session_id=args.comparison_session, dataset_sha256=args.dataset_sha256)
-        config.update(factorized_config, columns=arr.columns, splits=expected_splits)
+        config.update(factorized_config, columns=arr.columns)
     notes = f"checkpoint: {ckpt.as_posix()}"
     acc_path = write_result(
         experiment_accuracy, config,

@@ -111,6 +111,25 @@ def test_vn_scope_outputs(vn):
         assert (out / name).exists()
 
 
+def test_hourly_build_uses_custom_splits_for_stats_and_interpolation(spark, tmp_path):
+    start, end = "2011-06-30 20:00", "2011-07-01 05:00"
+    rows = [obs("US1", "US", epoch(start) + hour * 3600, temperature=float(value))
+            for hour, value in enumerate([2, 4, 6, None, 100, 110, 120, 200, 210, 220]) if value is not None]
+    curated = write_curated(spark, rows, tmp_path / "curated_hourly")
+    out = tmp_path / "hourly"
+    args = build_job.parse_args(["--scope", "region", "--countries", "US", "--curated", curated,
+                                 "--out", str(out), "--step-hours", "1", "--start", start, "--end", end,
+                                 "--train-end", "2011-06-30 23:00", "--val-end", "2011-07-01 02:00"])
+    meta = build_dataset(spark, curated, str(out), "region", RULES, countries=args.countries,
+                         start=args.start, end=args.end, step_hours=args.step_hours, splits=args.splits)
+    assert meta["splits"]["test"] == ["2011-07-01 03:00", end]
+    assert meta["stats_fallback_stations"] == []
+    stats = json.loads((out / "stats.json").read_text(encoding="utf-8"))["US1__temperature"]
+    assert stats["n"] == 3 and stats["mean"] == 4.0
+    values, mask = read_wide(out)
+    assert pd.isna(values["US1__temperature"].iloc[3]) and mask["US1__temperature"].iloc[3] == 0
+
+
 def test_json_files_sit_beside_parquet_dirs(vn):
     out, _ = vn                                                    # JSON ghi bằng Hadoop FS: cùng thư mục với grid/
     for name in ("grid", "wide_values", "wide_mask"):
@@ -343,7 +362,9 @@ def _run_main(monkeypatch, master, node_config=None):
 
     def fake_build(spark, curated, out, scope, rules, report=None, **kw):
         report.update(coverage=report_rows, rows_in=10, rows_out=8)
-        return {"countries": ["VM"], "stations": ["S1"], "n_steps": 5, "columns": ["a"], "stats_fallback_stations": []}
+        return {"countries": ["VM"], "stations": ["S1"], "n_steps": 5, "columns": ["a"],
+                "stats_fallback_stations": [],
+                "splits": {"train": ["2010-01-01 00:00", "2021-12-31 21:00"]}}
 
     spark = SimpleNamespace(sparkContext=SimpleNamespace(master=master))
     monkeypatch.setattr(build_job, "get_spark", lambda name: spark)

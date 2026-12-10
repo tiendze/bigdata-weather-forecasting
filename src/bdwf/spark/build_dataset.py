@@ -17,7 +17,7 @@ from pyspark.sql import functions as F
 from pyspark.storagelevel import StorageLevel
 
 from bdwf.common.env import git_commit
-from bdwf.common.splits import SPLITS
+from bdwf.common.splits import SPLITS, SplitRanges
 from bdwf.spark.clean import CURATED_COLUMNS
 from bdwf.spark.features import CHANNELS, add_pressure, add_wind_sincos, select_channels
 from bdwf.spark.fill import _epoch, complete_grid, filter_stations, interpolate_short_gaps
@@ -68,13 +68,14 @@ def build_dataset(spark: SparkSession, curated_path: str, out_path: str, scope: 
                   countries: list[str] | None = None, start: str = "2010-01-01 00:00",
                   end: str = "2025-12-31 21:00", step_hours: int = 3, min_coverage: float = 0.8,
                   max_gap: int = 2, write_wide: bool | None = None,
-                  report: dict | None = None) -> dict:
-    """Curated -> tập đặc trưng 3 giờ ở `out_path`; trả về `meta` (cũng ghi ra `<out_path>/meta.json`).
+                  report: dict | None = None, splits: SplitRanges | None = None) -> dict:
+    """Curated -> tập đặc trưng ở `out_path`; trả về `meta` (cũng ghi ra `<out_path>/meta.json`).
 
     `scope`: "vn" -> countries=["VM"]; "global" -> không lọc nước; "region" -> `countries` bắt buộc.
     `write_wide` mặc định True cho vn/region, False cho global. Độ phủ tính trên toàn [start, end] nên
-    global/region phải truyền khoảng thật đã ingest. Thống kê chuẩn hóa chỉ trên train; trạm không có
-    điểm train nào (mọi kênh n = 0) tính lại trên mọi năm và được ghi ở `stats_fallback_stations`.
+    global/region phải truyền khoảng thật đã ingest. Thống kê chuẩn hóa dùng train. Với `splits` riêng,
+    nội suy trong từng split và báo lỗi nếu trạm giữ lại không có điểm train. Với mốc mặc định, trạm
+    không có điểm train dùng thống kê toàn giai đoạn và được ghi ở `stats_fallback_stations`.
     `report` (tùy chọn, dict do người gọi cấp) được điền `rows_in` (dòng curated sau lọc nước), `rows_out`
     (dòng của `grid/` đã ghi, đếm thật) và `coverage` (list {station, coverage, kept}) cho file kết quả của job;
     `meta` trả về không đổi. Ghi đè thư mục đầu ra. Đặt `spark.sql.session.timeZone=UTC` cho phiên.
@@ -117,7 +118,13 @@ def build_dataset(spark: SparkSession, curated_path: str, out_path: str, scope: 
             raise ValueError(f"không trạm nào đạt min_coverage={min_coverage} trên [{start}, {end}] "
                              f"(xem {out}/coverage.json)")
 
-        writer = interpolate_short_gaps(kept_df, CHANNELS, max_gap, step_hours).write.mode("overwrite")
+        group = None
+        if splits is not None:
+            ts = F.col("ts").cast("long")
+            group = (F.when(ts <= _epoch(splits["train"][1]), "train")
+                     .when(ts <= _epoch(splits["val"][1]), "val").otherwise("test"))
+        filled = interpolate_short_gaps(kept_df, CHANNELS, max_gap, step_hours, group=group)
+        writer = filled.write.mode("overwrite")
         if scope == "global":
             writer = writer.partitionBy("country")
         writer.parquet(f"{out}/grid")
@@ -128,12 +135,14 @@ def build_dataset(spark: SparkSession, curated_path: str, out_path: str, scope: 
     if report is not None:
         report["rows_out"] = grid.count()
 
-    stats_rows = compute_train_stats(grid, CHANNELS, "train").collect()
+    stats_rows = compute_train_stats(grid, CHANNELS, "train", splits=splits).collect()
     n_train = {}
     for r in stats_rows:
         n_train[r["station"]] = n_train.get(r["station"], 0) + int(r["n"])
     fallback = sorted(s for s in stations if n_train.get(s, 0) == 0)
     if fallback:
+        if splits is not None:
+            raise ValueError(f"Các trạm giữ lại không có quan trắc train: {', '.join(fallback)}")
         redo = compute_train_stats(grid.where(F.col("station").isin(fallback)), CHANNELS, None).collect()
         stats_rows = [r for r in stats_rows if r["station"] not in fallback] + redo
     order = {c: i for i, c in enumerate(CHANNELS)}
@@ -147,9 +156,10 @@ def build_dataset(spark: SparkSession, curated_path: str, out_path: str, scope: 
         mask.write.mode("overwrite").parquet(f"{out}/wide_mask")
 
     n_steps = (_epoch(end) - _epoch(start)) // (step_hours * 3600) + 1
+    ranges = SPLITS if splits is None else splits
     meta = {"scope": scope, "countries": countries, "stations": stations, "channels": list(CHANNELS),
             "columns": columns, "start": start, "end": end, "step_hours": step_hours, "n_steps": n_steps,
-            "splits": {k: list(v) for k, v in SPLITS.items()}, "min_coverage": min_coverage,
+            "splits": {k: list(v) for k, v in ranges.items()}, "min_coverage": min_coverage,
             "max_gap": max_gap, "rules_version": rules.get("version"), "git_commit": git_commit()[0],
             "stats_fallback_stations": fallback}
     _write_text(spark, f"{out}/meta.json", _json(meta))

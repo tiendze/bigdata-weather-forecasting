@@ -9,15 +9,16 @@ from __future__ import annotations
 from pyspark.sql import DataFrame, Row
 from pyspark.sql import functions as F
 
-from bdwf.common.splits import SPLITS
+from bdwf.common.splits import SPLITS, SplitRanges
 from bdwf.spark.fill import _epoch
 
 
-def compute_train_stats(df_features: DataFrame, channels: list[str], split: str | None = "train") -> DataFrame:
+def compute_train_stats(df_features: DataFrame, channels: list[str], split: str | None = "train", *,
+                        splits: SplitRanges | None = None) -> DataFrame:
     """`station, channel, mean, std, n, std_was_zero` cho mọi (trạm có trong `df_features`) x `channels`.
 
     Chỉ đếm dòng có `mask_<kênh>` = 1 và giá trị khác null, và (nếu `split` không phải None) có `ts`
-    trong SPLITS[split] (gồm cả hai đầu; đổi sang epoch UTC nên không phụ thuộc múi giờ phiên Spark).
+    trong khoảng của `splits` (mặc định `SPLITS`, gồm cả hai đầu, theo UTC).
     `split=None`: không lọc thời gian (dự phòng cho trạm không có dòng train). `std` = độ lệch chuẩn
     tổng thể (stddev_pop, như StandardScaler của thuml); `std` null hoặc 0 -> `std` = 1.0 và
     `std_was_zero` = true. Cặp (trạm, kênh) không có điểm nào được đếm vẫn có dòng:
@@ -31,7 +32,7 @@ def compute_train_stats(df_features: DataFrame, channels: list[str], split: str 
 
     counted = long.where((F.col("m") == 1) & F.col("value").isNotNull())
     if split is not None:
-        start, end = SPLITS[split]
+        start, end = (SPLITS if splits is None else splits)[split]
         ts = F.col("ts").cast("long")
         counted = counted.where((ts >= F.lit(_epoch(start))) & (ts <= F.lit(_epoch(end))))
 

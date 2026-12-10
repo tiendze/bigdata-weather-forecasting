@@ -19,7 +19,7 @@ import pandas as pd
 import torch
 from torch.utils.data import Dataset
 
-from bdwf.common.splits import split_index_range
+from bdwf.common.splits import SplitRanges, split_index_range
 from bdwf.ml.windows import slice_window, window_starts
 
 
@@ -33,6 +33,7 @@ class VNArrays:
     channels: list[str]
     mean: np.ndarray        # (C,) theo stats.json
     std: np.ndarray         # (C,) theo stats.json (Phase 3 đã đặt std = 1.0 khi std gốc bằng 0)
+    splits: SplitRanges | None = None  # mốc đích từ meta.json, nếu có
 
 
 def load_vn_arrays(data_dir: str | Path, stations: list[str] | None = None) -> VNArrays:
@@ -67,7 +68,7 @@ def load_vn_arrays(data_dir: str | Path, stations: list[str] | None = None) -> V
         values=np.nan_to_num(z, nan=0.0).astype(np.float32),
         mask=msk[columns].to_numpy(dtype=np.float32),
         ts=ts, columns=columns, stations=kept_stations, channels=list(meta["channels"]),
-        mean=mean.astype(np.float32), std=std.astype(np.float32))
+        mean=mean.astype(np.float32), std=std.astype(np.float32), splits=meta.get("splits"))
 
 
 def rank_stations(cov: dict) -> list[str]:
@@ -87,7 +88,7 @@ class WideWindowDataset(Dataset):
 
     def __init__(self, arr: VNArrays, split: str, lookback: int, horizon: int):
         self.arr, self.lookback, self.horizon = arr, lookback, horizon
-        self.starts = window_starts(len(arr.ts), lookback, horizon, split_index_range(arr.ts, split))
+        self.starts = window_starts(len(arr.ts), lookback, horizon, split_index_range(arr.ts, split, arr.splits))
 
     def __len__(self) -> int:
         return len(self.starts)
@@ -106,7 +107,7 @@ class StationWindowDataset(Dataset):
         self.arr, self.lookback, self.horizon = arr, lookback, horizon
         self.n_stations = len(arr.stations)
         self.n_channels = len(arr.channels)
-        self.starts = window_starts(len(arr.ts), lookback, horizon, split_index_range(arr.ts, split))
+        self.starts = window_starts(len(arr.ts), lookback, horizon, split_index_range(arr.ts, split, arr.splits))
 
     def __len__(self) -> int:
         return len(self.starts) * self.n_stations

@@ -74,7 +74,7 @@ Kết quả `hdfs fsck` ngày 27/11/2026 xác nhận cả 14.771 tệp đều n�
 
 Nhóm đã làm sạch **3.968 tệp Parquet** của California giai đoạn 2010–2025, thu được khoảng **39,36 triệu dòng**. Ở ngưỡng độ phủ 80%, báo cáo lưới 1 giờ ghi nhận **23 trạm (184 token)** cho toàn bộ giai đoạn. **2010–2012** là khoảng dài nhất đạt mục tiêu ít nhất 63 trạm, với **66 trạm (528 token)**. [Bản ghi làm sạch](../results/pipeline/clean/20261207T101347Z_e9bc5ee.json) · [Báo cáo độ phủ](../results/benchmarks/X3/annual_coverage_1h.json)
 
-Task 5 dùng khoảng **2010–2012**, với train từ **01/2010 đến 06/2011**, validation từ **07/2011 đến 12/2011** và test trong **cả năm 2012** để đánh giá đủ bốn mùa. Bản triển khai Spark tính chuẩn hóa trên train, nội suy riêng trong mỗi tập và lưu mốc chia trong `meta.json` để PyTorch chọn cửa sổ dự báo. Mã và notebook X3 đang được giữ trong stash `994d446` của workspace.
+Task 5 dùng khoảng **2010–2012**, với train từ **01/2010 đến 06/2011**, validation từ **07/2011 đến 12/2011** và test trong **cả năm 2012** để đánh giá đủ bốn mùa. Job Spark tính chuẩn hóa trên train, nội suy riêng trong mỗi tập và lưu mốc chia trong `meta.json` để PyTorch chọn cửa sổ dự báo. [Job dựng tập](../src/bdwf/spark/jobs/build_job.py) · [CLI X3](../src/bdwf/experiments/x3_scaling.py) · [Notebook Kaggle](../notebooks/kaggle_x3_scaling.ipynb)
 
 Còn chờ dựng tập mới trên HDFS và xác nhận **26.304 mốc giờ, 66 trạm và 528 token**. Notebook Kaggle được cấu hình để chạy thử **6 trạm trong 1 epoch**. Nếu số trạm sau khi dựng khớp báo cáo, lượt chính thức sẽ đo Proposed ở **48, 96, 200, 400 và 528 token**, với MSE tính trên cùng 6 trạm giữa các mức. [Kế hoạch Task 5](superpowers/plans/2026-10-26-phase-08-mapreduce-dense-region.md#task-5-proposed-khi-số-token-tăng)
 

@@ -64,7 +64,7 @@ def test_build_job_passes_hourly_step_and_records_it(monkeypatch):
     def fake_build(*args, report, **kwargs):
         report.update(coverage=[{"station": "USC00040546", "kept": True, "coverage": 0.9}], rows_in=10, rows_out=8)
         return {"countries": ["US"], "stations": ["USC00040546"], "n_steps": 24,
-                "columns": ["temperature"], "stats_fallback_stations": []}
+                "columns": ["temperature"], "stats_fallback_stations": [], "splits": kwargs["splits"]}
 
     builder = Mock(side_effect=fake_build)
     result = Mock()
@@ -73,8 +73,14 @@ def test_build_job_passes_hourly_step_and_records_it(monkeypatch):
     monkeypatch.setattr(build_job, "write_result", result)
 
     build_job.main(["--scope", "region", "--countries", "US", "--curated", "curated", "--out", "features",
-                    "--start", "2010-01-01 00:00", "--end", "2010-01-01 23:00", "--step-hours", "1"])
+                    "--start", "2010-01-01 00:00", "--end", "2010-01-01 23:00", "--step-hours", "1",
+                    "--train-end", "2010-01-01 11:00", "--val-end", "2010-01-01 17:00"])
 
     assert builder.call_args.kwargs["step_hours"] == 1
     assert result.call_args.args[1]["step_hours"] == 1
+    expected = {"train": ("2010-01-01 00:00", "2010-01-01 11:00"),
+                "val": ("2010-01-01 12:00", "2010-01-01 17:00"),
+                "test": ("2010-01-01 18:00", "2010-01-01 23:00")}
+    assert builder.call_args.kwargs["splits"] == expected
+    assert result.call_args.args[1]["splits"] == expected
     assert build_job.parse_args(["--scope", "vn", "--curated", "curated", "--out", "features"]).step_hours == 3
