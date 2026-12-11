@@ -1,0 +1,192 @@
+@property --diagram-glow { syntax: '<color>'; inherits: true; initial-value: #203E53; }
+@property --diagram-edge { syntax: '<color>'; inherits: true; initial-value: #101F31; }
+@property --weather-glow { syntax: '<color>'; inherits: true; initial-value: #203F5C; }
+@property --weather-edge { syntax: '<color>'; inherits: true; initial-value: #15283E; }
+@property --map-water { syntax: '<color>'; inherits: true; initial-value: #12303F; }
+@property --map-water-edge { syntax: '<color>'; inherits: true; initial-value: #102534; }
+
+:root {
+  color-scheme: dark;
+  background: var(--bg);
+  color: var(--text);
+  transition: background-color 180ms ease, color 180ms ease, --diagram-glow 180ms ease, --diagram-edge 180ms ease,
+    --weather-glow 180ms ease, --weather-edge 180ms ease, --map-water 180ms ease, --map-water-edge 180ms ease;
+  --bg: #0C1420;
+  --surface: #142435;
+  --primary: #73E4D2;
+  --forecast: #B6A0F4;
+  --text: #F8FAFC;
+  --muted: #94A3B8;
+  --muted-ink: var(--muted);
+
+  --sidebar: #0C1522;
+  --surface-recessed: #101C29;
+  --surface-raised: #142638;
+  --field-bg: #122030;
+  --line: #263A4D;
+  --line-strong: #3B536B;
+  --text-secondary: #B9CBDB;
+  --link: #A1C8E6;
+  --sky: #86BCEB;
+  --warning: #F6C193;
+  --status-neutral: #829BB0;
+
+  --action: var(--primary);
+  --action-hover: #A0EFDF;
+  --on-action: #08252B;
+  --control-fill: #162636;
+  --control-hover: #223950;
+  --control-selected: #25384A;
+  --active-ink: #DBFFF8;
+  --active-fill: #17323B;
+  --scrim: #040A12BA;
+  --shadow: #02071187;
+
+  --diagram-glow: #203E53;
+  --diagram-edge: #101F31;
+  --diagram-link: #6E9DB4;
+  --diagram-sky: #244258;
+  --diagram-teal: #214951;
+  --diagram-violet: #332F51;
+  --diagram-highlight: #30545E;
+  --diagram-node: #244455;
+  --diagram-node-active: #285750;
+  --diagram-selected: #1B3849;
+
+  --chart-observation: #66E3D0;
+  --chart-forecast: var(--forecast);
+  --chart-resource: #7ABDEA;
+  --chart-grid: #355168;
+  --chart-cursor: #A3BAC8;
+  --chart-track: #2B4256;
+  --bar-throughput: #6294B9;
+  --bar-reference: #9C8DC1;
+  --storage-one: #65CABB;
+  --storage-two: #72ACDA;
+  --storage-three: #AA97DC;
+
+  --weather-glow: #203F5C;
+  --weather-edge: #15283E;
+  --map-water: #12303F;
+  --map-water-edge: #102534;
+  --map-land: #253B43;
+  --map-shore: #65828B;
+  --map-island: #8BAAAF;
+  --map-boundary: #879D9F;
+  --map-label: #C2D2D8;
+  --map-label-halo: #192C34;
+  --map-sea-ink: #9ABACA;
+  --map-marker: #9FE4DA;
+  --map-marker-outline: #13343D;
+  --map-marker-active: #E0FFF6;
+  --map-chip: #102534E6;
+
+  --device-frame: #0B1523;
+  --device-edge: #718DA3;
+  --device-base: #6D8AA4;
+  --device-base-shade: #30485E;
+  --device-screen-lead: #224E5C;
+  --device-screen-peer: #203B58;
+  --device-screen-shade: #10273B;
+  --device-grid: #54738C;
+  --device-reflection: #C4E6FF;
+  --device-lead-ink: #7BF1DC;
+  --device-peer-ink: #8BBBEA;
+
+  /* The ISS photo and original logo files use the same presentation in both themes. */
+  --hero-image-bg: #0B2241;
+  --hero-overlay: linear-gradient(90deg, #071425FA 0%, #071425DA 29%, #07142557 59%, #0714250D 84%);
+  --hero-ink: #F8FAFC;
+  --hero-secondary: #D2E1EF;
+  --hero-accent: #73E4D2;
+  --hero-accent-hover: #A0EFDF;
+  --hero-on-accent: #08252B;
+  --hero-credit-bg: #071526DA;
+  --logo-light-bg: #F0F5FA;
+  --logo-dark-bg: #20354C;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #F4F7FB;
+  --surface: #FFFFFF;
+  --primary: #0D9488;
+  --forecast: #7C3AED;
+  --text: #142438;
+  --muted: #64748B;
+  --muted-ink: color-mix(in srgb, var(--muted) 86%, var(--text));
+
+  --sidebar: #FFFFFF;
+  --surface-recessed: #E9F0F7;
+  --surface-raised: #FFFFFF;
+  --field-bg: #FCFDFF;
+  --line: #DCE5ED;
+  --line-strong: #A9BDC9;
+  --text-secondary: #435971;
+  --link: #225F8A;
+  --sky: #2D6EA8;
+  --warning: #8B451C;
+  --status-neutral: #5B718A;
+
+  --action: #0F746B;
+  --action-hover: #0B5F58;
+  --on-action: #FFFFFF;
+  --control-fill: #EDF3F9;
+  --control-hover: #E0ECF5;
+  --control-selected: #DAE8F3;
+  --active-ink: #125D57;
+  --active-fill: #DDEFEA;
+  --scrim: #233D5966;
+  --shadow: #1E42623B;
+
+  --diagram-glow: #DCECF7;
+  --diagram-edge: #F4FAFF;
+  --diagram-link: #628298;
+  --diagram-sky: #DFEDF8;
+  --diagram-teal: #D5EDE8;
+  --diagram-violet: #EEE6FC;
+  --diagram-highlight: #C2E8DF;
+  --diagram-node: #DDECF4;
+  --diagram-node-active: #C6EADF;
+  --diagram-selected: #E1EDF7;
+
+  --chart-observation: #09796F;
+  --chart-forecast: var(--forecast);
+  --chart-resource: #256FA9;
+  --chart-grid: #BCCDDD;
+  --chart-cursor: #637B90;
+  --chart-track: #DCE7F0;
+  --bar-throughput: #5287B6;
+  --bar-reference: #8567B3;
+  --storage-one: #198C81;
+  --storage-two: #448AC2;
+  --storage-three: #9169C4;
+
+  --weather-glow: #DEEDF9;
+  --weather-edge: #F5FAFF;
+  --map-water: #E6F3FC;
+  --map-water-edge: #D2E6F4;
+  --map-land: #E9EFE7;
+  --map-shore: #718E98;
+  --map-island: #60838B;
+  --map-boundary: #82939C;
+  --map-label: #344B5C;
+  --map-label-halo: #F4F8F7;
+  --map-sea-ink: #4A677C;
+  --map-marker: #0C766E;
+  --map-marker-outline: #FFFFFF;
+  --map-marker-active: #095F58;
+  --map-chip: #FFFFFFED;
+
+  --device-frame: #F6FAFD;
+  --device-edge: #647D90;
+  --device-base: #D5E4EF;
+  --device-base-shade: #8EA6BD;
+  --device-screen-lead: #D8EEE9;
+  --device-screen-peer: #DEEBF6;
+  --device-screen-shade: #BFD4E5;
+  --device-grid: #90AABD;
+  --device-reflection: #FFFFFF;
+  --device-lead-ink: #12736B;
+  --device-peer-ink: #285F89;
+}

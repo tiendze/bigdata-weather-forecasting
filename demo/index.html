@@ -3,8 +3,22 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#0f172a" />
-    <title>BDWF · Weather Operations</title>
+    <meta name="theme-color" content="#0C1420" />
+    <script>
+      (() => {
+        let saved;
+        try { saved = localStorage.getItem('bdwf.theme'); } catch {}
+        const preference = ['light', 'dark', 'system'].includes(saved) ? saved : 'dark';
+        const theme = preference === 'system'
+          ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
+          : preference;
+        document.documentElement.dataset.theme = theme;
+        document.documentElement.dataset.themePreference = preference;
+        if (theme === 'light') document.querySelector('meta[name="theme-color"]').content = '#F4F7FB';
+      })();
+    </script>
+    <link rel="stylesheet" href="/src/theme.css" />
+    <title>BDWF · Weather Intelligence &amp; Big Data Operations</title>
   </head>
   <body>
     <div id="root"></div>
