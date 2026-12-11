@@ -1,6 +1,6 @@
 # Project summary — Hệ thống dự báo thời tiết trên dữ liệu lớn
 
-> Bản đọc nhanh bằng tiếng Việt, dành cho người mới tìm hiểu đồ án. Cập nhật ngày 10/12/2026 với kết quả sáu phương pháp dự báo trên tập Việt Nam, benchmark E8 trên cụm ba máy và tiến độ thí nghiệm California.
+> Bản đọc nhanh bằng tiếng Việt, dành cho người mới tìm hiểu đồ án. Cập nhật ngày 11/12/2026 với kết quả dự báo trên tập Việt Nam, benchmark E8 trên cụm ba máy và kết quả thí nghiệm California.
 
 ## 1. Project này làm gì?
 
@@ -76,7 +76,7 @@ Nhóm đã làm sạch **3.968 tệp Parquet** của California giai đoạn 201
 
 Task 5 dùng khoảng **2010–2012**, với train từ **01/2010 đến 06/2011**, validation từ **07/2011 đến 12/2011** và test trong **cả năm 2012** để đánh giá đủ bốn mùa. Job Spark tính chuẩn hóa trên train, nội suy riêng trong mỗi tập và lưu mốc chia trong `meta.json` để PyTorch chọn cửa sổ dự báo. [Job dựng tập](../src/bdwf/spark/jobs/build_job.py) · [CLI X3](../src/bdwf/experiments/x3_scaling.py) · [Notebook Kaggle](../notebooks/kaggle_x3_scaling.ipynb)
 
-Còn chờ dựng tập mới trên HDFS và xác nhận **26.304 mốc giờ, 66 trạm và 528 token**. Notebook Kaggle được cấu hình để chạy thử **6 trạm trong 1 epoch**. Nếu số trạm sau khi dựng khớp báo cáo, lượt chính thức sẽ đo Proposed ở **48, 96, 200, 400 và 528 token**, với MSE tính trên cùng 6 trạm giữa các mức. [Kế hoạch Task 5](superpowers/plans/2026-10-26-phase-08-mapreduce-dense-region.md#task-5-proposed-khi-số-token-tăng)
+Đã dựng và xuất tập **26.304 mốc giờ, 66 trạm và 528 token**. Bản ghi ngày 10/12/2026 xác nhận export đạt kiểm tra, với **78,25%** ô có quan trắc gốc. [Bản ghi export](../results/pipeline/export/20261210T161136Z_18ed638.json)
 
 ## 4. Hai baseline và các biến thể Proposed
 
@@ -168,6 +168,12 @@ Ngày 09/12/2026, cả ba NodeManager ở trạng thái `RUNNING` và job mẫu 
 
 Bảng ghi thời gian trung bình ± độ lệch chuẩn của ba lượt đo. Ở mức 5 GB, thời gian trung bình của MapReduce gấp **2,88 lần** Spark. Ở mức 1 GB, thời gian Spark dao động lớn giữa các lượt. [Bảng kết quả E8](../results/benchmarks/E8/summary.csv) · [Biểu đồ E8](../results/figures/e8.png)
 
+### Khả năng mở rộng của Proposed trên California (X3)
+
+Proposed chạy đủ **48, 96, 200, 400 và 528 token** trên Kaggle Tesla T4 với mốc dự báo **24 giờ** và seed **2021**. Cả năm mức đều chấm trên cùng sáu trạm và không hết bộ nhớ GPU. [Bảng kết quả X3](../results/benchmarks/X3/summary.csv) · [Bản ghi từng mức](../results/benchmarks/X3/runs/)
+
+Khi tăng từ 48 lên 528 token, thời gian trung bình mỗi epoch tăng từ **9,0 lên 135,5 giây**, bộ nhớ CUDA cấp phát đỉnh tăng từ **229 lên 3.288 MiB** và thông lượng giảm từ **4.826 xuống 298 cửa sổ dự báo/giây**. MSE chuẩn hóa thấp nhất ở 48 token (**0,14658**). Tại 528 token, MSE là **0,14965**, cao hơn **2,1%** trên cùng nhóm trạm trong phiên này. [Biểu đồ MSE](../results/figures/x3_accuracy.png) · [Biểu đồ chi phí](../results/figures/x3_cost.png)
+
 ## 7. Hiện đã làm đến đâu?
 
 | Hạng mục | Bằng chứng hiện có |
@@ -184,7 +190,7 @@ Bảng ghi thời gian trung bình ± độ lệch chuẩn của ba lượt đo.
 | Dự báo phân tán Spark (E5) | Có [job dự báo theo lô](../src/bdwf/spark/jobs/predict_job.py) và [kết quả đo E5](../results/benchmarks/E5/summary.csv) theo số trạm và số node |
 | Kafka và streaming (X1/E7) | Có [bản ghi độ trễ và throughput](../results/benchmarks/E7/summary.csv) cùng [ảnh dashboard](../results/figures/x1_dashboard.png) |
 | YARN và MapReduce vs Spark (X2/E8) | Phase 8 Task 1–3 đã có bằng chứng kiểm tra. E8 có kết quả đối chiếu đầu ra và đo thời gian ở cả hai mức 1 GB và 5 GB |
-| California (X3) | Đã có lưới 1 giờ cho 2010–2025, báo cáo độ phủ, mã chia tập 2010–2012 và notebook Kaggle. Task 5 còn chờ dựng và xuất tập mới, chạy thử GPU, rồi đo chính thức |
+| California (X3) | Đã xuất tập lưới 1 giờ giai đoạn 2010–2012 và đo đủ năm mức đến 528 token ở mốc dự báo 24 giờ. Có bảng MSE, thời gian, bộ nhớ và thông lượng |
 
 Bản ghi kiểm tra checkpoint xác nhận khả năng nạp và chạy mô hình trên CPU. Các phép đối chiếu CPU/GPU trong bản ghi áp dụng cho những checkpoint có file dự báo GPU. Kết quả chạy dự báo trên cụm nằm trong E5. [Bản ghi kiểm tra checkpoint](../results/models/vietnam/checks/20261109T090332Z_9750cce.json)
 

@@ -1,0 +1,258 @@
+{
+  "experiment": "X3",
+  "timestamp_utc": "2026-12-10T16:48:19Z",
+  "git_commit": "18ed6386ef89eacde3c49a8bdea775e01b2e05b2",
+  "git_dirty": false,
+  "git_status_porcelain": null,
+  "config": {
+    "model": "P",
+    "n_stations": 50,
+    "n_tokens": 400,
+    "stations": [
+      "USW00053150",
+      "USW00093243",
+      "USW00093245",
+      "USW00004222",
+      "USW00053151",
+      "USW00053139",
+      "USW00053152",
+      "USW00023234",
+      "USW00023275",
+      "USW00023237",
+      "USW00093206",
+      "USL000PCOC1",
+      "USW00023119",
+      "USL000RTYC1",
+      "USW00023114",
+      "USW00024286",
+      "USW00000205",
+      "USL000FTPC1",
+      "USL000AAMC1",
+      "USL000ANVC1",
+      "USW00024215",
+      "USL000CECC1",
+      "USW00000135",
+      "USW00023157",
+      "USW00023136",
+      "USW00023244",
+      "USW00093107",
+      "USW00094299",
+      "USW00023202",
+      "USW00023179",
+      "USW00000392",
+      "USL000ICAC1",
+      "USW00000228",
+      "USL000LJAC1",
+      "USW00003159",
+      "USL000RCMC1",
+      "USW00023224",
+      "USW00093216",
+      "USW00000115",
+      "USW00053141",
+      "USL000TIXC1",
+      "USW00000412",
+      "USL000ELXC1",
+      "USL000SFXC1",
+      "USW00000479",
+      "USL000PSLC1",
+      "USW00023110",
+      "USW00000399",
+      "USL000PRYC1",
+      "USW00093104"
+    ],
+    "score_stations": [
+      "USW00053150",
+      "USW00093243",
+      "USW00093245",
+      "USW00004222",
+      "USW00053151",
+      "USW00053139"
+    ],
+    "data_meta_commit": "18ed6386ef89eacde3c49a8bdea775e01b2e05b2",
+    "splits": {
+      "train": [
+        "2010-01-01 00:00",
+        "2011-06-30 23:00"
+      ],
+      "val": [
+        "2011-07-01 00:00",
+        "2011-12-31 23:00"
+      ],
+      "test": [
+        "2012-01-01 00:00",
+        "2012-12-31 23:00"
+      ]
+    },
+    "session": "0efb7b373a044b38ad5605d12bc1f958",
+    "data": "/kaggle/input/datasets/ryuu37/bdwf-x3-ca-1h-2010-2012",
+    "horizon": 24,
+    "lookback": 96,
+    "seed": 2021,
+    "epochs_cap": null,
+    "device": "cuda",
+    "train": {
+      "epochs": 10,
+      "lr": 0.0001,
+      "batch_size": 32,
+      "patience": 3,
+      "seed": 2021,
+      "device": "cuda",
+      "num_workers": 2
+    }
+  },
+  "env": {
+    "hostname": "1af8665152d3",
+    "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+    "cpu": "x86_64",
+    "cpu_count": 4,
+    "ram_gb": 31.35,
+    "python": "3.13.16",
+    "packages": {
+      "torch": "2.11.0+cu130",
+      "pyspark": "4.0.4",
+      "pandas": "2.3.3",
+      "numpy": "2.1.3",
+      "pyarrow": "23.0.1"
+    },
+    "gpu": "Tesla T4"
+  },
+  "metrics": {
+    "n_params": 4796952,
+    "sec_per_epoch": [
+      91.73635060600009,
+      91.34775786400007,
+      91.10964277599999,
+      91.00815992100013,
+      90.78601827900002,
+      91.12107941599993,
+      91.20271183
+    ],
+    "epochs_run": 7,
+    "train_seconds_total": 638.3117206920002,
+    "wall_seconds_total": 710.7538675,
+    "n_points": 1260840,
+    "n_train_samples": 12985,
+    "peak_gpu_mem_mb": 2090.91748046875,
+    "latency_ms_per_batch": 72.81081544000244,
+    "samples_per_s": 439.49514651938813,
+    "network_windows_per_s": 439.49514651938813,
+    "device": "cuda",
+    "batch_size": 32,
+    "mse_norm": 0.14919671581812813,
+    "mae_norm": 0.2717189405837093,
+    "per_variable": {
+      "temperature": {
+        "mae_norm": 0.2717189405837093,
+        "mse_norm": 0.14919671581812816,
+        "mae_phys": 1.7439035210346159,
+        "rmse_phys": 2.399549357078624,
+        "n": 1260840
+      },
+      "dew_point_temperature": {
+        "mae_norm": 0.0,
+        "mse_norm": 0.0,
+        "mae_phys": 0.0,
+        "rmse_phys": 0.0,
+        "n": 0
+      },
+      "relative_humidity": {
+        "mae_norm": 0.0,
+        "mse_norm": 0.0,
+        "mae_phys": 0.0,
+        "rmse_phys": 0.0,
+        "n": 0
+      },
+      "pressure": {
+        "mae_norm": 0.0,
+        "mse_norm": 0.0,
+        "mae_phys": 0.0,
+        "rmse_phys": 0.0,
+        "n": 0
+      },
+      "wind_speed": {
+        "mae_norm": 0.0,
+        "mse_norm": 0.0,
+        "mae_phys": 0.0,
+        "rmse_phys": 0.0,
+        "n": 0
+      },
+      "wind_dir_sin": {
+        "mae_norm": 0.0,
+        "mse_norm": 0.0,
+        "mae_phys": null,
+        "rmse_phys": null,
+        "n": 0
+      },
+      "wind_dir_cos": {
+        "mae_norm": 0.0,
+        "mse_norm": 0.0,
+        "mae_phys": null,
+        "rmse_phys": null,
+        "n": 0
+      },
+      "visibility": {
+        "mae_norm": 0.0,
+        "mse_norm": 0.0,
+        "mae_phys": 0.0,
+        "rmse_phys": 0.0,
+        "n": 0
+      }
+    },
+    "best_val_loss": 0.4689957923531646,
+    "epoch_history": [
+      {
+        "epoch": 1,
+        "train_loss": 0.557072381080665,
+        "val_loss": 0.47908252875859153,
+        "lr": 0.0001,
+        "sec_train": 91.73635060600009
+      },
+      {
+        "epoch": 2,
+        "train_loss": 0.5227229677397629,
+        "val_loss": 0.47234992407819504,
+        "lr": 0.0001,
+        "sec_train": 91.34775786400007
+      },
+      {
+        "epoch": 3,
+        "train_loss": 0.51149186007495,
+        "val_loss": 0.47036423513228864,
+        "lr": 5e-05,
+        "sec_train": 91.10964277599999
+      },
+      {
+        "epoch": 4,
+        "train_loss": 0.5063311196313116,
+        "val_loss": 0.4689957923531646,
+        "lr": 2.5e-05,
+        "sec_train": 91.00815992100013
+      },
+      {
+        "epoch": 5,
+        "train_loss": 0.5037117943975139,
+        "val_loss": 0.46957669504686533,
+        "lr": 1.25e-05,
+        "sec_train": 90.78601827900002
+      },
+      {
+        "epoch": 6,
+        "train_loss": 0.5023451180293642,
+        "val_loss": 0.47140707193901776,
+        "lr": 6.25e-06,
+        "sec_train": 91.12107941599993
+      },
+      {
+        "epoch": 7,
+        "train_loss": 0.5016360729198738,
+        "val_loss": 0.47118507969918466,
+        "lr": 3.125e-06,
+        "sec_train": 91.20271183
+      }
+    ],
+    "best_epoch": 4,
+    "oom": false
+  },
+  "run_index": null,
+  "notes": ""
+}

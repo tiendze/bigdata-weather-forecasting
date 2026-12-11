@@ -169,9 +169,10 @@ docker exec -w /workspace bdwf-tools spark-submit \
 
 **Tiêu chí kiểm tra:**
 - [x] Kiểm thử thang số trạm, chấm cùng nhóm trạm, báo cáo OOM, CSV và PNG trên fixture nhỏ. Chạy thử đường CLI chấm theo nhóm trạm với một epoch CPU trên dữ liệu tổng hợp.
-- [ ] Kiểm thử build với mốc chia riêng và dựng tập 2010–2012 trên HDFS. Kiểm tra `meta.json`, số trạm và trạng thái export. **[Người dùng chạy]**
-- [ ] Chạy thang trên Kaggle/3070. **[Người dùng chạy]**
-- [ ] `summary.csv` + hình MSE và chi phí theo số token; ghi điểm hết bộ nhớ GPU (nếu có).
+- [ ] Lưu đầu ra kiểm thử Spark `hourly_build_uses_custom_splits` trên node-1. **[Người dùng chạy]**
+- [x] Dựng và xuất tập 2010–2012 từ HDFS. Đã đối chiếu `meta.json` với ba mốc chia và xác nhận 26.304 mốc giờ, 66 trạm, 528 cột, `ok: true`. [Bản ghi export ngày 10/12/2026](../../../results/pipeline/export/20261210T161136Z_18ed638.json)
+- [x] Chạy đủ 48, 96, 200, 400 và 528 token trên Kaggle Tesla T4 ở mốc dự báo 24 giờ, seed 2021. Cả năm mức đều chấm trên cùng sáu trạm và không hết bộ nhớ GPU. [Bản ghi từng mức](../../../results/benchmarks/X3/runs/)
+- [x] Lưu [bảng kết quả](../../../results/benchmarks/X3/summary.csv), [biểu đồ MSE](../../../results/figures/x3_accuracy.png) và [biểu đồ chi phí](../../../results/figures/x3_cost.png).
 
 Đồng bộ mã mới sang node-1. Trên node-1, chạy các lệnh sau trong Ubuntu WSL tại gốc repo khi HDFS và Spark sẵn sàng. Tên thư mục đầu ra chứa khoảng năm để giữ riêng tập đã dựng trước đó.
 
