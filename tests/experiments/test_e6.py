@@ -64,3 +64,15 @@ def test_cli_writes_csv_and_figures(tmp_path, capsys):
     assert len(pd.read_csv(rd / "e6_tradeoff.csv")) == 6
     assert (out / "e6_mse_vs_train_time.png").is_file() and (out / "e6_mse_vs_throughput.png").is_file()
     assert "e6_mse_vs_throughput.png" in capsys.readouterr().out
+
+
+def test_cli_uses_report_variants_from_model_comparison(tmp_path):
+    models = ("A", "B", "P-V1", "P-V2", "P-V3", "P-V4", "P-V5")
+    horizons = (8, 16, 40, 56)
+    comparison = build_tradeoff(acc_df(models, horizons), cost_df(models, horizons))
+    comparison.to_csv(tmp_path / "model_comparison.csv", index=False)
+
+    result = main(["--results-dir", str(tmp_path), "--out-dir", str(tmp_path / "figures")])
+
+    pd.testing.assert_frame_equal(result, comparison[comparison["model"] != "P-V3"].reset_index(drop=True))
+    assert len(pd.read_csv(tmp_path / "e6_tradeoff.csv")) == 24

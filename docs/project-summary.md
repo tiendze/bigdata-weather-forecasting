@@ -151,9 +151,11 @@ P-V5 có MSE thấp nhất ở cả bốn mốc. RMSE nhiệt độ thấp nhấ
 
 ### Chi phí của P-V4 và P-V5 trên Tesla T4
 
-So với P-V1 cùng phiên và cùng cỡ batch, P-V4 giữ số tham số bằng nhau tại từng mốc. Thời gian vòng huấn luyện tăng từ khoảng **88 lên 125 giây/epoch**, bộ nhớ GPU đỉnh tăng **14–21 MiB**, và thông lượng dự báo theo cửa sổ toàn mạng giảm **30–31%**. Đây là đánh đổi quan sát được trên tập Việt Nam **176 token**. [Bản ghi độ chính xác và chi phí P-V1/P-V4](../results/models/vietnam/factorized/sessions/8a94f61cc157485e8300a165817e94c4/summary.csv) · [Đối chiếu chi phí A/B/P-V1](../results/models/vietnam/summary/e6_tradeoff.csv)
+So với P-V1 cùng phiên và cùng cỡ batch, P-V4 giữ số tham số bằng nhau tại từng mốc. Thời gian vòng huấn luyện tăng từ khoảng **88 lên 125 giây/epoch**, bộ nhớ GPU đỉnh tăng **14–21 MiB**, và thông lượng dự báo theo cửa sổ toàn mạng giảm **30–31%**. Đây là đánh đổi quan sát được trên tập Việt Nam **176 token**. [Bản ghi độ chính xác và chi phí P-V1/P-V4](../results/models/vietnam/factorized/sessions/8a94f61cc157485e8300a165817e94c4/summary.csv)
 
 So với P-V4 trong phiên tiếp theo, P-V5 thêm **2.048 tham số**. Chênh lệch tuyệt đối dưới **0,72 giây/epoch**, **0,56 MiB VRAM đỉnh** và **0,69% thông lượng dự báo** ở cả bốn mốc. Ở mốc 1 ngày, P-V5 chạy 10 epoch và P-V4 chạy 9 epoch. [Chi phí P-V4/P-V5](../results/models/vietnam/factorized/sessions/bda8cf6fe3a7466ab644a3a662fe5977/summary.csv)
+
+E6 đối chiếu A, B và bốn biến thể P-V1, P-V2, P-V4, P-V5. So với P-V2 trong bảng tổng hợp, P-V5 giảm MSE chuẩn hóa **0,38–1,20%** qua bốn mốc dự báo, kèm thông lượng thấp hơn khoảng **31–32%**. Các số này lấy từ nhiều phiên Kaggle với cùng seed. [Bảng E6](../results/models/vietnam/summary/e6_tradeoff.csv) · [MSE theo thời gian huấn luyện](../results/figures/e6_mse_vs_train_time.png) · [MSE theo thông lượng dự báo](../results/figures/e6_mse_vs_throughput.png)
 
 Ngoài dữ liệu Việt Nam, repo có nhánh **tái hiện Weather benchmark** để kiểm tra việc sử dụng mô hình so với paper. Các lần chạy này có bảng đối chiếu riêng tại [weather/comparison.md](../results/models/weather/comparison.md); không trộn số của Weather benchmark với tập Việt Nam vì dữ liệu và giao thức khác nhau.
 
