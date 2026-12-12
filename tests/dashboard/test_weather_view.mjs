@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { caseScores, forecastDate, forecastDays, forecastMapFrame, forecastSummary, forecastTime, hour, parseForecastDate,
+import { caseScores, forecastConnections, forecastDate, forecastDays, forecastMapFrame, forecastSummary, forecastTime, hour, parseForecastDate,
   resultForStation, stationTitle } from '../../demo/src/weather-view.js';
 
 test('UTC days retain partial groups at the original forecast timestamps', () => {
@@ -14,6 +14,10 @@ test('UTC days retain partial groups at the original forecast timestamps', () =>
     ['2024-01-06', 5, -1, -5], ['2024-01-07', 8, 7, 0], ['2024-01-08', 3, 10, 8],
   ]);
   assert.equal(days[0].end, days[1].start);
+  assert.deepEqual(days.map(({ slots }) => slots.map(({ index }) => index)), [
+    [0, 1, 2, 3, 4], [5, 6, 7, 8, 9, 10, 11, 12], [13, 14, 15],
+  ]);
+  assert.equal(days[1].slots[5].point, points[10]);
   assert.deepEqual(forecastSummary(points), { high: 10, low: -5, humidity: 47.5, wind: 1.5 });
 });
 
@@ -33,6 +37,20 @@ test('case metrics omit missing actuals and report the evaluated sample count pe
   assert.deepEqual(caseScores(points, 'A'), { count: 2, mae: 2, rmse: Math.sqrt(5) });
   assert.deepEqual(caseScores(points, 'P-V5'), { count: 2, mae: 2, rmse: Math.sqrt(5) });
   assert.deepEqual(caseScores([{ actual: null, A: 3 }], 'A'), { count: 0, mae: null, rmse: null });
+});
+
+test('chart joins adjacent grid times per model and leaves missing boundary values open', () => {
+  const history = [{ at: '2024-01-06T03:00:00Z', history: 4 }, { at: '2024-01-06T06:00:00Z', history: 0 }];
+  const first = { at: '2024-01-06T09:00:00.000Z', A: 0, B: -1, C: null };
+  const future = [first, { at: '2024-01-06T12:00:00Z', A: 1, B: 2, C: 3 }];
+  assert.deepEqual(forecastConnections(history, future, ['A', 'B', 'C'], 3), [
+    { from: 1, to: 2, fromKey: 'history', toKey: 'A' },
+    { from: 1, to: 2, fromKey: 'history', toKey: 'B' },
+  ]);
+  assert.deepEqual(forecastConnections(history, future.slice(1), ['A'], 3), []);
+  assert.deepEqual(forecastConnections([history[0], { ...history[1], history: null }], future, ['A'], 3), []);
+  assert.deepEqual(forecastConnections([], future, ['A'], 3), []);
+  assert.deepEqual(forecastConnections(history, [], ['A'], 3), []);
 });
 
 test('the map and station chart agree on station order, timestamp and model coverage', () => {

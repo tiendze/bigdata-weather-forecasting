@@ -18,7 +18,7 @@ const training = [
 ];
 
 const inference = [
-  { route: 'batch', name: 'Batch Inference', mark: 'hdfs', icon: 'database', input: 'Cửa sổ HDFS', runtime: 'Spark · PyTorch' },
+  { name: 'Dự báo theo lô', mark: 'hdfs', icon: 'database', input: 'Cửa sổ HDFS', runtime: 'Spark · PyTorch' },
   { route: 'stream', name: 'Streaming Forecast', mark: 'kafka', icon: 'radio', input: 'Quan trắc replay', runtime: 'Spark Structured Streaming · PyTorch' },
 ];
 
@@ -45,10 +45,12 @@ function SystemPipeline({ onSelect }) {
       <span>Nạp checkpoint</span>
     </div>
     <div className="pipeline-lanes" role="group" aria-label="Nhánh suy luận">
-      {inference.map(({ route, name, mark, icon, input, runtime }) => <div className="pipeline-lane" key={route}>
+      {inference.map(({ route, name, mark, icon, input, runtime }) => <div className="pipeline-lane" key={mark}>
         <span className="pipeline-input"><span className="pipeline-mark"><TechnologyMark name={mark} icon={icon} size={22} /></span>{input}</span>
         <Icon name="arrow" size={17} />
-        <a href={`#${route}`} className="pipeline-link" lang="en"><span><strong>{name}</strong><small>{runtime}</small></span><Icon name="arrow" size={17} /></a>
+        {route
+          ? <a href={`#${route}`} className="pipeline-link" lang="en"><span><strong>{name}</strong><small>{runtime}</small></span><Icon name="arrow" size={17} /></a>
+          : <div className="pipeline-link"><span><strong>{name}</strong><small>{runtime}</small></span></div>}
       </div>)}
     </div>
   </div>;

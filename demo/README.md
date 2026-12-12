@@ -16,9 +16,9 @@ npm run dev
 
 | Chế độ | Nguồn và hành vi |
 |---|---|
-| **Live** | Cluster đọc JMX NameNode, Spark Master và trạng thái YARN trên node-1. Batch theo dõi job, stage và executor từ Spark Application UI. Người vận hành submit job từ terminal. |
+| **Live** | Cluster đọc JMX NameNode, Spark Master và trạng thái YARN trên node-1. |
 | **Historical Data Replay** | Producer thật phát lại quan trắc lịch sử qua Kafka. Dashboard đọc sink Parquet và `progress.jsonl` của job Structured Streaming đã chạy trên node-1. Nút dừng theo dõi chỉ dừng việc đọc dashboard. |
-| **Recorded Run Replay** | E5 dùng các lượt đã đo và minh họa bốn bước xử lý trong 7 giây. X1 phát từng cửa sổ đã ghi theo mốc đích. Chế độ này chỉ đọc artifact. |
+| **Recorded Run Replay** | Cluster hiển thị các bản ghi hạ tầng. X1 phát từng cửa sổ đã ghi theo mốc đích. Chế độ này chỉ đọc artifact. |
 
 ## Demo Weather Forecast
 
@@ -59,7 +59,7 @@ Mốc phát và toàn bộ target phải nằm trong tập test. Backend giữ �
 
 - **Overview và bản đồ.** Số liệu HDFS từ [đối chiếu phân bố](../results/cluster/ingest_placement/20261127T072012Z_fda2b08.json). Số trạm và token đến từ `data/vn_3h/meta.json`. Tọa độ trạm được đối chiếu theo mã trong `data/ghcnh-station-list.csv`. Ảnh ISS, bản đồ Natural Earth và logo có trong [nguồn asset](ASSET_CREDITS.md).
 - **Cluster.** Dung lượng và DFS Used lấy từ [snapshot toàn cụm ngày 20/11](../results/cluster/env/cluster_hdfs_report_20261120.txt). Phân bố 79,98 GB ngày 27/11 chỉ tính tệp benchmark đã đối chiếu vị trí và kích thước. Mỗi block benchmark có một bản sao. Mở từng laptop để xem dịch vụ theo Compose. Tài nguyên [E3 ngày 29/11](../results/benchmarks/E3/monitor/20261129T110542Z_a5ccab6.json) có chuỗi thời gian của node-2 và số tổng hợp cho cả ba node. Live giữ các mẫu hợp lệ nhận trong phiên theo dõi qua `BDWF_MONITOR_DIR` (mặc định `logs/monitor`). Nếu agent ngừng gửi, biểu đồ ghi rõ mốc mẫu cuối.
-- **Batch.** [E5](../results/benchmarks/E5/summary.csv) cung cấp cấu hình Baseline A/B và tham chiếu một tiến trình với cùng mô hình, tập trạm, số cửa sổ, batch size, look-back và horizon. Một tiến trình đọc và ghi Parquet cục bộ. Spark đọc và ghi trên HDFS. [Spark History](../results/benchmarks/E5/history/) chỉ cung cấp tổng task và executor cấp ứng dụng. Bốn bước trong replay 7 giây minh họa trình tự xử lý. Khi cấu hình bản sao Parquet đúng lượt E5, dashboard hiển thị một cửa sổ nhiệt độ dự báo ngay cạnh biểu đồ thông lượng. [Cách tạo cửa sổ](../src/bdwf/experiments/e5_predict.py)
+- **Thực nghiệm Batch.** [E5](../results/benchmarks/E5/summary.csv) cung cấp cấu hình Baseline A/B và tham chiếu một tiến trình với cùng mô hình, tập trạm, số cửa sổ, batch size, look-back và horizon. Một tiến trình đọc và ghi Parquet cục bộ. Spark đọc và ghi trên HDFS. [Spark History](../results/benchmarks/E5/history/) cung cấp tổng task và executor cấp ứng dụng. [Cách tạo cửa sổ](../src/bdwf/experiments/e5_predict.py)
 - **Streaming.** Bản ghi phát lại lấy từ `logs/stream/stream_p7t3_r1`. Mỗi dự báo trước 3 giờ được nối với quan trắc hợp lệ ở đúng target timestamp. Dashboard phân biệt mốc cuối đầu vào, lúc gửi Kafka, lúc xử lý và mốc đích. Mốc quan trắc và mốc đích thuộc dữ liệu NOAA; giờ gửi/xử lý thuộc đồng hồ của lượt demo thực. [Mã X1](../src/bdwf/streaming/stream_job.py) · [E7](../results/benchmarks/E7/summary.csv)
 
 Tái tạo snapshot bằng `python demo/export_archive.py` từ gốc repo khi đã có PyArrow, metadata Việt Nam, grid và sink X1. Tập dự báo chi tiết nằm ở một asset riêng và được tải khi mở Streaming.
@@ -68,7 +68,7 @@ Tái tạo snapshot bằng `python demo/export_archive.py` từ gốc repo khi �
 
 ### Batch nhỏ, theo dõi Spark Application UI
 
-Điều kiện đầu vào: cụm đã chạy, checkpoint `A_h8_l96` và `/features/vn_3h` trên HDFS, `dist/bdwf.zip` đã đóng gói. Chạy các lệnh dưới đây ở gốc repo trong Ubuntu WSL trên node-1. Job xử lý 6 trạm × tối đa 12 cửa sổ theo cấu hình hiện có và ghi vào đường dẫn HDFS mới. Mở **Dự báo theo lô → Theo dõi live** trong khi chạy. Port Spark mặc định 4040. Nếu Spark báo chuyển sang port khác, đặt `BDWF_SPARK_UI_PORT` rồi khởi động lại Vite. Đây là lượt demo Việt Nam, còn số liệu E5 trong Recorded dùng tập toàn cầu.
+Điều kiện đầu vào: cụm đã chạy, checkpoint `A_h8_l96` và `/features/vn_3h` trên HDFS, `dist/bdwf.zip` đã đóng gói. Chạy các lệnh dưới đây ở gốc repo trong Ubuntu WSL trên node-1. Job xử lý 6 trạm × tối đa 12 cửa sổ theo cấu hình hiện có và ghi vào đường dẫn HDFS mới. Mở Spark Application UI tại `http://localhost:4040` trên node-1 trong khi chạy. Nếu cổng 4040 đã được dùng, xem cổng Spark thông báo trong log. Lượt demo này dùng dữ liệu Việt Nam. E5 dùng tập toàn cầu.
 
 ```bash
 batch_run="dashboard_batch_$(date -u +%Y%m%dT%H%M%SZ)"
@@ -78,7 +78,7 @@ docker exec -w /workspace bdwf-tools spark-submit \
   --out "hdfs:///predictions/${batch_run}" --stations 6 --last-n 12
 ```
 
-Đầu ra cần kiểm tra là App/Job ID đang xuất hiện trong tab và đường dẫn Parquet từ job. Để xem mẫu Parquet của **một lượt E5 đã có**, chép một part của đúng thư mục HDFS về máy node-1 bằng quy trình `hdfs dfs -get` hiện có. Đặt `BDWF_BATCH_FILE` tới file part đó và `BDWF_BATCH_RECORD` là tên JSON E5 tương ứng, có đuôi `.json`. Có thể đặt `BDWF_BATCH_MODEL` để xác định look-back và `BDWF_BATCH_STATS` tới stats của chính tập đầu vào để đổi về đơn vị vật lý. Mẫu chỉ đọc một part. Nếu không có stats phù hợp, giao diện báo z-score.
+Đầu ra cần kiểm tra là App/Job ID trong Spark Application UI và đường dẫn Parquet từ job.
 
 ### Theo dõi phát lại lịch sử qua Kafka
 

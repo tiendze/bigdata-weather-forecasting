@@ -1,6 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Batch } from './batch';
 import { Cluster } from './cluster';
 import { liveEnabled, useRead } from './data';
 import { Overview } from './overview';
@@ -15,17 +14,16 @@ const views = {
   weather: { name: 'Weather Forecast', icon: 'weather', Component: Weather },
   overview: { name: 'Overview', icon: 'overview', Component: Overview },
   cluster: { name: 'Cluster Monitoring', icon: 'server', Component: Cluster },
-  batch: { name: 'Batch Inference', icon: 'layers', Component: Batch },
   stream: { name: 'Streaming Forecast', icon: 'radio', Component: Streaming },
 };
-const groups = [['Applications', ['weather']], ['Big Data Operations', ['overview', 'cluster', 'batch', 'stream']]];
-const weatherIcons = import.meta.glob('./assets/weather/{brand,weather,overview,cluster,batch,stream}.svg', { eager: true, import: 'default', query: '?url' });
+const groups = [['Applications', ['weather']], ['Big Data Operations', ['overview', 'cluster', 'stream']]];
+const weatherIcons = import.meta.glob('./assets/weather/{weather,overview,cluster,stream}.svg', { eager: true, import: 'default', query: '?url' });
 const route = () => Object.hasOwn(views, window.location.hash.slice(1)) ? window.location.hash.slice(1) : 'overview';
 
 function App() {
   const [view, setView] = useState(route);
   const [collapsed, setCollapsed] = useState(false);
-  const [modes, setModes] = useState({ cluster: 'recorded', batch: 'recorded', stream: 'recorded' });
+  const [modes, setModes] = useState({ cluster: 'recorded', stream: 'recorded' });
   useEffect(() => {
     const navigate = () => {
       setView(route());
@@ -53,7 +51,10 @@ function App() {
   return <div className="shell" data-view={view} data-sidebar={collapsed ? 'collapsed' : 'expanded'}>
     <aside className="sidebar" lang="en">
       <div className="sidebar-head">
-        <a className="brand" href="#overview" aria-label="BDWF Overview"><span className="brand-mark">{isWeather ? navIcon('brand', 'logo') : <Icon name="logo" size={22} />}</span><strong>BDWF</strong></a>
+        <a className="brand" href="#overview" aria-label="BDWF Overview">
+          <span className="brand-mark" aria-hidden="true" />
+          <strong>BDWF</strong>
+        </a>
         <button type="button" className="sidebar-toggle icon-button" aria-label={sidebarAction} title={sidebarAction}
           aria-controls="dashboard-navigation" aria-expanded={!collapsed} onClick={() => setCollapsed((value) => !value)}>
           <Icon name={collapsed ? 'sidebarOpen' : 'sidebarClose'} size={17} />

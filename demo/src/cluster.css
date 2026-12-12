@@ -1,0 +1,220 @@
+.cluster-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(18.5rem, 1fr);
+  align-items: start;
+  gap: clamp(20px, 2.5vw, 44px);
+}
+
+.cluster-topology, .cluster-storage, .cluster-live-resources {
+  min-width: 0;
+  border-top: 1px solid var(--line-strong);
+  padding-top: 16px;
+}
+
+.cluster-network {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.cluster-topology-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 22px;
+  padding-top: 30px;
+}
+
+.cluster-topology-wires {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  height: 31px;
+  pointer-events: none;
+}
+
+.cluster-topology-wires path {
+  fill: none;
+  stroke: var(--diagram-link);
+  stroke-width: 1.35;
+  vector-effect: non-scaling-stroke;
+}
+
+.cluster-topology-wires circle { fill: var(--diagram-link); }
+
+.cluster-node {
+  display: grid;
+  grid-template-rows: auto auto minmax(2.65em, 1fr) auto auto;
+  justify-items: center;
+  align-items: start;
+  gap: 5px;
+  min-width: 0;
+  padding: 12px 7px 11px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  text-align: center;
+}
+
+.cluster-node:hover { border-color: var(--diagram-link); }
+
+.cluster-node[aria-pressed='true'] {
+  border-color: var(--primary);
+  background: var(--active-fill);
+}
+
+.cluster-laptop { color: var(--primary); }
+.cluster-node-name { font-size: 17px; font-weight: 680; }
+.cluster-node-role { color: var(--text-secondary); font-size: 12px; text-wrap: balance; }
+
+.cluster-node-state {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.cluster-node-state::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  flex: 0 0 6px;
+  border-radius: 50%;
+  background: var(--status-neutral);
+}
+
+.cluster-node-state[data-online='true']::before { background: var(--primary); }
+
+.cluster-node-metrics {
+  justify-self: stretch;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: 4px;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+  margin-top: 4px;
+}
+
+.cluster-node-metrics > span { display: grid; gap: 2px; }
+.cluster-metric-label { color: var(--text-secondary); font-size: 10px; }
+.cluster-node-metrics b { font-size: 13px; font-weight: 650; white-space: nowrap; }
+
+.cluster-sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 9px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.cluster-sources .source { font-size: inherit; }
+.cluster-storage h3, .cluster-node-detail h3 { font-size: 14px; font-weight: 650; }
+.cluster-capacity, .cluster-placement { margin-top: 13px; }
+.cluster-capacity dl { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 7px; }
+.cluster-capacity dt { color: var(--text-secondary); font-size: 12px; }
+.cluster-capacity dd { font-size: clamp(18px, 1.6vw, 24px); font-weight: 650; letter-spacing: -.025em; }
+
+.cluster-placement {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+
+.cluster-placement-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.cluster-placement-head > span, .cluster-placement p { color: var(--text-secondary); font-size: 12px; }
+.cluster-placement p { margin-top: 3px; }
+.cluster-placement p strong { color: var(--text); font-size: 14px; }
+
+.cluster-distribution {
+  display: flex;
+  height: 8px;
+  gap: 2px;
+  margin-block: 9px 4px;
+  overflow: hidden;
+  border-radius: 3px;
+}
+
+.cluster-distribution span { flex-basis: 0; }
+.cluster-distribution span:nth-child(1), .cluster-placement-table tr:nth-child(1) .cluster-placement-key { background: var(--storage-one); }
+.cluster-distribution span:nth-child(2), .cluster-placement-table tr:nth-child(2) .cluster-placement-key { background: var(--storage-two); }
+.cluster-distribution span:nth-child(3), .cluster-placement-table tr:nth-child(3) .cluster-placement-key { background: var(--storage-three); }
+
+.cluster-placement-key {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 7px;
+  border-radius: 2px;
+  vertical-align: 1px;
+}
+
+.cluster-placement-table th, .cluster-placement-table td { padding: 5px 0 5px 8px; }
+.cluster-placement-table th:first-child { padding-left: 0; }
+.cluster-placement-table thead th { font-size: 11px; font-weight: 550; }
+.cluster-placement-table tbody th { font-weight: 550; }
+.cluster-placement-table :is(th, td):not(:first-child) { text-align: right; }
+.cluster-placement-table td, .cluster-capacity dd, .cluster-node-metrics b, .cluster-detail-facts dd {
+  font-variant-numeric: tabular-nums;
+}
+
+.cluster-live-resources .section-heading { margin-bottom: 9px; }
+
+.page-cluster .dialog.drawer {
+  width: min(520px, 100%);
+  border-radius: 0;
+  box-shadow: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.page-cluster .drawer .dialog-sheet {
+  gap: 12px;
+  padding: clamp(15px, 3.5vw, 26px);
+  overflow: visible;
+}
+
+.cluster-node-detail { display: grid; gap: 16px; }
+.cluster-detail-lead { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
+.cluster-detail-lead p { font-size: 13px; }
+.cluster-node-detail section { min-width: 0; padding-top: 12px; border-top: 1px solid var(--line-strong); }
+.cluster-detail-facts, .cluster-service-list { margin-top: 5px; }
+
+.cluster-detail-facts > div, .cluster-service-list li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 5px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+
+.cluster-detail-facts dt { flex-shrink: 0; color: var(--text-secondary); }
+.cluster-detail-facts dd, .cluster-service-list small { text-align: right; overflow-wrap: anywhere; }
+.cluster-service-list { list-style: none; margin-bottom: 0; padding: 0; }
+
+@media (max-width: 1090px) {
+  .cluster-workspace { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (581px <= width <= 700px) {
+  .cluster-node-metrics { gap: 2px; }
+  .cluster-metric-label { min-height: 2.9em; }
+  .cluster-node-metrics b { font-size: 12px; }
+}
+
+@media (max-width: 580px) {
+  .cluster-topology-grid { gap: 5px; }
+  .cluster-node { padding-inline: 4px; }
+  .cluster-node-metrics { grid-template-columns: minmax(0, 1fr); }
+  .cluster-node-role, .cluster-node-state { font-size: 10px; }
+  .cluster-node-state { flex-wrap: wrap; }
+  .cluster-placement-table th, .cluster-placement-table td { padding-left: 4px; }
+}

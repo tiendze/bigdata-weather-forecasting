@@ -1,106 +1,183 @@
 import { useEffect, useState } from 'react';
-import { archive, day, fixed, liveEnabled, number, shortHost, useRead, utc } from './data';
-import { Details, Dialog, Empty, Icon, PageHeading, Source, Switch } from './ui';
+import { archive, fixed, liveEnabled, number, shortHost, useRead, utc } from './data';
+import { Dialog, Empty, Icon, PageHeading, Source, Switch } from './ui';
 import { LineChart } from './chart';
 import { Laptop } from './illustrations';
+import './cluster.css';
 
 const saved = archive.cluster;
-const distributionColors = ['var(--storage-one)', 'var(--storage-two)', 'var(--storage-three)'];
 const resourceTime = new Intl.DateTimeFormat('vi-VN', { timeZone: 'UTC', timeStyle: 'medium' });
-const quantity = (value, unit, decimals = 2) => Number.isFinite(value) ? `${fixed(value, decimals)} ${unit}` : 'N/A';
+const quantity = (value, unit, decimals = 2) => Number.isFinite(value) ? `${fixed(value, decimals)} ${unit}` : '—';
+const billions = (bytes) => Number.isFinite(bytes) ? bytes / 1e9 : null;
+const binary = (bytes, power) => Number.isFinite(bytes) ? bytes / 2 ** power : null;
 
-function Topology({ live, snapshot, selected, onSelect }) {
-  const [active, setActive] = useState(null);
-  const nodes = saved.nodes.map((node) => {
-    const usesHost = (host) => shortHost(host) === shortHost(node.hostname);
-    const worker = snapshot?.spark?.workers?.find((item) => usesHost(item.host));
-    const monitor = snapshot?.monitor?.find((item) => item.id === node.id);
-    const datanode = snapshot?.hdfs?.inventory?.find((item) => usesHost(item.hostname));
-    const yarn = snapshot?.yarn?.some(usesHost);
-    const state = live ? worker?.state ?? 'Chưa xác minh' : node.state;
-    const role = node.id === 'node-1' ? 'Điều phối, lưu trữ và xử lý' : 'Lưu trữ và xử lý';
-    const stats = [
-      [live ? 'CPU' : 'CPU TB', quantity(live ? monitor?.cpu : node.cpu, '%', 1)],
+function readNode(node, live, snapshot) {
+  const usesHost = (host) => shortHost(host) === shortHost(node.hostname);
+  const worker = snapshot?.spark?.workers?.find((item) => usesHost(item.host));
+  const monitor = snapshot?.monitor?.find((item) => item.id === node.id);
+  const datanode = snapshot?.hdfs?.inventory?.find((item) => usesHost(item.hostname));
+  const cores = live ? worker?.cores : node.cores;
+  return {
+    node, worker, monitor, datanode,
+    role: node.id === 'node-1' ? 'Điều phối, lưu trữ và xử lý' : 'Lưu trữ và xử lý',
+    state: live ? worker?.state ?? 'Chưa xác minh' : node.state,
+    metrics: [
+      [live ? 'CPU' : 'CPU TB', quantity(live ? monitor?.cpu : node.cpu, '%', 1), 'CPU trung bình'],
       [live ? 'RAM' : 'RAM đỉnh', quantity(live ? monitor?.ram : node.ram, 'GB')],
-      ['Spark core', number(live ? worker?.cores : node.cores)],
-    ];
-    return { node, worker, monitor, datanode, yarn, state, role, stats };
-  });
-  const detail = nodes.find(({ node }) => node.id === active);
-  return <section className="topology-board" aria-labelledby="topology-title">
-    <header className="section-heading"><h2 id="topology-title">Topology cụm máy</h2><span className="technology"><Icon name="network" size={16} /> Tailscale</span></header>
-    <div className="topology" aria-label="Sơ đồ ba laptop kết nối qua Tailscale">
-      <svg className="topology-wires" viewBox="0 0 600 42" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M100 42V24Q100 10 114 10H486Q500 10 500 24V42M300 10V42" />
-        <circle cx="300" cy="10" r="4" />
+      ['Spark cores', Number.isFinite(cores) ? number(cores) : '—'],
+    ],
+  };
+}
+
+function NodeStatus({ live, state }) {
+  return <span className="cluster-node-state" data-online={live && state === 'ALIVE'}>
+    {state}{!live && ' · bản ghi'}
+  </span>;
+}
+
+function Topology({ nodes, live, snapshot, selected, onSelect }) {
+  return <section className="cluster-topology" aria-labelledby="topology-title">
+    <header className="section-heading">
+      <h2 id="topology-title">Cụm máy</h2>
+      <span className="cluster-network"><Icon name="network" size={16} /> Tailscale</span>
+    </header>
+    <div className="cluster-topology-grid">
+      <svg className="cluster-topology-wires" viewBox="0 0 600 30" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M100 30V9H500V30M300 9V30" />
+        <circle cx="300" cy="9" r="3" />
       </svg>
-      {nodes.map(({ node, state, role, stats }) => <button type="button" className="topology-node" key={node.id}
-        onClick={() => { onSelect(node.id); setActive(node.id); }} aria-pressed={selected === node.id} aria-haspopup="dialog">
-        <Laptop leader={node.id === 'node-1'} />
-        <strong>{node.id}</strong>
-        <small className="node-role">{role}</small>
-        <span className="node-state" data-live={live} data-state={state}>{state}{!live && ' · bản ghi'}</span>
-        <span className="node-specs">{stats.map(([label, value]) => <span key={label}><small>{label}</small><b>{value}</b></span>)}</span>
-      </button>)}
+      {nodes.map(({ node, state, role, metrics }) => (
+        <button type="button" className="cluster-node" key={node.id} onClick={() => onSelect(node.id)}
+          aria-pressed={selected === node.id} aria-haspopup="dialog">
+          <Laptop />
+          <strong className="cluster-node-name">{node.id}</strong>
+          <span className="cluster-node-role">{role}</span>
+          <NodeStatus live={live} state={state} />
+          <span className="cluster-node-metrics">
+            {metrics.map(([label, value, expanded]) => <span key={label}>
+              <span className="cluster-metric-label" title={!live ? expanded : undefined}>{label}</span>
+              <b>{value}</b>
+            </span>)}
+          </span>
+        </button>
+      ))}
     </div>
-    {detail && <Dialog drawer title={detail.node.id} onClose={() => setActive(null)}>
-      <p>{detail.role} · {detail.state} · {live ? 'Spark Master live' : `Spark Master ${day(saved.workerAt)}`}</p>
-      <dl className="facts">
-        <div><dt>Hostname</dt><dd>{detail.worker?.host ?? detail.node.hostname}</dd></div>
-        {detail.stats.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
-        <div><dt>DFS đã dùng</dt><dd>{quantity(detail.datanode?.used / 1e9, 'GB')}</dd></div>
-        {live ? <><div><dt>Network I/O</dt><dd>↓ {quantity(detail.monitor?.rxRate, 'MB/s', 1)} · ↑ {quantity(detail.monitor?.txRate, 'MB/s', 1)}</dd></div>
-          {detail.monitor && <div><dt>Mẫu agent</dt><dd>{utc(detail.monitor.at)}</dd></div>}</> :
-          <div><dt>Network I/O E3</dt><dd>↓ {quantity(detail.node.netRxMB, 'MB', 1)} · ↑ {quantity(detail.node.netTxMB, 'MB', 1)}</dd></div>}
-      </dl>
-      <h3>Dịch vụ Docker Compose</h3>
-      <ul className="service-list">{detail.node.services.map((service) => {
-        const verified = live && ((service.name === 'spark-worker' && detail.state === 'ALIVE') ||
-          (service.name === 'datanode' && detail.datanode) || (service.name === 'nodemanager' && detail.yarn) ||
-          (service.name === 'resourcemanager' && snapshot?.yarn != null) ||
-          (service.name === 'namenode' && snapshot?.hdfs) || (service.name === 'spark-master' && snapshot?.spark));
-        return <li key={service.name}><span>{service.name}</span><small>{verified ? 'Đã xác minh qua API' : service.profile ? `Compose · ${service.profile}` : 'Compose'}</small></li>;
-      })}</ul>
-      {!live && <div className="link-list"><Source path={saved.workerSource} at={saved.workerAt}>Spark Master</Source><Source path={saved.monitorSource} at={saved.monitorAt}>Tài nguyên E3</Source></div>}
-    </Dialog>}
+    <div className="cluster-sources">
+      {live ? <>
+        <span>Spark Master · {snapshot?.spark ? utc(snapshot.checkedAt) : 'Chưa xác minh'}</span>
+        <span>CPU/RAM từ mẫu agent gần nhất</span>
+      </> : <>
+        <Source path={saved.workerSource} at={saved.workerAt}>Spark Master</Source>
+        <Source path={saved.monitorSource} at={saved.monitorAt}>CPU/RAM bản ghi</Source>
+      </>}
+    </div>
   </section>;
 }
 
-function Storage({ hdfs, workers, live, snapshot }) {
-  const cores = workers?.reduce((sum, worker) => sum + (worker.cores ?? 0), 0);
-  const stamp = live ? snapshot?.checkedAt ? utc(snapshot.checkedAt) : 'Chờ API' : day(saved.hdfs.at);
-  return <section className="storage-panel" aria-labelledby="storage-title">
-    <header className="section-heading"><h2 id="storage-title">Lưu trữ HDFS</h2><small title="Mỗi block benchmark có một bản sao">RF 1</small></header>
-    <div className="storage-total"><strong>{fixed(saved.storage.bytes / 1e9)} <small>GB</small></strong><span>{number(saved.storage.files)} tệp benchmark · {day(saved.storage.at)}</span></div>
-    <div className="stack" aria-label="Tỷ lệ dung lượng benchmark theo node">{saved.nodes.map((node, index) => <span key={node.id} style={{ flexGrow: node.bytes, background: distributionColors[index] }} title={`${node.id} · ${fixed(node.bytes / 1e9)} GB`} />)}</div>
-    <ul className="storage-legend">{saved.nodes.map((node, index) => <li key={node.id}>
-      <i style={{ background: distributionColors[index] }} /><span>{node.id}</span><strong>{fixed(node.bytes / 1e9)} GB</strong>
-    </li>)}</ul>
-    <div className="storage-capacity" title={`HDFS · ${stamp}`}><span>Dung lượng / đã dùng · {live ? 'Live' : stamp}</span><strong>{quantity(hdfs?.total / 2 ** 40, 'TiB')} <b>/</b> {quantity(hdfs?.used / 2 ** 30, 'GiB')}</strong></div>
-    <Details label="Số liệu và nguồn">
-      <dl className="facts">
-        <div><dt>Active DataNodes</dt><dd>{number(hdfs?.nodes)}</dd></div>
-        <div><dt>Active Spark Workers</dt><dd>{number(workers?.length)}</dd></div>
-        <div><dt>Tổng Spark core</dt><dd>{number(cores)}</dd></div>
-        {live && <div><dt>Ứng dụng Spark</dt><dd>{number(snapshot?.spark?.activeApps)}</dd></div>}
-        <div><dt>Dung lượng HDFS ghi nhận</dt><dd>{stamp}</dd></div>
-        {saved.nodes.map((node) => <div key={node.id}><dt>Tệp tại {node.id}</dt><dd>{number(node.files)}</dd></div>)}
+function NodeDrawer({ detail, live, snapshot, onClose }) {
+  const { node, worker, monitor, datanode, role, state, metrics } = detail;
+  const verifiedServices = new Set();
+  if (live) {
+    if (state === 'ALIVE') verifiedServices.add('spark-worker');
+    if (datanode) verifiedServices.add('datanode');
+    if (snapshot?.yarn?.some((host) => shortHost(host) === shortHost(node.hostname))) {
+      verifiedServices.add('nodemanager');
+    }
+    if (snapshot?.yarn != null) verifiedServices.add('resourcemanager');
+    if (snapshot?.hdfs) verifiedServices.add('namenode');
+    if (snapshot?.spark) verifiedServices.add('spark-master');
+  }
+  return <Dialog drawer title={node.id} onClose={onClose}>
+    <div className="cluster-node-detail">
+      <div className="cluster-detail-lead"><p>{role}</p><NodeStatus live={live} state={state} /></div>
+      <section>
+        <h3>Máy và tài nguyên</h3>
+        <dl className="cluster-detail-facts">
+          <div><dt>Hostname</dt><dd>{worker?.host ?? node.hostname}</dd></div>
+          {metrics.map(([label, value, expanded]) => <div key={label}><dt>{!live && expanded ? expanded : label}</dt><dd>{value}</dd></div>)}
+        </dl>
+        <div className="cluster-sources">
+          {live ? <>
+            <span>Spark Master · {snapshot?.spark ? utc(snapshot.checkedAt) : 'Chưa xác minh'}</span>
+            <span>Agent · {monitor ? utc(monitor.at) : 'Chưa có mẫu'}</span>
+          </> : <>
+            <Source path={saved.workerSource} at={saved.workerAt}>Spark Master</Source>
+            <Source path={saved.monitorSource}>CPU/RAM · {utc(saved.monitorAt)}</Source>
+          </>}
+        </div>
+      </section>
+      <section>
+        <h3>Lưu trữ và mạng</h3>
+        <dl className="cluster-detail-facts">
+          <div><dt>DFS đã dùng</dt><dd>{live ? quantity(billions(datanode?.used), 'GB') : 'Chỉ hiện khi có dữ liệu Live'}</dd></div>
+          <div><dt>Network I/O</dt><dd>{live
+            ? <>Nhận {quantity(monitor?.rxRate, 'MB/s', 1)} · Gửi {quantity(monitor?.txRate, 'MB/s', 1)}</>
+            : <>Nhận {quantity(node.netRxMB, 'MB', 1)} · Gửi {quantity(node.netTxMB, 'MB', 1)}</>}</dd></div>
+        </dl>
+        <div className="cluster-sources">
+          {live ? <span>NameNode JMX · {snapshot?.hdfs ? utc(snapshot.checkedAt) : 'Chưa xác minh'}</span>
+            : <Source path={saved.monitorSource}>Network I/O bản ghi · {utc(saved.monitorAt)}</Source>}
+        </div>
+      </section>
+      <section>
+        <h3>Dịch vụ Docker Compose</h3>
+        <ul className="cluster-service-list">{node.services.map((service) => <li key={service.name}>
+          <code>{service.name}</code>
+          <small>{verifiedServices.has(service.name) ? 'Đã xác minh qua API'
+            : service.profile ? `Compose · ${service.profile}` : 'Compose'}</small>
+        </li>)}</ul>
+        <div className="cluster-sources">
+          <Source path={node.id === 'node-1' ? 'infra/compose/node1.yaml' : 'infra/compose/worker.yaml'}>
+            Cấu hình Docker Compose
+          </Source>
+        </div>
+      </section>
+    </div>
+  </Dialog>;
+}
+
+function Storage({ hdfs, live, snapshot }) {
+  return <section className="cluster-storage" aria-labelledby="storage-title">
+    <header className="section-heading"><h2 id="storage-title">Lưu trữ HDFS</h2></header>
+    <div className="cluster-capacity">
+      <h3>{live ? 'Dung lượng hiện tại · Live' : 'Dung lượng toàn cụm · Bản ghi'}</h3>
+      <dl>
+        <div><dt>Đã dùng</dt><dd>{quantity(binary(hdfs?.used, 30), 'GiB')}</dd></div>
+        <div><dt>Dung lượng cấu hình</dt><dd>{quantity(binary(hdfs?.total, 40), 'TiB')}</dd></div>
       </dl>
-      <p><code>{saved.storage.path}</code></p>
-      <div className="link-list">
-        <Source path={saved.storage.source} at={saved.storage.at}>Phân bố đã kiểm chứng bằng fsck</Source>
-        {!live && <Source path="results/cluster/env/cluster_hdfs_report_20261120.txt" at={saved.hdfs.at}>Snapshot dung lượng toàn cụm</Source>}
-        {!live && <Source path={saved.workerSource} at={saved.workerAt}>Spark Master</Source>}
+      <div className="cluster-sources">
+        {live ? <span>NameNode JMX · {hdfs ? utc(snapshot?.checkedAt) : 'Chưa có dữ liệu'}</span>
+          : <Source path={saved.hdfs.source} at={saved.hdfs.at}>Báo cáo HDFS</Source>}
+        {Number.isFinite(hdfs?.nodes) && <span>{number(hdfs.nodes)} DataNode</span>}
       </div>
-    </Details>
+    </div>
+    <div className="cluster-placement">
+      <div className="cluster-placement-head">
+        <h3>Phân bổ tệp benchmark</h3>
+        <span>RF {saved.storage.replication}</span>
+      </div>
+      <p><strong>{quantity(billions(saved.storage.bytes), 'GB')}</strong> · {number(saved.storage.files)} tệp</p>
+      <div className="cluster-distribution" aria-hidden="true">
+        {saved.nodes.map((node) => <span key={node.id} style={{ flexGrow: node.bytes / saved.storage.bytes }} />)}
+      </div>
+      <table className="cluster-placement-table" aria-label="Phân bổ tệp benchmark theo node">
+        <thead><tr><th scope="col">Node</th><th scope="col">Tệp</th><th scope="col">Dung lượng</th></tr></thead>
+        <tbody>{saved.nodes.map((node) => <tr key={node.id}>
+          <th scope="row"><span className="cluster-placement-key" aria-hidden="true" />{node.id}</th>
+          <td>{number(node.files)}</td><td>{quantity(billions(node.bytes), 'GB')}</td>
+        </tr>)}</tbody>
+      </table>
+      <div className="cluster-sources">
+        <Source path={saved.storage.source} at={saved.storage.at}>Đối chiếu vị trí bằng fsck</Source>
+      </div>
+    </div>
   </section>;
 }
 
-function Resources({ live, snapshot, selected }) {
+function LiveResources({ snapshot, selected }) {
   const [metric, setMetric] = useState('cpu');
   const [history, setHistory] = useState({});
   useEffect(() => {
-    if (!live) { setHistory({}); return; }
     if (!snapshot?.monitor?.length) return;
     setHistory((previous) => {
       const updated = { ...previous };
@@ -112,32 +189,30 @@ function Resources({ live, snapshot, selected }) {
       }
       return updated;
     });
-  }, [live, snapshot]);
+  }, [snapshot]);
   const agent = snapshot?.monitor?.find((sample) => sample.id === selected);
-  const trace = live ? history[selected] ?? [] : selected === 'node-2' ? saved.trace : [];
-  const node = saved.nodes.find((item) => item.id === selected);
-  return <section className="resources" aria-labelledby="resources-title">
-    <header className="section-heading"><div><h2 id="resources-title">Tài nguyên {selected}</h2>{live
-      ? <small>{agent ? `Agent · ${utc(agent.at)}` : trace.length ? `Mẫu cuối · ${utc(trace.at(-1).at)}` : 'Chưa có mẫu từ agent'}</small>
-      : <Source path={saved.monitorSource} at={saved.monitorAt}>Bản ghi E3</Source>}</div>
-      <Switch label="Chỉ số tài nguyên" value={metric} values={ [['cpu', 'CPU'], ['ram', 'RAM']] } onChange={setMetric} /></header>
+  const trace = history[selected] ?? [];
+  return <section className="cluster-live-resources" aria-labelledby="resources-title">
+    <header className="section-heading"><div><h2 id="resources-title">Tài nguyên {selected}</h2>
+      <small>{agent ? `Agent · ${utc(agent.at)}` : trace.length ? `Mẫu cuối · ${utc(trace.at(-1).at)}` : 'Chưa có mẫu từ agent'}</small>
+    </div><Switch label="Chỉ số tài nguyên" value={metric} values={ [['cpu', 'CPU'], ['ram', 'RAM']] } onChange={setMetric} /></header>
     {trace.length ? <LineChart points={trace} lines={[{ key: metric, name: metric.toUpperCase(), color: 'var(--chart-resource)' }]}
       unit={metric === 'cpu' ? '%' : 'GB'} description={`Tài nguyên ${selected}`} height={173} showLegend={false} fillArea
-      minimum={0} maximum={metric === 'cpu' ? 100 : Infinity} fixedDomain={metric === 'cpu'} formatTime={(item) => resourceTime.format(new Date(item.at))} /> :
-      live ? <Empty status={agent ? 'loading' : 'unavailable'}>{agent ? 'Đang nhận mẫu agent…' : 'Chưa nhận được mẫu tài nguyên từ node này.'}</Empty> :
-        <div className="resource-summary"><strong>{metric === 'cpu' ? quantity(node.cpu, '%', 1) : quantity(node.ram, 'GB')}</strong>
-          <span>{metric === 'cpu' ? 'CPU trung bình' : 'RAM đỉnh'} · chỉ có số tổng hợp E3</span></div>}
+      minimum={0} maximum={metric === 'cpu' ? 100 : Infinity} fixedDomain={metric === 'cpu'} formatTime={(item) => resourceTime.format(new Date(item.at))} />
+      : <Empty status={agent ? 'loading' : 'unavailable'}>{agent ? 'Đang nhận mẫu agent…' : 'Chưa nhận được mẫu tài nguyên từ node này.'}</Empty>}
   </section>;
 }
 
 export function Cluster({ title, mode, onMode }) {
   const [infrastructure, setInfrastructure] = useState(false);
   const [selected, setSelected] = useState('node-2');
+  const [active, setActive] = useState(null);
   const live = mode === 'live';
   const state = useRead('/api/cluster', { enabled: live && liveEnabled, interval: 5000 });
   const snapshot = live ? state.data : null;
   const hdfs = live ? snapshot?.hdfs : saved.hdfs;
-  const workers = live ? snapshot?.spark?.workers.filter((worker) => worker.state === 'ALIVE') : saved.nodes;
+  const nodes = saved.nodes.map((node) => readNode(node, live, snapshot));
+  const detail = nodes.find(({ node }) => node.id === active);
   return <>
     <PageHeading title={title}>
       <button className="quiet" type="button" onClick={() => setInfrastructure(true)} aria-haspopup="dialog">Hạ tầng <Icon name="external" size={15} /></button>
@@ -146,12 +221,19 @@ export function Cluster({ title, mode, onMode }) {
     {live && (!snapshot?.hdfs || !snapshot?.spark) && <Empty status={state.status}>
       {state.status === 'loading' ? 'Đang kiểm tra cụm…' : state.message || 'Chưa kết nối đủ dịch vụ trên cụm.'}
     </Empty>}
-    <div className="cluster-layout"><Topology live={live} snapshot={snapshot} selected={selected} onSelect={setSelected} /><Storage hdfs={hdfs} workers={workers} live={live} snapshot={snapshot} /></div>
-    <Resources live={live} snapshot={snapshot} selected={selected} />
+    <div className="cluster-workspace">
+      <Topology nodes={nodes} live={live} snapshot={snapshot} selected={selected} onSelect={(id) => {
+        setSelected(id);
+        setActive(id);
+      }} />
+      <Storage hdfs={hdfs} live={live} snapshot={snapshot} />
+    </div>
+    {live && <LiveResources snapshot={snapshot} selected={selected} />}
+    {detail && <NodeDrawer detail={detail} live={live} snapshot={snapshot} onClose={() => setActive(null)} />}
     {infrastructure && <Dialog title="Giao diện hạ tầng" onClose={() => setInfrastructure(false)}>
       <p>Mở trên node-1 để truy cập các cổng localhost.</p>
       <div className="infra-links">{[['NameNode', 9870], ['Spark Master', 8080], ['Spark History', 18080], ['YARN ResourceManager', 8088]].map(([name, port]) =>
-        <a key={port} href={`http://localhost:${port}`} target="_blank" rel="noreferrer"><span>{name}</span><Icon name="external" size={16} /></a>)}</div>
+        <a key={name} href={`http://localhost:${port}`} target="_blank" rel="noreferrer"><span>{name}</span><Icon name="external" size={16} /></a>)}</div>
     </Dialog>}
   </>;
 }

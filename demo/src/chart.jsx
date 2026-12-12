@@ -3,10 +3,12 @@ import { fixed, number, utc } from './data';
 import { Empty } from './ui';
 
 const clock = new Intl.DateTimeFormat('vi-VN', { timeZone: 'UTC', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+const strokePatterns = { dashed: '7 5', dotted: '1 5' };
+const linePattern = (line) => line.pattern ?? (line.dashed ? 'dashed' : undefined);
 
 export function LineChart({ points, lines, unit, description, height = 245, formatTime, detail,
   minimum = -Infinity, maximum = Infinity, fixedDomain = false, showLegend = true, fillArea = false, timeZoneLabel = 'UTC', decimals = 2, issued,
-  highlightRange, referenceAt, crosshair = false, formatTooltipTime = utc }) {
+  highlightRange, referenceAt, onPointSelect, crosshair = false, formatTooltipTime = utc, connections = [], sampleIntervalMs }) {
   const element = useRef(null);
   const areaId = useId();
   const [width, setWidth] = useState(620);
@@ -31,7 +33,9 @@ export function LineChart({ points, lines, unit, description, height = 245, form
   const ticks = fixedDomain
     ? Array.from({ length: 5 }, (_, i) => low + i * (high - low) / 4)
     : Array.from({ length: Math.max(1, 1 + Math.round((high - low) / tick)) }, (_, i) => low + i * tick).filter((value) => value <= high + tick / 100);
-  const [left, right, top, bottom] = [49, width - 17, 25, height - 34];
+  const [left, right, top, bottom] = sampleIntervalMs
+    ? [43, width - 16, 33, height - 46]
+    : [49, width - 17, 25, height - 34];
   const time = points.map((point) => Date.parse(point.at));
   const duration = Math.max(time.at(-1) - time[0], 1);
   const xAt = (timestamp) => left + (timestamp - time[0]) / duration * (right - left);
@@ -50,29 +54,42 @@ export function LineChart({ points, lines, unit, description, height = 245, form
   const rangeWidth = isHighlighted ? Math.max(5, rangeEnd - rangeStart) : 0;
   const sampleLines = crosshair && sample ? lines.filter(({ key }) => Number.isFinite(sample[key])) : lines;
   const sampleLine = sampleLines.find(({ emphasis }) => emphasis) ?? sampleLines[0];
-  const reference = referenceAt ? points.findIndex(({ at }) => at === referenceAt) : -1;
+  const reference = referenceAt ? time.indexOf(Date.parse(referenceAt)) : -1;
 
-  function choose(event) {
+  function nearestPoint(event) {
     const rect = event.currentTarget.getBoundingClientRect();
     const position = (event.clientX - rect.left) * width / rect.width;
-    const nearest = points.reduce((best, _, i) => Math.abs(x(i) - position) < Math.abs(x(best) - position) ? i : best, 0);
-    setHover(nearest);
+    return points.reduce((best, _, i) => Math.abs(x(i) - position) < Math.abs(x(best) - position) ? i : best, 0);
   }
 
-  return <div className="line-chart" ref={element}>
-    {showLegend && <div className="chart-legend">{lines.map((line) => <span key={line.key} style={{ '--line-color': line.color }}><i className={line.dashed ? 'dashed' : ''} />{line.name}</span>)}</div>}
+  return <div className="line-chart" ref={element} style={{ '--chart-height': `${height}px` }}>
+    {showLegend && <div className="chart-legend">{lines.map((line) => <span key={line.key} style={{ '--line-color': line.color }}>
+      <i className={linePattern(line)} aria-hidden="true" />{line.name}{line.legendRole && <small>{line.legendRole}</small>}</span>)}
+      {issued && <span className="chart-legend-issue">Phát dự báo</span>}</div>}
     <svg className="chart-svg" role="img" aria-label={description} tabIndex="0" width="100%" height={height} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none"
-      onPointerMove={choose} onPointerLeave={() => setHover(null)} onBlur={() => setHover(null)}
-      onKeyDown={(event) => { if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-        event.preventDefault(); setHover(Math.max(0, Math.min(points.length - 1, (selected ?? 0) + (event.key === 'ArrowLeft' ? -1 : 1))));
-      } }}>
+      onPointerMove={(event) => setHover(nearestPoint(event))} onPointerLeave={() => setHover(null)} onBlur={() => setHover(null)}
+      onClick={onPointSelect && ((event) => {
+        const index = nearestPoint(event);
+        setHover(index);
+        onPointSelect(index);
+      })}
+      onKeyDown={(event) => {
+        const index = selected ?? Math.max(0, reference);
+        if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+          event.preventDefault();
+          setHover(Math.max(0, Math.min(points.length - 1, index + (event.key === 'ArrowLeft' ? -1 : 1))));
+        } else if (onPointSelect && (event.key === 'Enter' || event.key === ' ')) {
+          event.preventDefault();
+          onPointSelect(index);
+        }
+      }}>
       {fillArea && <defs><linearGradient id={areaId} x2="0" y2="1">
         <stop stopColor={lines[0].color} stopOpacity=".22" /><stop offset="1" stopColor={lines[0].color} stopOpacity=".02" />
       </linearGradient></defs>}
       {boundary !== null && <g aria-hidden="true">
-        <rect x={boundary} y={top} width={right - boundary} height={bottom - top} fill="var(--forecast)" opacity=".08" />
+        <rect x={boundary} y={top} width={right - boundary} height={bottom - top} fill="var(--chart-forecast-region, var(--forecast))" opacity=".08" />
         <line x1={boundary} x2={boundary} y1={top} y2={bottom} className="chart-cursor" />
-        <text x={boundary} y={14} textAnchor="middle">Phát dự báo</text>
+        <text x={boundary} y={14} textAnchor="middle" className="chart-issue" data-at={issued}>Phát dự báo</text>
       </g>}
       {rangeWidth > 0 && <rect className="chart-highlight-range" aria-hidden="true"
         x={Math.min(rangeStart, right - rangeWidth)} y={top} width={rangeWidth} height={bottom - top} fill="var(--forecast)" opacity=".19" />}
@@ -90,19 +107,25 @@ export function LineChart({ points, lines, unit, description, height = 245, form
       {sample && <line className="chart-cursor" x1={x(selected)} x2={x(selected)} y1={top} y2={bottom} />}
       {crosshair && sample && sampleLine && <line className="chart-cursor" x1={left} x2={right}
         y1={y(sample[sampleLine.key])} y2={y(sample[sampleLine.key])} />}
+      {connections.map(({ from, to, fromKey, toKey }) => <line key={toKey} className="chart-history-connection"
+        data-from={points[from].at} data-to={points[to].at} aria-hidden="true"
+        x1={x(from)} y1={y(points[from][fromKey])} x2={x(to)} y2={y(points[to][toKey])}
+        stroke="var(--chart-connection, var(--chart-cursor))" strokeWidth="2" strokeDasharray="4 4" />)}
       {lines.map((line) => {
         let drawing = false;
         const path = points.map((point, i) => {
           if (!Number.isFinite(point[line.key])) { drawing = false; return ''; }
-          const command = drawing ? 'L' : 'M';
+          const adjacent = !sampleIntervalMs || time[i] - time[i - 1] === sampleIntervalMs;
+          const command = drawing && adjacent ? 'L' : 'M';
           drawing = true;
           return `${command}${x(i)} ${y(point[line.key])}`;
         }).join(' ');
         const area = fillArea && line === lines[0] && points.length > 1 && points.every((point) => Number.isFinite(point[line.key]));
         return <g key={line.key}>{area && <path d={`${path} L${x(points.length - 1)} ${bottom} H${x(0)} Z`} fill={`url(#${areaId})`} />}
-          <path d={path} fill="none" stroke={line.color} strokeWidth="2.5" strokeDasharray={line.dashed ? '7 5' : undefined} vectorEffect="non-scaling-stroke" />
-          {[...new Set([points.length - 1, selected, reference])].map((i) => {
-            if (i === null || i < 0 || !Number.isFinite(points[i][line.key])) return null;
+          <path d={path} fill="none" stroke={line.color} strokeWidth="2.5" strokeDasharray={strokePatterns[linePattern(line)]}
+            strokeLinecap={line.pattern === 'dotted' ? 'round' : undefined} vectorEffect="non-scaling-stroke" />
+          {[...new Set([points.length - 1, selected, reference, line.boundaryIndex])].map((i) => {
+            if (!Number.isInteger(i) || i < 0 || !Number.isFinite(points[i]?.[line.key])) return null;
             const emphasized = line.emphasis && (i === points.length - 1 || i === reference);
             return <g key={points[i].at} className={emphasized ? 'latest-point' : undefined}>
               {emphasized && <circle cx={x(i)} cy={y(points[i][line.key])} r="8" fill={line.color} fillOpacity=".17" stroke={line.color} strokeOpacity=".6" />}
@@ -111,9 +134,10 @@ export function LineChart({ points, lines, unit, description, height = 245, form
           })}</g>;
       })}
     </svg>
-    {sample && <div className="chart-tooltip" style={{ left: x(selected) > width / 2 ? Math.max(0, x(selected) - 220) : x(selected) + 12 }} role="status">
+    {sample && <div className="chart-tooltip" style={{ '--chart-tooltip-x': `${x(selected) > width / 2 ? Math.max(0, x(selected) - 220) : x(selected) + 12}px` }} role="status">
       <strong>{formatTooltipTime(sample.at)}</strong>
-      {sampleLines.map((line) => <span key={line.key}><i style={{ background: line.color }} />{line.name} <b>{fixed(sample[line.key], decimals)} {Number.isFinite(sample[line.key]) ? unit : ''}</b></span>)}
+      {sampleLines.map((line) => <span key={line.key}><i className={linePattern(line)} style={{ '--line-color': line.color }} aria-hidden="true" />
+        {line.name} <b>{fixed(sample[line.key], decimals)} {Number.isFinite(sample[line.key]) ? unit : ''}</b></span>)}
       {detail && <small>{detail(sample)}</small>}
     </div>}
   </div>;

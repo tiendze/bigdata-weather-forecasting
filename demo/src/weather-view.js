@@ -68,20 +68,30 @@ export function forecastSummary(points) {
 
 export function forecastDays(points) {
   const groups = new Map();
-  for (const point of points) {
+  for (const [index, point] of points.entries()) {
     const date = point.at.slice(0, 10);
     if (!groups.has(date)) groups.set(date, []);
-    groups.get(date).push(point);
+    groups.get(date).push({ index, point });
   }
-  return [...groups].map(([date, group]) => {
+  return [...groups].map(([date, slots]) => {
     const start = Date.parse(`${date}T00:00:00Z`);
-    return { date, weekday: weekday.format(start), start, end: start + dayLength,
+    const group = slots.map(({ point }) => point);
+    return { date, weekday: weekday.format(start), start, end: start + dayLength, slots,
       count: valuesFor(group, 'temperature').length, ...temperatureRange(group) };
   });
 }
 
 export function valuePosition(value, min, max) {
   return max > min ? (value - min) / (max - min) : .5;
+}
+
+export function forecastConnections(history, future, roles, stepHours) {
+  const from = history.findLastIndex((point) => Number.isFinite(point.history));
+  const first = future[0];
+  if (from === -1 || !first || Date.parse(first.at) - Date.parse(history[from].at) !== stepHours * hour) return [];
+  return roles.filter((role) => Number.isFinite(first[role])).map((role) => ({
+    from, to: history.length, fromKey: 'history', toKey: role,
+  }));
 }
 
 export function resultForStation(result, station) {
