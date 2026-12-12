@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Cluster } from './cluster';
 import { liveEnabled, useRead } from './data';
-import { Overview } from './overview';
+import { Home } from './home';
 import { ThemeSwitcher } from './theme-switcher';
 import { Empty, Icon, MODES } from './ui';
 import './styles.css';
@@ -11,14 +11,14 @@ const Streaming = lazy(() => import('./stream').then(({ Streaming }) => ({ defau
 const Weather = lazy(() => import('./weather').then(({ Weather }) => ({ default: Weather })));
 
 const views = {
+  home: { name: 'Home', icon: 'home', Component: Home },
   weather: { name: 'Weather Forecast', icon: 'weather', Component: Weather },
-  overview: { name: 'Overview', icon: 'overview', Component: Overview },
   cluster: { name: 'Cluster Monitoring', icon: 'server', Component: Cluster },
   stream: { name: 'Streaming Forecast', icon: 'radio', Component: Streaming },
 };
-const groups = [['Applications', ['weather']], ['Big Data Operations', ['overview', 'cluster', 'stream']]];
-const weatherIcons = import.meta.glob('./assets/weather/{weather,overview,cluster,stream}.svg', { eager: true, import: 'default', query: '?url' });
-const route = () => Object.hasOwn(views, window.location.hash.slice(1)) ? window.location.hash.slice(1) : 'overview';
+const groups = [['Applications', ['home', 'weather']], ['Big Data Operations', ['cluster', 'stream']]];
+const weatherIcons = import.meta.glob('./assets/weather/{weather,cluster,stream}.svg', { eager: true, import: 'default', query: '?url' });
+const route = () => Object.hasOwn(views, window.location.hash.slice(1)) ? window.location.hash.slice(1) : 'home';
 
 function App() {
   const [view, setView] = useState(route);
@@ -51,7 +51,7 @@ function App() {
   return <div className="shell" data-view={view} data-sidebar={collapsed ? 'collapsed' : 'expanded'}>
     <aside className="sidebar" lang="en">
       <div className="sidebar-head">
-        <a className="brand" href="#overview" aria-label="BDWF Overview">
+        <a className="brand" href="#home" aria-label="BDWF Home">
           <span className="brand-mark" aria-hidden="true" />
           <strong>BDWF</strong>
         </a>
