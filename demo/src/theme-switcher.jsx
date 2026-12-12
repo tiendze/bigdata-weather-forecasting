@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react';
 import { Icon } from './ui';
 
 const choices = [
-  ['light', 'sun', 'Sáng'],
-  ['dark', 'moon', 'Tối'],
-  ['system', 'monitor', 'Hệ thống'],
+  ['light', 'sun', 'Light'],
+  ['dark', 'moon', 'Dark'],
+  ['system', 'monitor', 'System'],
 ];
 const system = window.matchMedia('(prefers-color-scheme: light)');
 
@@ -35,7 +35,7 @@ export function ThemeSwitcher() {
     try { localStorage.setItem('bdwf.theme', theme); } catch {}
   }
 
-  return <div className="theme-switch" role="group" aria-label="Chế độ giao diện">
+  return <div className="theme-switch" role="group" aria-label="Color theme">
     {choices.map(([theme, icon, label]) => <button key={theme} type="button" aria-label={label} title={label}
       aria-pressed={preference === theme} onClick={() => choose(theme)}><Icon name={icon} size={16} /></button>)}
   </div>;

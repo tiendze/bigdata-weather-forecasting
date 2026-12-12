@@ -18,7 +18,8 @@ const views = {
   batch: { name: 'Batch Inference', icon: 'layers', Component: Batch },
   stream: { name: 'Streaming Forecast', icon: 'radio', Component: Streaming },
 };
-const groups = [['Ứng dụng', ['weather']], ['Hệ thống Big Data', ['overview', 'cluster', 'batch', 'stream']]];
+const groups = [['Applications', ['weather']], ['Big Data Operations', ['overview', 'cluster', 'batch', 'stream']]];
+const weatherIcons = import.meta.glob('./assets/weather/{brand,weather,overview,cluster,batch,stream}.svg', { eager: true, import: 'default', query: '?url' });
 const route = () => Object.hasOwn(views, window.location.hash.slice(1)) ? window.location.hash.slice(1) : 'overview';
 
 function App() {
@@ -36,31 +37,38 @@ function App() {
   const cluster = useRead('/api/cluster', { enabled: liveEnabled, interval: 12000 });
   const connected = Boolean(cluster.data?.hdfs && cluster.data?.spark);
   const partial = Boolean(cluster.data?.hdfs || cluster.data?.spark);
-  const connectivity = !liveEnabled ? 'Xem offline' : connected ? 'Cụm kết nối' : partial ? 'Kết nối một phần' :
-    cluster.status === 'loading' ? 'Đang kiểm tra cụm' : 'Cụm chưa kết nối';
+  const connectivity = !liveEnabled ? 'Offline preview' : connected ? 'Cluster connected' : partial ? 'Partially connected' :
+    cluster.status === 'loading' ? 'Checking cluster' : 'Cluster disconnected';
   const { Component, name } = views[view];
   const mode = modes[view];
   useEffect(() => { document.title = `${name} · BDWF`; }, [name]);
 
+  const isWeather = view === 'weather';
   const sidebarAction = collapsed ? 'Expand sidebar' : 'Collapse sidebar';
+  const navIcon = (id, fallback) => {
+    const url = isWeather && weatherIcons[`./assets/weather/${id}.svg`];
+    return url ? <img alt="" src={url} /> : <Icon name={fallback} />;
+  };
 
-  return <div className="shell" data-sidebar={collapsed ? 'collapsed' : 'expanded'}>
-    <aside className="sidebar">
+  return <div className="shell" data-view={view} data-sidebar={collapsed ? 'collapsed' : 'expanded'}>
+    <aside className="sidebar" lang="en">
       <div className="sidebar-head">
-        <a className="brand" href="#overview" aria-label="BDWF Overview"><span className="brand-mark"><Icon name="logo" size={22} /></span><strong>BDWF</strong></a>
-        <button type="button" className="sidebar-toggle icon-button" lang="en" aria-label={sidebarAction} title={sidebarAction}
+        <a className="brand" href="#overview" aria-label="BDWF Overview"><span className="brand-mark">{isWeather ? navIcon('brand', 'logo') : <Icon name="logo" size={22} />}</span><strong>BDWF</strong></a>
+        <button type="button" className="sidebar-toggle icon-button" aria-label={sidebarAction} title={sidebarAction}
           aria-controls="dashboard-navigation" aria-expanded={!collapsed} onClick={() => setCollapsed((value) => !value)}>
           <Icon name={collapsed ? 'sidebarOpen' : 'sidebarClose'} size={17} />
         </button>
       </div>
-      <nav id="dashboard-navigation" aria-label="Điều hướng">{groups.map(([name, keys]) => <div className="sidebar-nav-group" role="group" aria-label={name} key={name}>
-        <span className="sidebar-nav-label">{name}</span>
-        {keys.map((id) => <a href={`#${id}`} key={id} title={views[id].name} lang="en" aria-current={view === id ? 'page' : undefined}>
-          <Icon name={views[id].icon} /><span>{views[id].name}</span></a>)}
+      {isWeather && <small className="weather-brand-caption">Meteorological Data</small>}
+      <nav id="dashboard-navigation" aria-label="Dashboard navigation">{groups.map(([group, keys]) => <div className="sidebar-nav-group" role="group" aria-label={group} key={group}>
+        <span className="sidebar-nav-label">{group}</span>
+        {keys.map((id) => <a href={`#${id}`} key={id} title={views[id].name} aria-current={view === id ? 'page' : undefined}>
+          {navIcon(id, views[id].icon)}<span>{views[id].name}</span></a>)}
       </div>)}</nav>
       <div className="sidebar-footer">
         <span className="connection" data-connected={connected} data-partial={partial}>{connectivity}</span>
         {mode && <small>{MODES[mode]}</small>}
+        {isWeather && <small className="weather-sidebar-context">Historical Simulation · UTC</small>}
         <ThemeSwitcher />
       </div>
     </aside>

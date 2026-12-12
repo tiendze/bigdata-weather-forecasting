@@ -2,10 +2,11 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { archive, channels, fixed, liveEnabled, useRead } from './data';
 import { LineChart } from './chart';
 import { MenuSelect } from './menu-select';
-import { Details, Dialog, Empty, Icon, PageHeading, Select } from './ui';
+import { Details, Dialog, Empty, Icon, Select } from './ui';
 import { WeatherMap } from './weather-map';
 import { caseScores, forecastDate, forecastDays, forecastMapFrame, forecastSummary, forecastTick, forecastTime, hour,
   parseForecastDate, resultForStation, stationTitle, valuePosition } from './weather-view';
+import forecastArrow from './assets/weather/arrow.svg';
 import './weather.css';
 
 const variants = { A: 'Baseline A', B: 'Baseline B' };
@@ -16,6 +17,7 @@ const weatherTabs = [
   ['pressure', 'Áp suất', 'gauge'], ['wind_speed', 'Gió', 'wind'],
 ];
 const mapVariables = Object.fromEntries(weatherTabs.map(([id, title]) => [id, [title, variables[id][1]]]));
+const weatherWeekday = new Intl.DateTimeFormat('vi-VN', { weekday: 'long', timeZone: 'UTC' });
 const demoDate = '2024-01-06';
 
 async function post(path, payload, signal) {
@@ -99,21 +101,31 @@ function VariableTabs({ available, value, onChange }) {
   </div>;
 }
 
-function ForecastSummary({ model, days, selected, onSelect, stepHours, comparing }) {
+function ForecastSummary({ model, station, targetIndex, days, selected, onSelect, stepHours, comparing }) {
+  const target = model.points[targetIndex] ?? model.points[0];
+  const temperature = target?.values.temperature;
   const { high, low, humidity, wind } = forecastSummary(model.points);
   const pointsPerDay = 24 / stepHours;
   const summary = [
-    ['Cao nhất', high, '°C', 'high'], ['Thấp nhất', low, '°C', 'low'],
-    ['Độ ẩm TB', humidity, '%', 'droplet'], ['Gió TB', wind, 'm/s', 'wind'],
+    ['Cao nhất', high, '°C'], ['Thấp nhất', low, '°C'],
+    ['Độ ẩm TB', humidity, '%'], ['Gió TB', wind, ' m/s'],
   ];
   return <section className="weather-summary" aria-label="Tổng quan khoảng dự báo">
-    {comparing && <small className="weather-summary-model">Tổng quan · {label(model.role)}</small>}
-    <dl className="weather-summary-metrics">
-      {summary.map(([title, value, unit, icon]) => <div key={title}>
-        <dt><Icon name={icon} size={15} />{title}</dt><dd>{fixed(value, 1)}{Number.isFinite(value) && <small>{unit}</small>}</dd>
-      </div>)}
-    </dl>
-    <div className="weather-day-strip" aria-label="Dự báo từng ngày UTC" style={{ '--weather-days': days.length }}>
+    <div className="weather-hero">
+      <div className="weather-hero-station">
+        <small className="weather-eyebrow">{station ? `NOAA / ${station.name} / ${station.id}` : 'NOAA'}</small>
+        <h2>{station ? stationTitle(station) : 'Trạm quan trắc'}{station?.id === 'VMI0000VVNB' && ', Hà Nội'}</h2>
+        <p className="weather-temperature">{fixed(temperature, 1)}{Number.isFinite(temperature) && <>°<small>C</small></>}</p>
+        <small>Mốc đích · {forecastTime(target?.at)}{comparing && ` · ${label(model.role)}`}</small>
+      </div>
+      <dl className="weather-summary-metrics">
+        {summary.map(([title, value, unit]) => <div key={title}>
+          <dt>{title}</dt><dd>{fixed(value, 1)}{Number.isFinite(value) && <small>{unit}</small>}</dd>
+        </div>)}
+      </dl>
+    </div>
+    <header className="weather-section-heading"><h2>Dự báo từng ngày</h2><small>Mốc {stepHours} giờ · UTC</small></header>
+    <div className="weather-day-strip" aria-label="Dự báo từng ngày UTC">
       {days.map((day) => {
         const date = forecastDate(day.date);
         const name = `${date} UTC, cao ${fixed(day.high, 1)}, thấp ${fixed(day.low, 1)} độ C, ${day.count}/${pointsPerDay} mốc`;
@@ -121,9 +133,10 @@ function ForecastSummary({ model, days, selected, onSelect, stepHours, comparing
         const upper = valuePosition(day.high, low, high);
         return <button key={day.date} type="button" className="weather-day" aria-label={name} aria-pressed={selected?.date === day.date}
           title={name} onClick={() => onSelect(selected?.date === day.date ? null : day)}>
-          <span className="weather-day-date"><b>{day.weekday}</b><time dateTime={day.date}>{date}</time></span>
-          <span className="weather-day-range"><span>{fixed(day.low, 1)}°</span><strong>{fixed(day.high, 1)}°</strong></span>
+          <span className="weather-day-date"><b>{weatherWeekday.format(new Date(day.date))}</b><time dateTime={day.date} title={date}>{date.slice(0, 5)}</time></span>
+          <span className="weather-day-low">{fixed(day.low, 1)}°</span>
           <span className="weather-temp-bar" aria-hidden="true">{day.count > 0 && <i style={{ insetInlineStart: `${lower * 100}%`, width: `${(upper - lower) * 100}%` }} />}</span>
+          <strong className="weather-day-high">{fixed(day.high, 1)}°</strong>
           <small>{day.count}/{pointsPerDay} mốc</small>
         </button>;
       })}
@@ -144,7 +157,7 @@ function Evaluation({ future, predictions, unit }) {
   </div>;
 }
 
-function ForecastPlot({ result, variable, available, onVariable, stepHours, verify, onVerify, onDetails, referenceAt }) {
+function ForecastPlot({ result, station, targetIndex, variable, available, onVariable, stepHours, verify, onVerify, onDetails, referenceAt }) {
   const [selectedDay, setSelectedDay] = useState(null);
   const [name, unit] = variables[variable];
   const [primary] = result.predictions;
@@ -168,32 +181,36 @@ function ForecastPlot({ result, variable, available, onVariable, stepHours, veri
     return `Sau giờ phát ${Math.floor(minutes / 60)} giờ${remainder ? ` ${remainder} phút` : ''}`;
   }
   return <>
-    <ForecastSummary model={primary} days={days} selected={selectedDay} onSelect={setSelectedDay} stepHours={stepHours} comparing={result.predictions.length > 1} />
-    <div className="weather-chart-head">
-      <VariableTabs available={available} value={variable} onChange={onVariable} />
-      <button type="button" className="icon-button" onClick={onDetails} aria-label="Chi tiết dự báo" title="Chi tiết dự báo"><Icon name="info" size={17} /></button>
-    </div>
-    <LineChart points={[...history, ...future]} lines={lines} unit={unit} issued={result.issued} highlightRange={selectedDay} referenceAt={referenceAt}
-      crosshair formatTime={forecastTick} formatTooltipTime={forecastTime} detail={lead}
-      description={`${name} trước và sau mốc phát mô phỏng${selectedDay ? `, làm nổi ngày ${forecastDate(selectedDay.date)} UTC` : ''}`}
-      height={210} decimals={2} />
-    <div className="weather-chart-footer">
-      <small>Phát mô phỏng <b>{forecastTime(result.issued)}</b></small>
-      <button type="button" className="quiet" onClick={onVerify} aria-pressed={Boolean(verify)}
-        disabled={verify?.status === 'loading'}>{verify?.status === 'loading' ? 'Đang đọc quan trắc…' : verify ? 'Ẩn quan trắc thực tế' : 'Hiển thị quan trắc thực tế'}</button>
-    </div>
-    {verify?.error && <Empty status="error">{verify.error}</Empty>}
-    {result.omitted?.length > 0 && <small>Chạy lại tại trạm này để đối chiếu {result.omitted.map(label).join(', ')}.</small>}
-    {verify?.actual && <Evaluation future={future} predictions={result.predictions} unit={unit} />}
-    <Details label="Dữ liệu theo mốc 3 giờ">
-      <div className="weather-table">
-        <table><thead><tr><th scope="col">Mốc đích UTC</th>{result.predictions.map((model) => <th scope="col" key={model.role}>{label(model.role)} ({unit})</th>)}
-          {verify?.actual && <th scope="col">Quan trắc ({unit})</th>}</tr></thead>
-          <tbody>{future.map((point) => <tr key={point.at}><th scope="row">{forecastTime(point.at)}</th>
-            {result.predictions.map(({ role }) => <td key={role}>{fixed(point[role])}</td>)}
-            {verify?.actual && <td>{fixed(point.actual)}</td>}</tr>)}</tbody></table>
+    <ForecastSummary model={primary} station={station} targetIndex={targetIndex} days={days} selected={selectedDay} onSelect={setSelectedDay} stepHours={stepHours} comparing={result.predictions.length > 1} />
+    <div className="weather-analysis">
+      <header className="weather-section-heading"><h2>Diễn biến {name.toLocaleLowerCase('vi')}</h2>
+      <Details label="Dữ liệu theo mốc 3 giờ">
+        <div className="weather-table">
+          <table><thead><tr><th scope="col">Mốc đích UTC</th>{result.predictions.map((model) => <th scope="col" key={model.role}>{label(model.role)} ({unit})</th>)}
+            {verify?.actual && <th scope="col">Quan trắc ({unit})</th>}</tr></thead>
+            <tbody>{future.map((point) => <tr key={point.at}><th scope="row">{forecastTime(point.at)}</th>
+              {result.predictions.map(({ role }) => <td key={role}>{fixed(point[role])}</td>)}
+              {verify?.actual && <td>{fixed(point.actual)}</td>}</tr>)}</tbody></table>
+        </div>
+      </Details>
+      </header>
+      <div className="weather-chart-head">
+        <VariableTabs available={available} value={variable} onChange={onVariable} />
+        <button type="button" className="icon-button" onClick={onDetails} aria-label="Chi tiết dự báo" title="Chi tiết dự báo"><Icon name="info" size={17} /></button>
       </div>
-    </Details>
+      <LineChart points={[...history, ...future]} lines={lines} unit={unit} issued={result.issued} highlightRange={selectedDay} referenceAt={referenceAt}
+        crosshair formatTime={forecastTick} formatTooltipTime={forecastTime} detail={lead}
+        description={`${name} trước và sau mốc phát mô phỏng${selectedDay ? `, làm nổi ngày ${forecastDate(selectedDay.date)} UTC` : ''}`}
+        height={230} decimals={2} />
+      <div className="weather-chart-footer">
+        <small>Phát mô phỏng <b>{forecastTime(result.issued)}</b></small>
+        <button type="button" className="quiet" onClick={onVerify} aria-pressed={Boolean(verify)}
+          disabled={verify?.status === 'loading'}>{verify?.status === 'loading' ? 'Đang đọc quan trắc…' : verify ? 'Ẩn quan trắc thực tế' : 'Hiển thị quan trắc thực tế'}</button>
+      </div>
+      {verify?.error && <Empty status="error">{verify.error}</Empty>}
+      {result.omitted?.length > 0 && <small>Chạy lại tại trạm này để đối chiếu {result.omitted.map(label).join(', ')}.</small>}
+      {verify?.actual && <Evaluation future={future} predictions={result.predictions} unit={unit} />}
+    </div>
   </>;
 }
 
@@ -237,6 +254,7 @@ export function Weather({ title }) {
     const gridTime = Date.parse(`${date}T${item}:00:00Z`);
     return [item, new Date(gridTime + lag * 60000).toISOString().slice(11, 16)];
   });
+  const [ , issueTime] = issueChoices.find(([value]) => value === time) ?? [];
   const models = [model?.role, ...(compare ? [compare] : [])];
   const key = JSON.stringify([gridAt, horizon, models]);
   const current = run?.key === key ? run : null;
@@ -281,39 +299,36 @@ export function Weather({ title }) {
   }
 
   return <>
-    <PageHeading title={title}><small className="weather-mode">Mô phỏng lịch sử · UTC</small></PageHeading>
+    <header className="page-heading weather-heading">
+      <div><h1 lang="en">{title}</h1><p>Khám phá dự báo đa trạm trên dữ liệu lịch sử</p></div>
+      <div className="weather-mode"><strong className="weather-eyebrow">Mô phỏng lịch sử</strong>
+        <span>{date && issueTime ? `${forecastDate(date)} · ${issueTime} UTC` : 'UTC'}</span></div>
+    </header>
+    <section className="weather-form-panel" aria-label="Thiết lập dự báo">
+      <form onSubmit={submit}>
+        <div className="weather-form-controls">
+          <MenuSelect searchable label="Trạm quan trắc" value={station} choices={stationList.map((item) => [item.id, stationTitle(item)])} onChange={updateStation} />
+          <Select label="Mô hình" value={model?.role ?? ''} choices={modelList.length ? modelList.map(({ role }) => [role, label(role)]) : [['', 'Chưa khả dụng']]} onChange={(value) => set('role', value)} disabled={!model} />
+          <Select label="Khoảng dự báo" value={horizon ?? ''} choices={model ? model.horizons.map((h) => [h, `${h / 8} ngày`]) : [['', '—']]} onChange={(value) => set('horizon', Number(value))} disabled={!model} />
+          <DateField value={selected.date} date={date} min={minDate || undefined} max={maxDate || undefined} onChange={(value) => set('date', value)} disabled={!model} />
+          <Select label="Giờ phát · UTC" value={time ?? ''} choices={issueChoices.length ? issueChoices : [['', '—']]}
+            onChange={(value) => set('time', value)} disabled={!model || !issueChoices.length} />
+          <button type="submit" className="primary" disabled={!model || !gridAt || run?.status === 'loading'}>
+            <img src={forecastArrow} alt="" />{run?.status === 'loading' ? 'Đang dự báo…' : 'Tạo dự báo'}
+          </button>
+          {model && <Details label={compare ? `So sánh với ${label(compare)}` : 'So sánh mô hình'} className="weather-compare">
+            {compareChoices.length > 0 && <Select label="Mô hình đối chiếu" value={compare}
+              choices={[[ '', 'Tắt so sánh' ], ...compareChoices.map(({ role }) => [role, label(role)])]} onChange={(value) => set('compare', value)} />}
+            {model.role !== 'A' && !compareChoices.some(({ role }) => role === 'A') && <small>Baseline A chưa có checkpoint cho khoảng dự báo này.</small>}
+          </Details>}
+        </div>
+        {model && !date && <small className="weather-date-hint">Nhập ngày dd/mm/yyyy từ {forecastDate(minDate)} đến {forecastDate(maxDate)} UTC.</small>}
+      </form>
+    </section>
     <div className="weather-on-demand">
-      <WeatherMap station={station} onSelect={updateStation} stations={config?.stations} mode={mapMode} onMode={setMapMode}
-        frame={mapFrame} index={targetIndex} horizon={current?.result?.horizon ?? 0} onIndex={setTargetIndex}
-        variable={mapVariable} variables={mapVariables} onVariable={setChannel} modelName={mapFrame && label(mapFrame.role)} />
       <div className="weather-stack">
-        <section className="weather-form-panel" aria-label="Thiết lập dự báo">
-          <header className="weather-form-head">
-            <div><h2><Icon name="pin" size={24} />{stationInfo ? stationTitle(stationInfo) : station}</h2>
-              {stationInfo && <p>NOAA · {stationInfo.name} · {stationInfo.id}</p>}</div>
-            <MenuSelect searchable label="Trạm quan trắc" value={station} choices={stationList.map((item) => [item.id, stationTitle(item)])} onChange={updateStation} />
-          </header>
-          <form onSubmit={submit}>
-            <div className="weather-form-controls">
-              <Select label="Mô hình" value={model?.role ?? ''} choices={modelList.length ? modelList.map(({ role }) => [role, label(role)]) : [['', 'Chưa khả dụng']]} onChange={(value) => set('role', value)} disabled={!model} />
-              <Select label="Khoảng dự báo" value={horizon ?? ''} choices={model ? model.horizons.map((h) => [h, `${h / 8} ngày`]) : [['', '—']]} onChange={(value) => set('horizon', Number(value))} disabled={!model} />
-              <DateField value={selected.date} date={date} min={minDate || undefined} max={maxDate || undefined} onChange={(value) => set('date', value)} disabled={!model} />
-              <Select label="Giờ phát · UTC" value={time ?? ''} choices={issueChoices.length ? issueChoices : [['', '—']]}
-                onChange={(value) => set('time', value)} disabled={!model || !issueChoices.length} />
-              <button type="submit" className="primary" disabled={!model || !gridAt || run?.status === 'loading'}>
-                <Icon name={run?.status === 'loading' ? 'clock' : 'arrow'} size={16} />{run?.status === 'loading' ? 'Đang dự báo…' : 'Tạo dự báo'}
-              </button>
-            </div>
-            {model && !date && <small className="weather-date-hint">Nhập ngày dd/mm/yyyy từ {forecastDate(minDate)} đến {forecastDate(maxDate)} UTC.</small>}
-            {model && <Details label={compare ? `So sánh với ${label(compare)}` : 'So sánh mô hình'} className="weather-compare">
-              {compareChoices.length > 0 && <Select label="Mô hình đối chiếu" value={compare}
-                choices={[[ '', 'Tắt so sánh' ], ...compareChoices.map(({ role }) => [role, label(role)])]} onChange={(value) => set('compare', value)} />}
-              {model.role !== 'A' && !compareChoices.some(({ role }) => role === 'A') && <small>Baseline A chưa có checkpoint cho khoảng dự báo này.</small>}
-            </Details>}
-          </form>
-        </section>
         <section className="weather-result" aria-label="Kết quả dự báo">
-          {result ? <ForecastPlot result={result} variable={variable} available={available} onVariable={setChannel} stepHours={stepHours}
+          {result ? <ForecastPlot result={result} station={stationInfo} targetIndex={targetIndex} variable={variable} available={available} onVariable={setChannel} stepHours={stepHours}
             referenceAt={mapFrame?.at} verify={verified} onVerify={() => { setVerification(null); setShowActual((value) => !value); }} onDetails={() => setOpen(true)} /> :
             <div className="weather-empty">
               {!liveEnabled ? <Empty status="unavailable">Khởi chạy Vite ở chế độ dev để gọi worker PyTorch trên máy.</Empty> :
@@ -328,6 +343,9 @@ export function Weather({ title }) {
             </div>}
         </section>
       </div>
+      <WeatherMap station={station} onSelect={updateStation} stations={config?.stations} mode={mapMode} onMode={setMapMode}
+        frame={mapFrame} index={targetIndex} horizon={current?.result?.horizon ?? 0} onIndex={setTargetIndex}
+        variable={mapVariable} variables={mapVariables} onVariable={setChannel} modelName={mapFrame && label(mapFrame.role)} stationCount={stationList.length} />
     </div>
     {open && result && <ForecastDetails result={result} variable={variable} receivedAt={current.receivedAt} onClose={() => setOpen(false)} />}
   </>;

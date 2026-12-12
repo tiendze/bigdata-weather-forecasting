@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#0C1420" />
+    <meta name="theme-color" content="#132123" />
     <script>
       (() => {
         let saved;
@@ -14,7 +14,7 @@
           : preference;
         document.documentElement.dataset.theme = theme;
         document.documentElement.dataset.themePreference = preference;
-        if (theme === 'light') document.querySelector('meta[name="theme-color"]').content = '#F4F7FB';
+        if (theme === 'light') document.querySelector('meta[name="theme-color"]').content = '#F7F7F1';
       })();
     </script>
     <link rel="stylesheet" href="/src/theme.css" />

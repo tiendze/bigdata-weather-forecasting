@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { archive, fixed } from './data';
 import { Icon } from './ui';
 import basemap from './assets/station-basemap.json';
@@ -21,7 +22,7 @@ function fitCamera(center, zoom, size, baseScale) {
   return { zoom, center: center.map((value, axis) => clamp(value, extent[0][axis] + half[axis], extent[1][axis] - half[axis])) };
 }
 
-export function StationMap({ selected, onSelect, available, forecast, stationName = (station) => station.name || station.id }) {
+export function StationMap({ selected, onSelect, available, forecast, toolsTarget, stationName = (station) => station.name || station.id }) {
   const frame = useRef(null);
   const drag = useRef(null);
   const [size, setSize] = useState([420, 450]);
@@ -104,6 +105,11 @@ export function StationMap({ selected, onSelect, available, forecast, stationNam
   const tooltip = hoveredStation && screen(hoveredStation.xy);
   const hoveredValue = forecast?.get(hovered);
   const selectedValue = forecast?.get(selected);
+  const tools = <div className="map-tools">
+    <button className="icon-button" type="button" aria-label="Phóng to bản đồ" title="Phóng to" disabled={camera.zoom >= 4.5} onClick={() => zoom(1.4)}><Icon name="plus" size={17} /></button>
+    <button className="icon-button" type="button" aria-label="Thu nhỏ bản đồ" title="Thu nhỏ" disabled={camera.zoom <= 1} onClick={() => zoom(1 / 1.4)}><Icon name="minus" size={17} /></button>
+    <button className="icon-button" type="button" aria-label="Đặt lại bản đồ" title="Đặt lại bản đồ" onClick={() => setCamera(initial)}><Icon name="locate" size={17} /></button>
+  </div>;
   return <div className="station-map" data-forecast={forecast ? 'true' : undefined}>
     <div className={`map-frame ${panning ? 'panning' : ''}`} ref={frame} tabIndex="0" aria-label="Bản đồ trạm. Phím mũi tên để kéo, cộng trừ để thu phóng."
       onKeyDown={keyMap} onPointerDown={startPan} onPointerMove={pan} onLostPointerCapture={endPan} onDoubleClick={zoomAt}>
@@ -140,11 +146,7 @@ export function StationMap({ selected, onSelect, available, forecast, stationNam
       </div>}
     </div>
     <div className="map-label"><strong>Việt Nam</strong><small>{forecast ? `${forecast.size}/${stations.length} trạm có dự báo` : `${stations.length} trạm quan trắc`}</small></div>
-    <div className="map-tools">
-      <button className="icon-button" type="button" aria-label="Phóng to bản đồ" title="Phóng to" disabled={camera.zoom >= 4.5} onClick={() => zoom(1.4)}><Icon name="plus" size={17} /></button>
-      <button className="icon-button" type="button" aria-label="Thu nhỏ bản đồ" title="Thu nhỏ" disabled={camera.zoom <= 1} onClick={() => zoom(1 / 1.4)}><Icon name="minus" size={17} /></button>
-      <button className="icon-button" type="button" aria-label="Đặt lại bản đồ" title="Đặt lại bản đồ" onClick={() => setCamera(initial)}><Icon name="locate" size={17} /></button>
-    </div>
+    {toolsTarget ? createPortal(tools, toolsTarget) : tools}
     {mark && <div className="station-detail"><div><Icon name="pin" size={15} /><strong>{stationName(mark)}</strong></div>
       <small>{mark.id}</small>
       {forecast ? <span className="station-forecast-value">{selectedValue?.text ?? 'Chưa có dự báo'}</span>
