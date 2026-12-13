@@ -4,11 +4,14 @@ import { Details, Dialog, Empty, Icon, PageHeading, Source, Switch } from './ui'
 import { LineChart } from './chart';
 import { MenuSelect } from './menu-select';
 import { StationMap } from './station-map';
-import { TechnologyMark } from './technology';
+import { stationTitle } from './weather-view';
 import recordedUrl from './recorded-stream.json?url';
+import './stream.css';
 
-const stages = [['noaa', 'NOAA'], ['kafka', 'Kafka'], ['spark', 'Spark Streaming'], ['forecast', 'PyTorch']];
-const plotLines = [{ key: 'actual', name: 'Quan trắc', color: 'var(--chart-observation)' }, { key: 'forecast', name: 'Dự báo', color: 'var(--chart-forecast)', dashed: true, emphasis: true }];
+const plotLines = [
+  { key: 'actual', name: 'Quan trắc', color: 'var(--stream-observation)', emphasis: true },
+  { key: 'forecast', name: 'Dự báo', color: 'var(--stream-forecast)', dashed: true, emphasis: true },
+];
 const newest = (items) => items.at(-1);
 const lead = (row) => (Date.parse(row.target) - Date.parse(row.observation)) / 3_600_000;
 
@@ -70,6 +73,7 @@ export function Streaming({ title, mode, onMode }) {
   const [playing, setPlaying] = useState(false);
   const [follow, setFollow] = useState(true);
   const [performanceOpen, setPerformanceOpen] = useState(false);
+  const [mapTools, setMapTools] = useState(null);
   const request = useRead(`/api/stream?station=${encodeURIComponent(station)}`, { enabled: live && follow, interval: 4500 });
   const recorded = useRead(recordedUrl, { enabled: !live });
   const current = live ? request.data : recorded.data;
@@ -88,11 +92,24 @@ export function Streaming({ title, mode, onMode }) {
   const [actual, forecast] = latest?.values[channel] ?? [null, null];
   const error = Number.isFinite(actual) && Number.isFinite(forecast) ? Math.abs(actual - forecast) : null;
   const chart = visible.slice(-windowSize).map((row) => ({ at: row.target, actual: row.values[channel][0], forecast: row.values[channel][1], lead: lead(row) }));
-  const described = live
-    ? !follow ? 'Đã dừng đọc sink' : current ? 'Đang đọc sink' : 'Chưa có sink'
-    : active ? 'Đang phát bản ghi X1' : 'Bản ghi X1';
+  let status = 'Tạm dừng';
+  if (live) {
+    if (!follow) status = 'Tạm dừng theo dõi';
+    else if (request.status === 'loading') status = 'Đang đọc sink';
+    else if (request.status === 'ready' && frames.length) status = 'Đang theo dõi sink';
+    else status = 'Chưa có dữ liệu sink';
+  } else if (!frames.length) status = 'Chưa có mốc phát';
+  else if (active) status = 'Đang phát';
+  else if (position === frames.length) status = 'Đã phát hết';
+  else if (!position) status = 'Ở đầu bản ghi';
+  const running = active || (live && follow && request.status === 'ready' && frames.length > 0);
   const selectedStation = archive.stations.find((item) => item.id === station);
-  const weatherValue = (value) => Number.isFinite(value) ? <>{fixed(value, 1)} <small>{unit}</small></> : 'N/A';
+  const horizon = latest ? lead(latest) : NaN;
+  const metrics = [
+    ['Quan trắc', actual],
+    [Number.isFinite(horizon) ? `Dự báo +${number(horizon, 1)} giờ` : 'Dự báo', forecast],
+    ['Sai số tuyệt đối', error],
+  ];
 
   function changeStation(id) {
     setStation(id);
@@ -103,59 +120,88 @@ export function Streaming({ title, mode, onMode }) {
     <PageHeading title={title}>
       <Switch label="Nguồn dự báo streaming" value={mode} values={ [['recorded', 'Bản ghi'], ['historical', 'Kafka Replay', !liveEnabled]] }
         onChange={(next) => { setPlaying(false); setFollow(true); onMode(next); }} />
+      <button type="button" className="quiet stream-technical" onClick={() => setPerformanceOpen(true)} aria-haspopup="dialog">
+        <Icon name="radio" size={16} /> Hiệu năng và nhật ký
+      </button>
     </PageHeading>
+    <section className="stream-playback" aria-label="Điều khiển streaming">
+      <header className="stream-playback-header">
+        <div className="stream-playback-state">
+          <h2>{live ? 'Kafka Replay' : 'Phát lại bản ghi X1'}</h2>
+          <span className="stream-state" data-running={running} role="status">{status}</span>
+        </div>
+        <div className="stream-timestamp">
+          <span>Mốc đích</span>
+          {latest ? <time dateTime={latest.target}>{utc(latest.target)}</time> : <span>Chưa có dữ liệu</span>}
+        </div>
+      </header>
+      {live ? <div className="stream-transport">
+        <button type="button" className="primary" onClick={() => setFollow(!follow)}>
+          <Icon name={follow ? 'pause' : 'play'} size={16} />{follow ? 'Dừng theo dõi' : 'Theo dõi tiếp'}
+        </button>
+        <small>Theo dõi đầu ra Spark. Producer được điều khiển từ terminal.</small>
+      </div> : <div className="stream-transport stream-transport-recorded">
+        <div className="play-controls">
+          <button type="button" className="primary" disabled={!frames.length} onClick={() => { if (position >= frames.length) setCursor(0); setPlaying(!active); }}>
+            <Icon name={active ? 'pause' : 'play'} size={16} />{active ? 'Tạm dừng' : 'Phát'}</button>
+          <button type="button" className="icon-button" aria-label="Về đầu" title="Về đầu" onClick={() => { setPlaying(false); setCursor(0); }}><Icon name="reset" size={17} /></button>
+        </div>
+        <label className="timeline">
+          <small>Vị trí phát lại</small><small>{position}/{frames.length} mốc</small>
+          <input type="range" min="0" max={frames.length || 1} value={position} disabled={!frames.length} aria-label="Vị trí phát lại"
+            aria-valuetext={`Mốc ${position} trên ${frames.length}${latest ? ` · ${utc(latest.target)}` : ''}`} style={{ '--played': `${100 * position / (frames.length || 1)}%` }}
+            onChange={(event) => { setPlaying(false); setCursor(Number(event.target.value)); }} />
+        </label>
+        <MenuSelect compact label="Tốc độ phát bản ghi" value={speed} choices={ [[1, '1×'], [2, '2×'], [4, '4×']] } onChange={setSpeed} />
+      </div>}
+    </section>
     {!current && (!live || follow) && <Empty status={live ? request.status : recorded.status}>{live
       ? request.message || (request.status === 'loading' ? 'Đang đọc sink…' : 'Chưa có cập nhật của trạm này.')
       : recorded.status === 'loading' ? 'Đang đọc bản ghi X1…' : 'Không mở được bản ghi dự báo.'}</Empty>}
-    <div className="stream-layout">
-      <section className="stream-map" aria-label="Bản đồ trạm quan trắc">
-        <StationMap selected={station} onSelect={changeStation} available={!live && current ? Object.keys(current.series) : undefined} />
-      </section>
-      <div className="weather-workspace">
-        <section className="weather-brief" aria-labelledby="station-title">
-          <div className="weather-station">
-            <h2 id="station-title">{selectedStation?.name || station}</h2>
-            <small>{latest ? utc(latest.target) : 'Chưa có mốc đích'}</small>
+    <div className="stream-workspace">
+      <div className="stream-brief">
+        <div className="stream-fields">
+          <MenuSelect searchable label="Trạm quan trắc" value={station} choices={archive.stations.map((item) => [item.id, stationTitle(item)])} onChange={changeStation} />
+          <MenuSelect label="Biến khí tượng" value={channel} choices={Object.entries(channels).map(([id, [label]]) => [id, label])} onChange={setChannel} />
+        </div>
+        <section className="stream-hero" aria-labelledby="stream-station-title">
+          <div className="stream-station">
+            <h2 id="stream-station-title">{selectedStation ? stationTitle(selectedStation) : station}</h2>
+            <small>{station}</small>
           </div>
-          <div className="weather-query fields">
-            <MenuSelect searchable label="Trạm quan trắc" value={station} choices={archive.stations.map((item) => [item.id, item.name || item.id])} onChange={changeStation} />
-            <MenuSelect label="Biến khí tượng" value={channel} choices={Object.entries(channels).map(([id, [label]]) => [id, label])} onChange={setChannel} />
-          </div>
-          <dl className="weather-readings">
-            <div><dt>Quan trắc</dt><dd>{weatherValue(actual)}</dd></div>
-            <div><dt>Dự báo{latest && Number.isFinite(lead(latest)) ? ` +${number(lead(latest), 1)} giờ` : ''}</dt><dd>{weatherValue(forecast)}</dd></div>
-            <div title="Sai số tuyệt đối tính từ giá trị gốc rồi làm tròn đến cùng độ chính xác hiển thị."><dt>Sai số tuyệt đối</dt><dd>{weatherValue(error)}</dd></div>
+          <dl className="stream-metrics">
+            {metrics.map(([label, value], index) => {
+              const display = Number.isFinite(value) ? fixed(value, 1) : null;
+              return <div key={index}>
+                <dt title={index === 2 ? 'Sai số tính từ giá trị gốc, sau đó làm tròn để hiển thị.' : undefined}>{label}</dt>
+                <dd>{display == null ? 'N/A' : <><span key={`${channel}-${display}`} className="stream-value">{display}</span><small>{unit}</small></>}</dd>
+              </div>;
+            })}
           </dl>
         </section>
-        <section className="forecast-panel" aria-labelledby="forecast-title">
-          <header className="section-heading"><h2 id="forecast-title">{channel === 'temperature' && <Icon name="thermometer" size={20} />}{name} theo mốc đích</h2>
+        <section className="stream-chart" aria-labelledby="stream-forecast-title">
+          <header className="stream-section-header">
+            <h2 id="stream-forecast-title">{name} theo mốc đích</h2>
             <MenuSelect compact label="Cửa sổ biểu đồ" value={windowSize} choices={ [[12, '12 mốc'], [24, '24 mốc'], [60, '60 mốc']] } onChange={setWindowSize} />
           </header>
           {chart.length ? <LineChart points={chart} lines={plotLines} unit={unit} description={`${name} quan trắc và dự báo tại cùng mốc đích`}
-            height={239} fillArea decimals={1} detail={(point) => Number.isFinite(point.lead) ? `Dự báo trước ${number(point.lead, 1)} giờ · mốc đích` : 'Mốc đích'} /> : <div className="forecast-empty"><Empty>{frames.length ? 'Bấm Phát để xem dự báo.' : 'Chưa có dự báo được ghi cho trạm này.'}</Empty></div>}
-        </section>
-        <section className="stream-controls" aria-label="Điều khiển streaming">
-          {live ? <><button type="button" className="primary" onClick={() => setFollow(!follow)}><Icon name={follow ? 'pause' : 'play'} size={16} />{follow ? 'Dừng theo dõi' : 'Theo dõi tiếp'}</button>
-            <span className="timeline-status">{described} · producer điều khiển từ terminal</span></> : <>
-            <div className="play-controls">
-              <button type="button" className="primary" disabled={!frames.length} onClick={() => { if (position >= frames.length) setCursor(0); setPlaying(!active); }}>
-                <Icon name={active ? 'pause' : 'play'} size={16} />{active ? 'Tạm dừng' : 'Phát'}</button>
-              <button type="button" className="icon-button" aria-label="Về đầu" title="Về đầu" onClick={() => { setPlaying(false); setCursor(0); }}><Icon name="reset" size={17} /></button>
-            </div>
-            <label className="timeline"><small>{described}</small><input type="range" min="0" max={frames.length || 1} value={position} disabled={!frames.length} aria-label="Vị trí phát lại"
-              aria-valuetext={`Mốc ${position} trên ${frames.length}${latest ? ` · ${utc(latest.target)}` : ''}`} style={{ '--played': `${100 * position / (frames.length || 1)}%` }}
-              onChange={(event) => { setPlaying(false); setCursor(Number(event.target.value)); }} /><small>{position}/{frames.length}</small></label>
-            <MenuSelect compact label="Tốc độ phát bản ghi" value={speed} choices={ [[1, '1×'], [2, '2×'], [4, '4×']] } onChange={setSpeed} />
-          </>}
+            height={239} decimals={1} detail={(point) => Number.isFinite(point.lead) ? `Dự báo trước ${number(point.lead, 1)} giờ · mốc đích` : 'Mốc đích'} />
+            : <div className="stream-chart-empty"><Empty>{frames.length ? 'Bấm Phát để xem dự báo.' : 'Chưa có dự báo được ghi cho trạm này.'}</Empty></div>}
         </section>
       </div>
+      <section className="stream-network" aria-labelledby="stream-map-title">
+        <header className="stream-section-header">
+          <div><h2 id="stream-map-title">Mạng lưới quan trắc</h2><small>{archive.stations.length} trạm NOAA GHCNh</small></div>
+          <div className="stream-map-tools" ref={setMapTools} />
+        </header>
+        <div className="stream-map-canvas">
+          <StationMap selected={station} onSelect={changeStation} available={!live && current ? Object.keys(current.series) : undefined}
+            stationName={stationTitle} toolsTarget={mapTools} />
+        </div>
+      </section>
     </div>
-    <footer className="stream-ops">
-      <ol className="stream-flow" aria-label="Luồng xử lý">{stages.map(([key, label], index) => <li key={key}>
-        {index !== 0 && <Icon name="arrow" size={14} />}<TechnologyMark name={key} icon="radio" size={16} />{label}
-      </li>)}</ol>
-      <button type="button" className="quiet" onClick={() => setPerformanceOpen(true)} aria-haspopup="dialog">Hiệu năng và nhật ký <Icon name="chevron" size={15} /></button>
-    </footer>
-    {performanceOpen && <Dialog title="Hiệu năng streaming" onClose={() => setPerformanceOpen(false)}><StreamPerformance points={visible} batches={batches} live={live} source={current} /></Dialog>}
+    {performanceOpen && <Dialog drawer title="Hiệu năng và nhật ký" onClose={() => setPerformanceOpen(false)}>
+      <StreamPerformance points={visible} batches={batches} live={live} source={current} />
+    </Dialog>}
   </>;
 }
