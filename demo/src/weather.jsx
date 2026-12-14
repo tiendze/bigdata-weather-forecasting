@@ -355,7 +355,7 @@ export function Weather({ title }) {
   const options = useRead('/api/weather/options', { enabled: liveEnabled });
   const config = options.data;
   const [station, setStation] = useState('VMI0000VVNB');
-  const [selected, setSelected] = useState({ role: '', horizon: 16, date: forecastDate(demoDate), time: '06', compare: '' });
+  const [selected, setSelected] = useState({ role: '', horizon: 16, date: forecastDate(demoDate), time: '06', compare: null });
   const [channel, setChannel] = useState('temperature');
   const [run, setRun] = useState(null);
   const [showActual, setShowActual] = useState(false);
@@ -374,7 +374,8 @@ export function Weather({ title }) {
   const compareChoices = [...new Set([...modelRoles, ...modelList.map(({ role }) => role)])]
     .filter((role) => role !== model?.role)
     .map((role) => ({ role, disabled: !modelList.some((item) => item.role === role && item.horizons.includes(horizon)) }));
-  const compare = compareChoices.some((item) => item.role === selected.compare && !item.disabled) ? selected.compare : '';
+  const requestedCompare = selected.compare ?? (model?.role === 'P-V5' ? 'A' : '');
+  const compare = compareChoices.some((item) => item.role === requestedCompare && !item.disabled) ? requestedCompare : '';
   const first = Date.parse(config?.testStart);
   const last = Date.parse(config?.testEnd) - (horizon ?? 16) * stepHours * hour;
   const minDate = config?.testStart.slice(0, 10) ?? '';

@@ -149,7 +149,7 @@ class WeatherEngine:
 
     @cached_property
     def catalog(self):
-        self.meta
+        demo_stations = set(self.meta["stations"])
         missing = [name for name in RUNTIME if find_spec(name) is None]
         entries, warnings = {}, []
         if missing:
@@ -165,6 +165,10 @@ class WeatherEngine:
                 cfg = read_json(path.with_name("config.json"))
                 role = "P-V1" if cfg["role"] == "P" else cfg["role"]
                 if role not in ROLES:
+                    continue
+                # The same checkpoint root also holds look-back and station-count experiments.
+                stations = cfg["stations"]
+                if cfg["lookback"] in (48, 192, 336) or set(stations) < demo_stations:
                     continue
                 self._compatible(cfg, role)
                 if not is_zipfile(path):

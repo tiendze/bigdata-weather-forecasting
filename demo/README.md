@@ -26,11 +26,9 @@ Trang **Weather Forecast** chạy TorchScript trên CPU của máy mở Vite. C�
 
 Vite mặc định đọc checkpoint từ `checkpoints/` ở gốc repo. Để lưu cấu hình Python trên máy trình chiếu, đặt `BDWF_PYTHON` trong `demo/.env` rồi chạy `npm run dev` như bình thường. Nếu dùng chung checkout giữa Windows và WSL, đặt `BDWF_PYTHON_WINDOWS` trong file này cho đường dẫn tuyệt đối của Python Windows và `BDWF_PYTHON` cho Python bên WSL. Biến `BDWF_PYTHON` đặt trong terminal ưu tiên hơn file. `demo/.env` nằm ngoài Git.
 
-Chép các thư mục checkpoint đã huấn luyện có cả `model.ts` và `config.json` vào `checkpoints/`, hoặc đặt `BDWF_FORECAST_CHECKPOINTS` tới thư mục chứa chúng. Bảng [model_comparison.csv](../results/models/vietnam/summary/model_comparison.csv) mô tả 28 lượt đã đo. Tệp ZIP kết quả trong notebook chỉ chứa JSON/CSV. Nếu output Kaggle của lượt P‑V5 hai ngày còn lưu, lấy hai file trong thư mục bên dưới. [Bản ghi gốc](../results/models/vietnam/factorized/sessions/bda8cf6fe3a7466ab644a3a662fe5977/runs/accuracy/20261210T100146Z_d574480.json)
+Giải nén `checkpoints.zip` ở gốc repo để các thư mục như `checkpoints/A_h16_l96/`, `checkpoints/B_h16_l96/` và `checkpoints/P_h16_l96/` nằm cùng cấp với P‑V2 đến P‑V5. Giữ `model.ts` và `config.json` cùng thư mục. Nếu dùng vị trí khác, đặt `BDWF_FORECAST_CHECKPOINTS` tới thư mục chứa các checkpoint. Thư mục `checkpoints/` nằm ngoài Git.
 
-```text
-/kaggle/working/p-v4-p-v5-full/results/models/vietnam/factorized/sessions/bda8cf6fe3a7466ab644a3a662fe5977/checkpoints/P-V5_h16_l96_291fd7a28288425d8636918a406d1434/
-```
+Với đầy đủ checkpoint, demo cung cấp Baseline A, Baseline B và P‑V1 đến P‑V5 ở các khoảng dự báo 1, 2, 5 và 7 ngày. Demo dùng 96 bước đầu vào và bộ đủ 22 trạm. Thư mục mang tiền tố `P_` cung cấp P‑V1. [Bảng kết quả 28 lượt đo](../results/models/vietnam/summary/model_comparison.csv)
 
 Trên máy trình chiếu, chọn Python đã có PyTorch CPU, NumPy, pandas và PyArrow. Nếu máy chưa có môi trường, người chạy demo có thể tạo venv rồi cài các gói bên dưới từ thư mục gốc repo. Bước cài đặt cần Internet và có thể mất vài phút.
 
@@ -51,7 +49,7 @@ Chạy một cửa sổ để đối chiếu đầu vào với quy tắc của [
 
 Trong PowerShell, dùng `& $env:BDWF_PYTHON` thay cho `"$BDWF_PYTHON"`. JSON in `inputShape`, `outputShape`, `forwardMs` và `parity`. Khi `sameInput` là true, đầu ra chuẩn hóa phải khớp trong dung sai `1e-4`. Khi false, `cutoffCells` cho biết số giá trị nội suy bị loại ở biên thời gian và hai cách tiền xử lý có thể cho kết quả khác nhau.
 
-Sau đó chạy `npm run dev` trong `demo/`. Mở **Ứng dụng → Weather Forecast**, chọn Nội Bài, P‑V5, 2 ngày, ngày 06/01/2024 lúc 06:30 UTC rồi bấm **Tạo dự báo**. Ở mốc lưới 06:00 UTC, đầu vào của bản xuất hiện có không cần loại thêm giá trị nội suy ở biên. Nếu có Baseline A ở cùng horizon, chọn thêm trong **So sánh mô hình**. Mở **Hiển thị quan trắc thực tế** để đánh giá trên các đích có mask hợp lệ và **Chi tiết dự báo** để xem thời gian CPU, hình tensor và nguồn dữ liệu.
+Sau đó chạy `npm run dev` trong `demo/`. Mở **Ứng dụng → Weather Forecast** rồi bấm **Tạo dự báo** với thiết lập mặc định Nội Bài, P‑V5, 2 ngày, ngày 06/01/2024 lúc 06:30 UTC. Demo chọn thêm Baseline A khi có checkpoint cùng khoảng dự báo. Có thể đổi hoặc bỏ lựa chọn trong **So sánh mô hình**. Mở **Hiển thị quan trắc thực tế** để đánh giá trên các đích có mask hợp lệ và **Chi tiết dự báo** để xem thời gian CPU, hình tensor và nguồn dữ liệu.
 
 Mốc phát và toàn bộ target phải nằm trong tập test. Backend giữ đủ token khi chạy Proposed, chỉ trích trạm sau forward. Các ô thiếu ở cuối mỗi kênh dùng giá trị trung bình train trong không gian chuẩn hóa nếu điểm neo bên phải nằm sau mốc lưới cuối. Giờ phát mô phỏng chậm hơn mốc lưới cuối 30 phút vì Spark ghép quan trắc trong khoảng ±30 phút quanh mỗi mốc. Horizon được tính theo số ô lưới 3 giờ, theo đúng cấu hình checkpoint. Bộ trạm và mô hình đã được chọn từ dữ liệu lịch sử. Bản xuất không chứa độ trễ truyền quan trắc của từng trạm. Bản preview tĩnh hỗ trợ xem các trang dashboard đã lưu và hiển thị trạng thái cần backend ở Weather Forecast. [Quy tắc ghép mốc lưới](../src/bdwf/spark/grid.py)
 

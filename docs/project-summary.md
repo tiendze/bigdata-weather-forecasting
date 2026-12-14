@@ -121,6 +121,8 @@ Repo báo MSE/MAE trên dữ liệu chuẩn hóa và MAE/RMSE theo đơn vị v�
 
 ### Độ chính xác trên tập Việt Nam
 
+**Báo cáo chính** chỉ dùng Baseline A (iTransformer), Baseline B (DLinear), P-V1, P-V4 và P-V5 trong phần so sánh mô hình dự báo trên tập Việt Nam.
+
 Bảy mô hình dùng 22 trạm, look-back 96 và seed `2021`. Cả 28 lượt chuẩn khớp commit tập xuất và số điểm chấm tại từng mốc. Bảng dùng kết quả lịch sử cho A, B, P-V2 và P-V3, kết quả P-V1 từ phiên ghép cặp P-V1/P-V4, và kết quả P-V4, P-V5 từ phiên ghép cặp mới nhất. Hai phiên ghép cặp có cùng SHA-256 dữ liệu. Mỗi dòng trong CSV dẫn đến cặp JSON độ chính xác và chi phí. [Bảng đủ 28 lượt](../results/models/vietnam/summary/model_comparison.csv) · [Kết quả P-V2/P-V3](../results/models/vietnam/spatial/comparison.csv)
 
 **MSE chuẩn hóa trên 8 biến**
