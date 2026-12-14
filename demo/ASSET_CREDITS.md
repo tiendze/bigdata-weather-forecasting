@@ -8,7 +8,7 @@ Các asset hiển thị mặc định được đóng gói trong ứng dụng. L
 |---|---|---|
 | `src/assets/iss-philippine-sea.webp` | Phi hành đoàn ISS Expedition 48 chụp ngày 25/06/2016. ISS Crew Earth Observations Facility và Earth Science and Remote Sensing Unit, NASA Johnson Space Center cung cấp ảnh ISS048-E-10018. | [Cloudscape Over the Philippine Sea](https://science.nasa.gov/earth/earth-observatory/cloudscape-over-the-philippine-sea-89100/). [Hướng dẫn NASA](https://www.nasa.gov/nasa-brand-center/images-and-media/) cho phép dùng tư liệu NASA để minh họa giáo dục hoặc cung cấp thông tin theo các điều kiện nêu tại nguồn. BDWF giảm kích thước, mã hóa WebP và phủ lớp tối bằng CSS. |
 
-Ảnh ISS minh họa cho trang Tổng quan. Dữ liệu quan trắc của BDWF đến từ NOAA GHCNh theo trạm. Ảnh ISS không đại diện cho thời tiết hiện tại hay số liệu của một trạm.
+Trang Home dùng ảnh ISS làm nền toàn chiều rộng khu vực nội dung. Tệp WebP 1900 × 1264 được đóng gói trong ứng dụng. Hai lớp gradient CSS giữ chữ dễ đọc trên ảnh. Dữ liệu dự báo theo trạm đến từ NOAA GHCNh.
 
 ## Bản đồ
 
