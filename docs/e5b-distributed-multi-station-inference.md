@@ -14,7 +14,7 @@ docker exec -w /workspace bdwf-tools bash infra/scripts/package_py.sh
 
 e5b_id="$(date -u +%Y%m%dT%H%M%SZ)"
 e5b_session="/e2/e5b/$e5b_id"
-e5b_model="/workspace/checkpoints/P-V5_h8_l96_00fe720f24b945559c682b537480557f"
+e5b_model="/workspace/checkpoints/P-V5_h8_l96"
 e5b_master="$(docker exec bdwf-tools printenv SPARK_MASTER_HOST)"
 e5b_job="/workspace/src/bdwf/experiments/e5b_inference.py"
 e5b_repeats=3

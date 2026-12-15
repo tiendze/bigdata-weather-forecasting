@@ -1,0 +1,1300 @@
+{
+ "app_id": "app-20261215172707-0003",
+ "history_url": "http://localhost:18080",
+ "endpoint": "stages/<stage>/<attempt>/taskList",
+ "source_records": [
+  "20261215T173249Z_f8ea18d.json"
+ ],
+ "fetched_utc": "2026-12-15T17:36:37Z",
+ "workers": [
+  "node-1",
+  "node-2",
+  "node-3"
+ ],
+ "note": "Chỉ các stage suy luận (đọc cửa sổ, forward, ghi dự báo); duration_s là thời gian task do Spark ghi.",
+ "runs": [
+  {
+   "run": 1,
+   "stage_id": 2,
+   "submitted": "2026-12-15T17:27:30.802GMT",
+   "completed": "2026-12-15T17:29:15.720GMT",
+   "failed_tasks": 0,
+   "by_host_locality": [
+    {
+     "host": "laptop-4s5ik2d8.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "tasks": 5,
+     "mean_task_s": 20.294,
+     "max_task_s": 64.762
+    },
+    {
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "ANY",
+     "tasks": 1,
+     "mean_task_s": 6.657,
+     "max_task_s": 6.657
+    },
+    {
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "tasks": 27,
+     "mean_task_s": 3.22,
+     "max_task_s": 7.582
+    },
+    {
+     "host": "teddy.tail61f4d5.ts.net",
+     "locality": "ANY",
+     "tasks": 2,
+     "mean_task_s": 7.917,
+     "max_task_s": 8.625
+    },
+    {
+     "host": "teddy.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "tasks": 13,
+     "mean_task_s": 6.516,
+     "max_task_s": 38.164
+    }
+   ],
+   "tasks": [
+    {
+     "task_id": 2,
+     "host": "teddy.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 38.164,
+     "input_bytes": 2648753
+    },
+    {
+     "task_id": 3,
+     "host": "laptop-4s5ik2d8.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 64.762,
+     "input_bytes": 2593471
+    },
+    {
+     "task_id": 4,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 7.582,
+     "input_bytes": 2620091
+    },
+    {
+     "task_id": 5,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 3.316,
+     "input_bytes": 2536009
+    },
+    {
+     "task_id": 6,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 2.912,
+     "input_bytes": 2454139
+    },
+    {
+     "task_id": 7,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 3.47,
+     "input_bytes": 2434393
+    },
+    {
+     "task_id": 8,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 3.313,
+     "input_bytes": 2410710
+    },
+    {
+     "task_id": 9,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 3.328,
+     "input_bytes": 2403988
+    },
+    {
+     "task_id": 10,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 3.533,
+     "input_bytes": 2399182
+    },
+    {
+     "task_id": 11,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 3.507,
+     "input_bytes": 2395393
+    },
+    {
+     "task_id": 12,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 3.226,
+     "input_bytes": 2338199
+    },
+    {
+     "task_id": 13,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 3.118,
+     "input_bytes": 2310245
+    },
+    {
+     "task_id": 14,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 3.22,
+     "input_bytes": 2307607
+    },
+    {
+     "task_id": 15,
+     "host": "teddy.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 4.662,
+     "input_bytes": 2575956
+    },
+    {
+     "task_id": 16,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 3.317,
+     "input_bytes": 2296237
+    },
+    {
+     "task_id": 17,
+     "host": "teddy.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 3.959,
+     "input_bytes": 2511405
+    },
+    {
+     "task_id": 18,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 3.371,
+     "input_bytes": 2289925
+    },
+    {
+     "task_id": 19,
+     "host": "teddy.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 3.516,
+     "input_bytes": 2493833
+    },
+    {
+     "task_id": 20,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 3.208,
+     "input_bytes": 2251284
+    },
+    {
+     "task_id": 21,
+     "host": "teddy.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 4.129,
+     "input_bytes": 2465754
+    },
+    {
+     "task_id": 22,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 3.509,
+     "input_bytes": 2249069
+    },
+    {
+     "task_id": 23,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 2.935,
+     "input_bytes": 2235563
+    },
+    {
+     "task_id": 24,
+     "host": "teddy.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 3.529,
+     "input_bytes": 2428655
+    },
+    {
+     "task_id": 25,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 2.959,
+     "input_bytes": 2229984
+    },
+    {
+     "task_id": 26,
+     "host": "teddy.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 3.911,
+     "input_bytes": 2419692
+    },
+    {
+     "task_id": 27,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 2.747,
+     "input_bytes": 2192885
+    },
+    {
+     "task_id": 28,
+     "host": "teddy.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 3.935,
+     "input_bytes": 2396078
+    },
+    {
+     "task_id": 29,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 2.826,
+     "input_bytes": 2167590
+    },
+    {
+     "task_id": 30,
+     "host": "laptop-4s5ik2d8.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 10.63,
+     "input_bytes": 2556644
+    },
+    {
+     "task_id": 31,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 2.723,
+     "input_bytes": 2130679
+    },
+    {
+     "task_id": 32,
+     "host": "teddy.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 3.923,
+     "input_bytes": 2318825
+    },
+    {
+     "task_id": 33,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 2.613,
+     "input_bytes": 2119866
+    },
+    {
+     "task_id": 34,
+     "host": "teddy.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 3.918,
+     "input_bytes": 2302801
+    },
+    {
+     "task_id": 35,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 2.605,
+     "input_bytes": 2091555
+    },
+    {
+     "task_id": 36,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 2.739,
+     "input_bytes": 2083231
+    },
+    {
+     "task_id": 37,
+     "host": "teddy.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 3.972,
+     "input_bytes": 2251984
+    },
+    {
+     "task_id": 38,
+     "host": "laptop-4s5ik2d8.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 9.024,
+     "input_bytes": 2510343
+    },
+    {
+     "task_id": 39,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 2.944,
+     "input_bytes": 2034134
+    },
+    {
+     "task_id": 40,
+     "host": "teddy.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 3.262,
+     "input_bytes": 2241798
+    },
+    {
+     "task_id": 41,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 2.662,
+     "input_bytes": 2017174
+    },
+    {
+     "task_id": 42,
+     "host": "teddy.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 3.83,
+     "input_bytes": 2070219
+    },
+    {
+     "task_id": 43,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 2.757,
+     "input_bytes": 1931272
+    },
+    {
+     "task_id": 44,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 2.496,
+     "input_bytes": 1785713
+    },
+    {
+     "task_id": 45,
+     "host": "laptop-4s5ik2d8.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 9.507,
+     "input_bytes": 2468867
+    },
+    {
+     "task_id": 46,
+     "host": "teddy.tail61f4d5.ts.net",
+     "locality": "ANY",
+     "status": "SUCCESS",
+     "duration_s": 8.625,
+     "input_bytes": 2162935
+    },
+    {
+     "task_id": 47,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "ANY",
+     "status": "SUCCESS",
+     "duration_s": 6.657,
+     "input_bytes": 2060505
+    },
+    {
+     "task_id": 48,
+     "host": "laptop-4s5ik2d8.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 7.547,
+     "input_bytes": 2048464
+    },
+    {
+     "task_id": 49,
+     "host": "teddy.tail61f4d5.ts.net",
+     "locality": "ANY",
+     "status": "SUCCESS",
+     "duration_s": 7.208,
+     "input_bytes": 2033223
+    }
+   ]
+  },
+  {
+   "run": 2,
+   "stage_id": 13,
+   "submitted": "2026-12-15T17:29:43.231GMT",
+   "completed": "2026-12-15T17:30:54.493GMT",
+   "failed_tasks": 0,
+   "by_host_locality": [
+    {
+     "host": "laptop-4s5ik2d8.tail61f4d5.ts.net",
+     "locality": "ANY",
+     "tasks": 1,
+     "mean_task_s": 7.982,
+     "max_task_s": 7.982
+    },
+    {
+     "host": "laptop-4s5ik2d8.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "tasks": 8,
+     "mean_task_s": 7.534,
+     "max_task_s": 9.048
+    },
+    {
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "tasks": 25,
+     "mean_task_s": 2.576,
+     "max_task_s": 3.266
+    },
+    {
+     "host": "teddy.tail61f4d5.ts.net",
+     "locality": "ANY",
+     "tasks": 1,
+     "mean_task_s": 7.085,
+     "max_task_s": 7.085
+    },
+    {
+     "host": "teddy.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "tasks": 13,
+     "mean_task_s": 4.32,
+     "max_task_s": 5.842
+    }
+   ],
+   "tasks": [
+    {
+     "task_id": 149,
+     "host": "laptop-4s5ik2d8.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 9.048,
+     "input_bytes": 2593471
+    },
+    {
+     "task_id": 150,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 3.266,
+     "input_bytes": 2620091
+    },
+    {
+     "task_id": 151,
+     "host": "teddy.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 5.842,
+     "input_bytes": 2648753
+    },
+    {
+     "task_id": 152,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 3.062,
+     "input_bytes": 2536009
+    },
+    {
+     "task_id": 153,
+     "host": "teddy.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 4.496,
+     "input_bytes": 2575956
+    },
+    {
+     "task_id": 154,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 2.672,
+     "input_bytes": 2454139
+    },
+    {
+     "task_id": 155,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 2.761,
+     "input_bytes": 2434393
+    },
+    {
+     "task_id": 156,
+     "host": "laptop-4s5ik2d8.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 7.2,
+     "input_bytes": 2556644
+    },
+    {
+     "task_id": 157,
+     "host": "teddy.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 4.293,
+     "input_bytes": 2511405
+    },
+    {
+     "task_id": 158,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 2.878,
+     "input_bytes": 2410710
+    },
+    {
+     "task_id": 159,
+     "host": "teddy.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 4.262,
+     "input_bytes": 2493833
+    },
+    {
+     "task_id": 160,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 2.671,
+     "input_bytes": 2403988
+    },
+    {
+     "task_id": 161,
+     "host": "laptop-4s5ik2d8.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 8.527,
+     "input_bytes": 2510343
+    },
+    {
+     "task_id": 162,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 2.781,
+     "input_bytes": 2399182
+    },
+    {
+     "task_id": 163,
+     "host": "teddy.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 4.315,
+     "input_bytes": 2465754
+    },
+    {
+     "task_id": 164,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 2.707,
+     "input_bytes": 2395393
+    },
+    {
+     "task_id": 165,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 2.708,
+     "input_bytes": 2338199
+    },
+    {
+     "task_id": 166,
+     "host": "teddy.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 4.197,
+     "input_bytes": 2428655
+    },
+    {
+     "task_id": 167,
+     "host": "laptop-4s5ik2d8.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 8.984,
+     "input_bytes": 2468867
+    },
+    {
+     "task_id": 168,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 2.759,
+     "input_bytes": 2310245
+    },
+    {
+     "task_id": 169,
+     "host": "teddy.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 4.303,
+     "input_bytes": 2419692
+    },
+    {
+     "task_id": 170,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 2.701,
+     "input_bytes": 2307607
+    },
+    {
+     "task_id": 171,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 2.691,
+     "input_bytes": 2296237
+    },
+    {
+     "task_id": 172,
+     "host": "teddy.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 4.218,
+     "input_bytes": 2396078
+    },
+    {
+     "task_id": 173,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 2.586,
+     "input_bytes": 2289925
+    },
+    {
+     "task_id": 174,
+     "host": "laptop-4s5ik2d8.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 6.726,
+     "input_bytes": 2162935
+    },
+    {
+     "task_id": 175,
+     "host": "teddy.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 4.212,
+     "input_bytes": 2318825
+    },
+    {
+     "task_id": 176,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 2.532,
+     "input_bytes": 2251284
+    },
+    {
+     "task_id": 177,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 2.233,
+     "input_bytes": 2249069
+    },
+    {
+     "task_id": 178,
+     "host": "teddy.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 4.108,
+     "input_bytes": 2302801
+    },
+    {
+     "task_id": 179,
+     "host": "laptop-4s5ik2d8.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 6.787,
+     "input_bytes": 2060505
+    },
+    {
+     "task_id": 180,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 2.547,
+     "input_bytes": 2235563
+    },
+    {
+     "task_id": 181,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 2.542,
+     "input_bytes": 2229984
+    },
+    {
+     "task_id": 182,
+     "host": "teddy.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 4.099,
+     "input_bytes": 2251984
+    },
+    {
+     "task_id": 183,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 2.453,
+     "input_bytes": 2192885
+    },
+    {
+     "task_id": 184,
+     "host": "laptop-4s5ik2d8.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 6.557,
+     "input_bytes": 2048464
+    },
+    {
+     "task_id": 185,
+     "host": "teddy.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 3.994,
+     "input_bytes": 2241798
+    },
+    {
+     "task_id": 186,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 2.509,
+     "input_bytes": 2167590
+    },
+    {
+     "task_id": 187,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 2.5,
+     "input_bytes": 2130679
+    },
+    {
+     "task_id": 188,
+     "host": "teddy.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 3.821,
+     "input_bytes": 2070219
+    },
+    {
+     "task_id": 189,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 1.91,
+     "input_bytes": 2119866
+    },
+    {
+     "task_id": 190,
+     "host": "laptop-4s5ik2d8.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 6.442,
+     "input_bytes": 2033223
+    },
+    {
+     "task_id": 191,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 2.335,
+     "input_bytes": 2091555
+    },
+    {
+     "task_id": 192,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 1.947,
+     "input_bytes": 2083231
+    },
+    {
+     "task_id": 193,
+     "host": "teddy.tail61f4d5.ts.net",
+     "locality": "ANY",
+     "status": "SUCCESS",
+     "duration_s": 7.085,
+     "input_bytes": 2034134
+    },
+    {
+     "task_id": 194,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 2.323,
+     "input_bytes": 2017174
+    },
+    {
+     "task_id": 195,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 2.314,
+     "input_bytes": 1931272
+    },
+    {
+     "task_id": 196,
+     "host": "laptop-4s5ik2d8.tail61f4d5.ts.net",
+     "locality": "ANY",
+     "status": "SUCCESS",
+     "duration_s": 7.982,
+     "input_bytes": 1785713
+    }
+   ]
+  },
+  {
+   "run": 3,
+   "stage_id": 24,
+   "submitted": "2026-12-15T17:31:17.666GMT",
+   "completed": "2026-12-15T17:32:21.933GMT",
+   "failed_tasks": 0,
+   "by_host_locality": [
+    {
+     "host": "laptop-4s5ik2d8.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "tasks": 8,
+     "mean_task_s": 7.758,
+     "max_task_s": 10.549
+    },
+    {
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "tasks": 26,
+     "mean_task_s": 2.472,
+     "max_task_s": 3.197
+    },
+    {
+     "host": "teddy.tail61f4d5.ts.net",
+     "locality": "ANY",
+     "tasks": 1,
+     "mean_task_s": 5.2,
+     "max_task_s": 5.2
+    },
+    {
+     "host": "teddy.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "tasks": 13,
+     "mean_task_s": 4.242,
+     "max_task_s": 5.492
+    }
+   ],
+   "tasks": [
+    {
+     "task_id": 296,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 3.02,
+     "input_bytes": 2620091
+    },
+    {
+     "task_id": 297,
+     "host": "laptop-4s5ik2d8.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 10.549,
+     "input_bytes": 2593471
+    },
+    {
+     "task_id": 298,
+     "host": "teddy.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 5.492,
+     "input_bytes": 2648753
+    },
+    {
+     "task_id": 299,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 3.197,
+     "input_bytes": 2536009
+    },
+    {
+     "task_id": 300,
+     "host": "teddy.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 4.895,
+     "input_bytes": 2575956
+    },
+    {
+     "task_id": 301,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 2.779,
+     "input_bytes": 2454139
+    },
+    {
+     "task_id": 302,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 2.769,
+     "input_bytes": 2434393
+    },
+    {
+     "task_id": 303,
+     "host": "teddy.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 3.683,
+     "input_bytes": 2511405
+    },
+    {
+     "task_id": 304,
+     "host": "laptop-4s5ik2d8.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 8.138,
+     "input_bytes": 2556644
+    },
+    {
+     "task_id": 305,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 2.314,
+     "input_bytes": 2410710
+    },
+    {
+     "task_id": 306,
+     "host": "teddy.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 4.41,
+     "input_bytes": 2493833
+    },
+    {
+     "task_id": 307,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 2.264,
+     "input_bytes": 2403988
+    },
+    {
+     "task_id": 308,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 2.418,
+     "input_bytes": 2399182
+    },
+    {
+     "task_id": 309,
+     "host": "teddy.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 4.254,
+     "input_bytes": 2465754
+    },
+    {
+     "task_id": 310,
+     "host": "laptop-4s5ik2d8.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 7.36,
+     "input_bytes": 2510343
+    },
+    {
+     "task_id": 311,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 2.825,
+     "input_bytes": 2395393
+    },
+    {
+     "task_id": 312,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 2.564,
+     "input_bytes": 2338199
+    },
+    {
+     "task_id": 313,
+     "host": "teddy.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 4.186,
+     "input_bytes": 2428655
+    },
+    {
+     "task_id": 314,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 2.475,
+     "input_bytes": 2310245
+    },
+    {
+     "task_id": 315,
+     "host": "laptop-4s5ik2d8.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 8.285,
+     "input_bytes": 2468867
+    },
+    {
+     "task_id": 316,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 2.242,
+     "input_bytes": 2307607
+    },
+    {
+     "task_id": 317,
+     "host": "teddy.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 4.117,
+     "input_bytes": 2419692
+    },
+    {
+     "task_id": 318,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 2.625,
+     "input_bytes": 2296237
+    },
+    {
+     "task_id": 319,
+     "host": "teddy.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 4.189,
+     "input_bytes": 2396078
+    },
+    {
+     "task_id": 320,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 2.546,
+     "input_bytes": 2289925
+    },
+    {
+     "task_id": 321,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 2.201,
+     "input_bytes": 2251284
+    },
+    {
+     "task_id": 322,
+     "host": "laptop-4s5ik2d8.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 8.158,
+     "input_bytes": 2162935
+    },
+    {
+     "task_id": 323,
+     "host": "teddy.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 4.081,
+     "input_bytes": 2318825
+    },
+    {
+     "task_id": 324,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 2.633,
+     "input_bytes": 2249069
+    },
+    {
+     "task_id": 325,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 2.143,
+     "input_bytes": 2235563
+    },
+    {
+     "task_id": 326,
+     "host": "teddy.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 4.001,
+     "input_bytes": 2302801
+    },
+    {
+     "task_id": 327,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 2.537,
+     "input_bytes": 2229984
+    },
+    {
+     "task_id": 328,
+     "host": "laptop-4s5ik2d8.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 6.587,
+     "input_bytes": 2060505
+    },
+    {
+     "task_id": 329,
+     "host": "teddy.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 4.089,
+     "input_bytes": 2251984
+    },
+    {
+     "task_id": 330,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 2.175,
+     "input_bytes": 2192885
+    },
+    {
+     "task_id": 331,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 2.82,
+     "input_bytes": 2167590
+    },
+    {
+     "task_id": 332,
+     "host": "teddy.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 3.988,
+     "input_bytes": 2241798
+    },
+    {
+     "task_id": 333,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 2.767,
+     "input_bytes": 2130679
+    },
+    {
+     "task_id": 334,
+     "host": "laptop-4s5ik2d8.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 5.81,
+     "input_bytes": 2048464
+    },
+    {
+     "task_id": 335,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 2.209,
+     "input_bytes": 2119866
+    },
+    {
+     "task_id": 336,
+     "host": "teddy.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 3.766,
+     "input_bytes": 2070219
+    },
+    {
+     "task_id": 337,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 2.168,
+     "input_bytes": 2091555
+    },
+    {
+     "task_id": 338,
+     "host": "laptop-4s5ik2d8.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 7.174,
+     "input_bytes": 2033223
+    },
+    {
+     "task_id": 339,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 2.181,
+     "input_bytes": 2083231
+    },
+    {
+     "task_id": 340,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 2.374,
+     "input_bytes": 2034134
+    },
+    {
+     "task_id": 341,
+     "host": "teddy.tail61f4d5.ts.net",
+     "locality": "ANY",
+     "status": "SUCCESS",
+     "duration_s": 5.2,
+     "input_bytes": 2017174
+    },
+    {
+     "task_id": 342,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 1.873,
+     "input_bytes": 1931272
+    },
+    {
+     "task_id": 343,
+     "host": "laptop-bottb07g.tail61f4d5.ts.net",
+     "locality": "NODE_LOCAL",
+     "status": "SUCCESS",
+     "duration_s": 2.148,
+     "input_bytes": 1785713
+    }
+   ]
+  }
+ ]
+}
