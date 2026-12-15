@@ -121,6 +121,7 @@
 .weather-form-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 11px; min-height: 68px; padding-bottom: 4px; }
 .weather-form-controls > .menu-select { flex: 0 1 178px; min-width: 135px; }
 .weather-form-controls > .field { flex: 0 1 118px; min-width: 92px; }
+.weather-form-controls > .field:nth-child(2) { flex-basis: 130px; }
 .weather-form-controls > .field:nth-child(3) { flex-basis: 126px; }
 .weather-form-controls > .field:nth-child(4) { flex-basis: 150px; min-width: 125px; }
 .weather-form-controls > .field:nth-child(5) { flex-basis: 120px; }

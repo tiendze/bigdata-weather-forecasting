@@ -9,9 +9,10 @@ import { caseScores, forecastConnections, forecastDate, forecastDays, forecastMa
 import forecastArrow from './assets/weather/arrow.svg';
 import './weather.css';
 
-const variants = { A: 'Baseline A', B: 'Baseline B' };
-const modelRoles = ['A', 'B', 'P-V1', 'P-V2', 'P-V3', 'P-V4', 'P-V5'];
-const label = (role) => variants[role] ?? role;
+// Presentation names only. Roles, checkpoint folders and result files keep the original IDs.
+const variants = { 'P-V5': 'Main Proposed', A: 'Baseline A', B: 'Baseline B', 'P-V1': 'P-V1', 'P-V4': 'P-V2' };
+const modelRoles = Object.keys(variants);
+const label = (role) => variants[role];
 const variables = { ...channels, wind_dir_sin: ['Hướng gió (sin)', '1'], wind_dir_cos: ['Hướng gió (cos)', '1'] };
 const weatherTabs = [
   ['temperature', 'Nhiệt độ', 'thermometer'], ['relative_humidity', 'Độ ẩm', 'droplet'],
@@ -366,12 +367,12 @@ export function Weather({ title }) {
   const request = useRef(null);
   useEffect(() => () => request.current?.abort(), []);
 
-  const modelList = config?.models ?? [];
+  const modelList = modelRoles.flatMap((role) => config?.models.find((item) => item.role === role) ?? []);
   const model = modelList.find(({ role }) => role === selected.role) ??
     modelList.find(({ role, horizons }) => role === 'P-V5' && horizons.includes(16)) ?? modelList.find(({ role }) => role === 'P-V5') ?? modelList[0];
   const horizon = model?.horizons.includes(selected.horizon) ? selected.horizon : model?.horizons[0];
   const stepHours = config?.stepHours ?? 3;
-  const compareChoices = [...new Set([...modelRoles, ...modelList.map(({ role }) => role)])]
+  const compareChoices = modelRoles
     .filter((role) => role !== model?.role)
     .map((role) => ({ role, disabled: !modelList.some((item) => item.role === role && item.horizons.includes(horizon)) }));
   const requestedCompare = selected.compare ?? (model?.role === 'P-V5' ? 'A' : '');

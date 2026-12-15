@@ -28,7 +28,7 @@ Vite mặc định đọc checkpoint từ `checkpoints/` ở gốc repo. Để l
 
 Giải nén `checkpoints.zip` ở gốc repo để các thư mục như `checkpoints/A_h16_l96/`, `checkpoints/B_h16_l96/` và `checkpoints/P_h16_l96/` nằm cùng cấp với P‑V2 đến P‑V5. Giữ `model.ts` và `config.json` cùng thư mục. Nếu dùng vị trí khác, đặt `BDWF_FORECAST_CHECKPOINTS` tới thư mục chứa các checkpoint. Thư mục `checkpoints/` nằm ngoài Git.
 
-Với đầy đủ checkpoint, demo cung cấp Baseline A, Baseline B và P‑V1 đến P‑V5 ở các khoảng dự báo 1, 2, 5 và 7 ngày. Demo dùng 96 bước đầu vào và bộ đủ 22 trạm. Thư mục mang tiền tố `P_` cung cấp P‑V1. [Bảng kết quả 28 lượt đo](../results/models/vietnam/summary/model_comparison.csv)
+Với đầy đủ checkpoint, giao diện cung cấp Main Proposed, Baseline A, Baseline B, P‑V1 và P‑V2 ở các khoảng dự báo 1, 2, 5 và 7 ngày. Đây là tên trình bày: **Main Proposed** là checkpoint `P-V5_*`, **P‑V2** trên giao diện là checkpoint `P-V4_*`. Giao diện ẩn `P-V2_*` và `P-V3_*` gốc. Checkpoint ID trong **Chi tiết dự báo** và bảng kết quả giữ mã gốc. Demo dùng 96 bước đầu vào và bộ đủ 22 trạm. Thư mục mang tiền tố `P_` cung cấp P‑V1. [Bảng kết quả 28 lượt đo](../results/models/vietnam/summary/model_comparison.csv)
 
 Trên máy trình chiếu, chọn Python đã có PyTorch CPU, NumPy, pandas và PyArrow. Nếu máy chưa có môi trường, người chạy demo có thể tạo venv rồi cài các gói bên dưới từ thư mục gốc repo. Bước cài đặt cần Internet và có thể mất vài phút.
 
@@ -49,7 +49,7 @@ Chạy một cửa sổ để đối chiếu đầu vào với quy tắc của [
 
 Trong PowerShell, dùng `& $env:BDWF_PYTHON` thay cho `"$BDWF_PYTHON"`. JSON in `inputShape`, `outputShape`, `forwardMs` và `parity`. Khi `sameInput` là true, đầu ra chuẩn hóa phải khớp trong dung sai `1e-4`. Khi false, `cutoffCells` cho biết số giá trị nội suy bị loại ở biên thời gian và hai cách tiền xử lý có thể cho kết quả khác nhau.
 
-Sau đó chạy `npm run dev` trong `demo/`. Mở **Ứng dụng → Weather Forecast** rồi bấm **Tạo dự báo** với thiết lập mặc định Nội Bài, P‑V5, 2 ngày, ngày 06/01/2024 lúc 06:30 UTC. Demo chọn thêm Baseline A khi có checkpoint cùng khoảng dự báo. Có thể đổi hoặc bỏ lựa chọn trong **So sánh mô hình**. Mở **Hiển thị quan trắc thực tế** để đánh giá trên các đích có mask hợp lệ và **Chi tiết dự báo** để xem thời gian CPU, hình tensor và nguồn dữ liệu.
+Sau đó chạy `npm run dev` trong `demo/`. Mở **Ứng dụng → Weather Forecast** rồi bấm **Tạo dự báo** với thiết lập mặc định Nội Bài, Main Proposed (P‑V5), 2 ngày, ngày 06/01/2024 lúc 06:30 UTC. Demo chọn thêm Baseline A khi có checkpoint cùng khoảng dự báo. Có thể đổi hoặc bỏ lựa chọn trong **So sánh mô hình**. Mở **Hiển thị quan trắc thực tế** để đánh giá trên các đích có mask hợp lệ và **Chi tiết dự báo** để xem thời gian CPU, hình tensor và nguồn dữ liệu.
 
 Mốc phát và toàn bộ target phải nằm trong tập test. Backend giữ đủ token khi chạy Proposed, chỉ trích trạm sau forward. Các ô thiếu ở cuối mỗi kênh dùng giá trị trung bình train trong không gian chuẩn hóa nếu điểm neo bên phải nằm sau mốc lưới cuối. Giờ phát mô phỏng chậm hơn mốc lưới cuối 30 phút vì Spark ghép quan trắc trong khoảng ±30 phút quanh mỗi mốc. Horizon được tính theo số ô lưới 3 giờ, theo đúng cấu hình checkpoint. Bộ trạm và mô hình đã được chọn từ dữ liệu lịch sử. Bản xuất không chứa độ trễ truyền quan trắc của từng trạm. Bản preview tĩnh hỗ trợ xem các trang dashboard đã lưu và hiển thị trạng thái cần backend ở Weather Forecast. [Quy tắc ghép mốc lưới](../src/bdwf/spark/grid.py)
 
