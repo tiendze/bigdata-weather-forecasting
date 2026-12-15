@@ -394,7 +394,6 @@ export function Weather({ title }) {
     const gridTime = Date.parse(`${date}T${item}:00:00Z`);
     return [item, new Date(gridTime + lag * 60000).toISOString().slice(11, 16)];
   });
-  const [ , issueTime] = issueChoices.find(([value]) => value === time) ?? [];
   const models = [model?.role, ...(compare ? [compare] : [])];
   const key = JSON.stringify([gridAt, horizon, models]);
   const current = run?.key === key ? run : null;
@@ -442,8 +441,6 @@ export function Weather({ title }) {
   return <>
     <header className="page-heading weather-heading">
       <h1 lang="en">{title}</h1>
-      <div className="weather-mode"><strong className="weather-eyebrow">Mô phỏng lịch sử</strong>
-        <span>{date && issueTime ? `${forecastDate(date)} · ${issueTime} UTC` : 'UTC'}</span></div>
     </header>
     <section className="weather-form-panel" aria-label="Thiết lập dự báo">
       <form onSubmit={submit}>

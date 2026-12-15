@@ -91,39 +91,31 @@
   width: 24px; min-width: 24px; min-height: 24px; border: 1px solid var(--line);
   border-radius: 5px; background: var(--control-fill); color: var(--primary);
 }
-.shell[data-view='weather'] .sidebar img { display: block; max-width: 100%; max-height: 100%; }
-:root[data-theme='dark'] .shell[data-view='weather'] .sidebar img { filter: brightness(0) saturate(100%) invert(83%) sepia(26%) saturate(539%) hue-rotate(102deg); }
-.weather-brand-caption, .weather-sidebar-context, .weather-eyebrow {
+.weather-eyebrow {
   color: var(--primary);
   font-size: 10px;
   font-weight: 650;
   letter-spacing: .8px;
   text-transform: uppercase;
 }
-.weather-brand-caption { margin-top: 4px; color: var(--text-secondary); font-size: 9px; letter-spacing: 1.1px; }
 .shell[data-view='weather'] .sidebar nav { margin-top: 39px; gap: 22px; }
 .shell[data-view='weather'] .sidebar-nav-group { gap: 7px; }
 .shell[data-view='weather'] .sidebar-nav-label { padding: 0; font-size: 10px; font-weight: 600; letter-spacing: 1.05px; text-transform: uppercase; }
 .shell[data-view='weather'] .sidebar nav a { min-height: 42px; font-size: 13px; font-weight: 500; border-radius: 0; color: var(--text); }
 .shell[data-view='weather'] .sidebar nav a[aria-current='page'] { color: var(--primary); font-weight: 600; }
-.shell[data-view='weather'] .sidebar nav img { width: 16px; height: 16px; object-fit: contain; flex: none; }
 .shell[data-view='weather'] .sidebar-footer { padding-inline: 0; }
 .shell[data-view='weather'] .theme-switch {
-  order: -1; width: 100%; grid-template-columns: repeat(3, minmax(0, 1fr));
-  padding: 3px 4px; margin: 0 0 20px; border: 0; border-radius: 7px;
+  order: -1; margin: 0 0 20px; border-color: transparent; border-radius: 7px;
 }
-.shell[data-view='weather'] .theme-switch button { width: 100%; min-width: 28px; height: 24px; border: 1px solid transparent; border-radius: 4px; }
+.shell[data-view='weather'] .theme-switch button { border: 1px solid transparent; border-radius: 4px; }
 .shell[data-view='weather'] .theme-switch button[aria-pressed='true'] { background: var(--weather-theme-selected); border-color: var(--weather-theme-border); }
 .shell[data-view='weather'] .connection { font-size: 11px; }
 .shell[data-view='weather'] .connection::before { border-radius: 0; }
-.weather-sidebar-context { color: var(--text-secondary); font-size: 9px; letter-spacing: .5px; }
-.shell[data-view='weather'][data-sidebar='collapsed'] :is(.weather-brand-caption, .weather-sidebar-context) { display: none; }
 .shell[data-view='weather'][data-sidebar='collapsed'] > .sidebar { padding-inline: 0; }
 
 .shell[data-view='weather'] > main { padding: 26px var(--weather-gutter) 26px; }
 .page-weather { gap: 24px; }
 .page-weather .weather-heading { min-height: 60px; }
-.weather-mode { display: grid; gap: 3px; min-width: min(244px, 35%); padding: 7px 12px; background: var(--active-fill); font-size: 12px; line-height: 1.25; }
 
 .weather-form-panel { min-width: 0; position: relative; z-index: 2; }
 .weather-form-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 11px; min-height: 68px; padding-bottom: 4px; }
@@ -435,13 +427,9 @@
   .weather-compare-panel { inset-inline-end: 0; }
 }
 
-.shell[data-view='weather'][data-sidebar='collapsed'] .theme-switch { width: auto; grid-template-columns: minmax(28px, 1fr); }
-
 @media (max-width: 960px) {
   .shell[data-view='weather'] > .sidebar { padding-inline: 0; }
   .shell[data-view='weather'] .connection { font-size: 0; gap: 0; }
-  .shell[data-view='weather'] .theme-switch { width: auto; grid-template-columns: minmax(28px, 1fr); }
-  .shell[data-view='weather'] :is(.weather-brand-caption, .weather-sidebar-context) { display: none; }
   .weather-on-demand { grid-template-columns: minmax(0, 1fr); }
   .weather-stack, .weather-map { grid-area: auto; }
   .weather-map { order: 1; }
@@ -449,7 +437,6 @@
 @media (max-width: 700px) {
   .shell[data-view='weather'] { --weather-gutter: 13px; }
   .weather-compare-panel { inset-inline: 0 auto; }
-  .weather-mode { min-width: 0; }
   .weather-hero { grid-template-columns: 1fr; }
   .weather-hero-station::before, .weather-hero-station::after { left: 30px; }
   .weather-day { gap: 5px; padding-inline: 6px; }

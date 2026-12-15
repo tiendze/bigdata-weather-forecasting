@@ -17,7 +17,6 @@ const views = {
   stream: { name: 'Streaming Forecast', icon: 'radio', Component: Streaming },
 };
 const groups = [['Applications', ['home', 'weather']], ['Big Data Operations', ['cluster', 'stream']]];
-const weatherIcons = import.meta.glob('./assets/weather/{weather,cluster,stream}.svg', { eager: true, import: 'default', query: '?url' });
 const route = () => Object.hasOwn(views, window.location.hash.slice(1)) ? window.location.hash.slice(1) : 'home';
 
 function App() {
@@ -41,12 +40,7 @@ function App() {
   const mode = modes[view];
   useEffect(() => { document.title = `${name} · BDWF`; }, [name]);
 
-  const isWeather = view === 'weather';
   const sidebarAction = collapsed ? 'Expand sidebar' : 'Collapse sidebar';
-  const navIcon = (id, fallback) => {
-    const url = isWeather && weatherIcons[`./assets/weather/${id}.svg`];
-    return url ? <img alt="" src={url} /> : <Icon name={fallback} />;
-  };
 
   return <div className="shell" data-view={view} data-sidebar={collapsed ? 'collapsed' : 'expanded'}>
     <aside className="sidebar" lang="en">
@@ -60,16 +54,14 @@ function App() {
           <Icon name={collapsed ? 'sidebarOpen' : 'sidebarClose'} size={17} />
         </button>
       </div>
-      {isWeather && <small className="weather-brand-caption">Meteorological Data</small>}
       <nav id="dashboard-navigation" aria-label="Dashboard navigation">{groups.map(([group, keys]) => <div className="sidebar-nav-group" role="group" aria-label={group} key={group}>
         <span className="sidebar-nav-label">{group}</span>
         {keys.map((id) => <a href={`#${id}`} key={id} title={views[id].name} aria-current={view === id ? 'page' : undefined}>
-          {navIcon(id, views[id].icon)}<span>{views[id].name}</span></a>)}
+          <Icon name={views[id].icon} /><span>{views[id].name}</span></a>)}
       </div>)}</nav>
       <div className="sidebar-footer">
         <span className="connection" data-connected={connected} data-partial={partial}>{connectivity}</span>
         {mode && <small>{MODES[mode]}</small>}
-        {isWeather && <small className="weather-sidebar-context">Historical Simulation · UTC</small>}
         <ThemeSwitcher />
       </div>
     </aside>
