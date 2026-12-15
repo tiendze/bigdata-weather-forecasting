@@ -72,10 +72,13 @@ Bảng tài nguyên trên lấy từ lượt đầu của cấu hình ba worker 
 
 ## Độ chính xác trên tập Việt Nam
 
+**Climatology** là mốc so sánh thống kê. Với mỗi trạm và kênh, dự báo tại một mốc đích bằng trung bình quan trắc thật của cùng tháng và giờ UTC trong tập train 2010–2021. Khi ô lịch thiếu quan trắc train, dùng trung bình cùng giờ qua các tháng, sau đó dùng trung bình toàn tập train của cột nếu cần. Phép chấm dùng cùng cửa sổ test 2024–2025, mask quan trắc và bốn mốc 1, 2, 5, 7 ngày như các mô hình dưới đây. Chạy `python -m bdwf.ml.climatology --data data/vn_3h` trong môi trường Python của repo để ghi kết quả. [Mã Climatology](../src/bdwf/ml/climatology.py) · [Mục lục kết quả](../results/README.md#kết-quả-mô-hình)
+
 Hai baseline và bốn biến thể Proposed dùng cùng 22 trạm, cửa sổ đầu vào 96 bước và các điểm đích có quan trắc thật. Mỗi mốc dự báo có checkpoint riêng. Bảng tổng hợp lưu kết quả từ nhiều phiên Kaggle với cùng seed và metadata tập dữ liệu. Cặp P-V4/P-V5 được đo trực tiếp trong cùng phiên. [Bảng mô hình và đường dẫn tới JSON gốc](../results/models/vietnam/summary/model_comparison.csv) · [Phiên P-V4/P-V5](../results/models/vietnam/factorized/sessions/bda8cf6fe3a7466ab644a3a662fe5977/summary.csv)
 
 | Mô hình | MSE 1 ngày | MSE 2 ngày | MSE 5 ngày | MSE 7 ngày |
 |---|---:|---:|---:|---:|
+| Climatology | 0,61596 | 0,61583 | 0,61608 | 0,61636 |
 | Baseline A | 0,41245 | 0,47945 | 0,57217 | 0,59407 |
 | Baseline B | 0,44834 | 0,50393 | 0,57432 | 0,59324 |
 | P-V1 | 0,41281 | 0,47266 | 0,56310 | 0,59085 |
@@ -85,6 +88,7 @@ Hai baseline và bốn biến thể Proposed dùng cùng 22 trạm, cửa sổ �
 
 | Mô hình | RMSE nhiệt độ 1 ngày (°C) | 2 ngày (°C) | 5 ngày (°C) | 7 ngày (°C) |
 |---|---:|---:|---:|---:|
+| Climatology | 2,554 | 2,552 | 2,551 | 2,551 |
 | Baseline A | 1,541 | 1,893 | 2,352 | 2,460 |
 | Baseline B | 1,761 | 2,044 | 2,405 | 2,501 |
 | P-V1 | 1,533 | 1,833 | 2,303 | 2,436 |
@@ -92,7 +96,9 @@ Hai baseline và bốn biến thể Proposed dùng cùng 22 trạm, cửa sổ �
 | P-V4 | 1,538 | 1,829 | 2,315 | 2,418 |
 | P-V5 | **1,506** | **1,803** | 2,300 | 2,407 |
 
-P-V5 đạt MSE đa biến thấp nhất ở cả bốn mốc. Khi chỉ xét RMSE nhiệt độ, P-V5 dẫn đầu ở 1 và 2 ngày, còn P-V2 dẫn đầu ở 5 và 7 ngày. P-V4 và P-V2 đổi thứ tự theo mốc đối với MSE. Cặp P-V4/P-V5 cho thấy embedding vị trí giảm MSE ở bốn mốc trong cùng phiên. Các khác biệt phải được hiểu trong giới hạn một seed. [Kết quả gốc và điều kiện so sánh](../results/models/vietnam/summary/model_comparison.csv) · [So sánh P-V4/P-V5 trong cùng phiên](../results/models/vietnam/factorized/sessions/bda8cf6fe3a7466ab644a3a662fe5977/summary.csv)
+P-V5 đạt MSE đa biến thấp nhất ở cả bốn mốc. So với Climatology, P-V5 giảm MSE lần lượt **34,15%, 24,45%, 8,95% và 5,36%** ở mốc 1, 2, 5 và 7 ngày. Hai phương pháp khớp bản dữ liệu, thứ tự 22 trạm, phân chia theo thời gian và số điểm chấm của từng biến ở mỗi mốc. [Bản ghi Climatology](../results/models/vietnam/climatology/20261215T172805Z_f8ea18d.json) · [Kết quả P-V5](../results/models/vietnam/summary/model_comparison.csv)
+
+Khi chỉ xét RMSE nhiệt độ, P-V5 dẫn đầu ở 1 và 2 ngày, còn P-V2 dẫn đầu ở 5 và 7 ngày. P-V4 và P-V2 đổi thứ tự theo mốc đối với MSE. Cặp P-V4/P-V5 cho thấy embedding vị trí giảm MSE ở bốn mốc trong cùng phiên. Kết quả của các mô hình học được ghi nhận với một seed. [Kết quả gốc và điều kiện so sánh](../results/models/vietnam/summary/model_comparison.csv) · [So sánh P-V4/P-V5 trong cùng phiên](../results/models/vietnam/factorized/sessions/bda8cf6fe3a7466ab644a3a662fe5977/summary.csv)
 
 Thử nghiệm bổ sung về look-back dùng các cửa sổ 48, 96, 192 và 336 bước ở mốc dự báo 2 ngày trên cùng điểm đích. Với Proposed gốc, MSE thấp nhất trong thang này ở 192 bước. Cấu hình chính giữ 96 bước để so các phương pháp theo giao thức đã chọn. Thử nghiệm số trạm ghi riêng chấm lại dự báo trên tập con và huấn luyện trên tập con. MSE giữa các nhóm có số trạm khác nhau đi kèm thay đổi nhóm đích, nên kết quả này không thay thế phép chấm với cùng sáu trạm trong X3. [Kết quả look-back](../results/models/vietnam/summary/lookback.csv) · [Thử nghiệm số trạm](../results/models/vietnam/summary/stations.csv)
 

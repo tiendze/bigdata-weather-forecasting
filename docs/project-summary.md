@@ -78,10 +78,11 @@ Task 5 dùng khoảng **2010–2012**, với train từ **01/2010 đến 06/2011
 
 Đã dựng và xuất tập **26.304 mốc giờ, 66 trạm và 528 token**. Bản ghi ngày 10/12/2026 xác nhận export đạt kiểm tra, với **78,25%** ô có quan trắc gốc. [Bản ghi export](../results/pipeline/export/20261210T161136Z_18ed638.json)
 
-## 4. Hai baseline và các biến thể Proposed
+## 4. Các baseline và biến thể Proposed
 
 | Tên | Mô hình | Một mẫu đầu vào | Ý tưởng |
 |---|---|---|---|
+| Climatology | Trung bình lịch sử | Trạm, kênh và mốc cần dự báo | Tra trung bình quan trắc thật cùng tháng và giờ UTC trong tập train |
 | Baseline A | iTransformer | Chuỗi 8 kênh của một trạm | Học quan hệ giữa các biến trong trạm |
 | Baseline B | DLinear | Chuỗi 8 kênh của một trạm | Mốc so sánh đơn giản, ít tham số và chi phí thấp |
 | P-V1 | iTransformer gộp trạm | 22 trạm × 8 biến = 176 token | Attention toàn bộ giữa các token |
@@ -125,10 +126,13 @@ Repo báo MSE/MAE trên dữ liệu chuẩn hóa và MAE/RMSE theo đơn vị v�
 
 Bảy mô hình dùng 22 trạm, look-back 96 và seed `2021`. Cả 28 lượt chuẩn khớp commit tập xuất và số điểm chấm tại từng mốc. Bảng dùng kết quả lịch sử cho A, B, P-V2 và P-V3, kết quả P-V1 từ phiên ghép cặp P-V1/P-V4, và kết quả P-V4, P-V5 từ phiên ghép cặp mới nhất. Hai phiên ghép cặp có cùng SHA-256 dữ liệu. Mỗi dòng trong CSV dẫn đến cặp JSON độ chính xác và chi phí. [Bảng đủ 28 lượt](../results/models/vietnam/summary/model_comparison.csv) · [Kết quả P-V2/P-V3](../results/models/vietnam/spatial/comparison.csv)
 
+Climatology dùng quan trắc thật giai đoạn **2010–2021**. Khi thiếu dữ liệu ở một tháng và giờ, phương pháp dùng trung bình cùng giờ qua các tháng, rồi dùng trung bình toàn tập train của cột trạm và kênh nếu cần. Kết quả trên tập test **2024–2025** khớp với P-V5 về commit tập xuất, thứ tự 22 trạm, các khoảng chia và số điểm chấm theo từng biến ở mỗi mốc. [Mã Climatology](../src/bdwf/ml/climatology.py) · [Bản ghi đối chiếu](../results/models/vietnam/climatology/20261215T172805Z_f8ea18d.json)
+
 **MSE chuẩn hóa trên 8 biến**
 
 | Phương pháp | 1 ngày | 2 ngày | 5 ngày | 7 ngày |
 |---|---:|---:|---:|---:|
+| Climatology | 0,615957 | 0,615833 | 0,616083 | 0,616356 |
 | Baseline A | 0,412446 | 0,479453 | 0,572172 | 0,594069 |
 | Baseline B | 0,448344 | 0,503930 | 0,574320 | 0,593239 |
 | P-V1 | 0,412811 | 0,472662 | 0,563099 | 0,590846 |
@@ -141,6 +145,7 @@ Bảy mô hình dùng 22 trạm, look-back 96 và seed `2021`. Cả 28 lượt c
 
 | Phương pháp | 1 ngày | 2 ngày | 5 ngày | 7 ngày |
 |---|---:|---:|---:|---:|
+| Climatology | 2,554 | 2,552 | 2,551 | 2,551 |
 | Baseline A | 1,541 | 1,893 | 2,352 | 2,460 |
 | Baseline B | 1,761 | 2,044 | 2,405 | 2,501 |
 | P-V1 | 1,533 | 1,833 | 2,303 | 2,436 |
@@ -150,6 +155,8 @@ Bảy mô hình dùng 22 trạm, look-back 96 và seed `2021`. Cả 28 lượt c
 | P-V5 | **1,506** | **1,803** | 2,300 | 2,407 |
 
 P-V5 có MSE thấp nhất ở cả bốn mốc. RMSE nhiệt độ thấp nhất thuộc về P-V5 ở mốc 1–2 ngày và P-V2 ở mốc 5–7 ngày. Trong phiên ghép cặp, P-V5 giảm MSE **0,42–1,12%** và giảm RMSE nhiệt độ **0,010–0,032 °C** so với P-V4. Các mức chênh lệch này được quan sát với một seed. [Phiên P-V4/P-V5](../results/models/vietnam/factorized/sessions/bda8cf6fe3a7466ab644a3a662fe5977/summary.csv)
+
+So với Climatology, P-V5 giảm MSE chuẩn hóa **34,15%**, **24,45%**, **8,95%** và **5,36%** lần lượt ở mốc **1, 2, 5 và 7 ngày**. Ở cùng bốn mốc, RMSE nhiệt độ giảm lần lượt **41,03%**, **29,36%**, **9,85%** và **5,64%**. [Bản ghi Climatology](../results/models/vietnam/climatology/20261215T172805Z_f8ea18d.json) · [Bảng kết quả P-V5](../results/models/vietnam/summary/model_comparison.csv)
 
 ### Chi phí của P-V4 và P-V5 trên Tesla T4
 
@@ -204,6 +211,7 @@ Khi tăng từ 48 lên 528 token, thời gian trung bình mỗi epoch tăng từ
 | Proposed có thông tin địa lý | Có 8 lượt P-V2/P-V3 trên Kaggle, mỗi lượt có JSON độ chính xác và chi phí |
 | Proposed theo hai trục (P-V4) | Đã chạy đủ 8 lượt P-V1/P-V4 trên Kaggle, tạo bảng so sánh độ chính xác, thời gian và bộ nhớ cho bốn mốc |
 | Proposed theo hai trục có embedding vị trí (P-V5) | Đã chạy đủ 8 lượt P-V4/P-V5. Bảng tổng hợp có 28 lượt của 7 mô hình và đường dẫn đến bản ghi gốc |
+| Climatology trên tập Việt Nam | Có MSE, MAE và RMSE nhiệt độ ở bốn mốc dự báo. [Bản ghi đối chiếu](../results/models/vietnam/climatology/20261215T172805Z_f8ea18d.json) |
 | Checkpoint CPU | Log ngày 09/11/2026 ghi 23/23 checkpoint nạp và forward được trên 3 cửa sổ test mỗi checkpoint |
 | Cụm 3 máy thật | `hdfs fsck` ngày 27/11/2026 xác nhận 14.771 tệp benchmark 80 GB nằm đúng máy trên cả ba DataNode |
 | Dự báo phân tán Spark (E5) | Có [job dự báo theo lô](../src/bdwf/spark/jobs/predict_job.py) và [kết quả đo E5](../results/benchmarks/E5/summary.csv) theo số trạm và số node |

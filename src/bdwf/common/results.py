@@ -24,6 +24,7 @@ _RESULT_DIRECTORIES = {
     "stream_run": Path("benchmarks/E7/stream_runs"),
     "stream_check": Path("benchmarks/E7/checks"),
     "vn_accuracy": Path("models/vietnam/runs"),
+    "vn_climatology": Path("models/vietnam/climatology"),
     "vn_ckpt_check": Path("models/vietnam/checks"),
     "weather_repro": Path("models/weather/runs"),
     "p2_read_check": Path("pipeline/read_check"),

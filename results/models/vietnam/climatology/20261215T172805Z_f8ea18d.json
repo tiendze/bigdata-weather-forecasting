@@ -1,0 +1,402 @@
+{
+  "experiment": "vn_climatology",
+  "timestamp_utc": "2026-12-15T17:28:05Z",
+  "git_commit": "f8ea18da650a68aac155b184961a0107a83bfb8d",
+  "git_dirty": true,
+  "git_status_porcelain": [
+    " M .gitattributes",
+    " M .gitignore",
+    " M .gitmodules",
+    " M CLAUDE.md",
+    " M LICENSE",
+    " M README.md",
+    " M config/ghcnh_rules.yaml",
+    " M config/vn_models.yaml",
+    " M demo/README.md",
+    " M demo/export_archive.py",
+    " M demo/server.js",
+    " M demo/src/archive.json",
+    " M demo/src/assets/station-basemap.json",
+    " M demo/src/cluster.jsx",
+    " M demo/src/home.css",
+    " M demo/src/recorded-stream.json",
+    " M demo/src/weather.css",
+    " M demo/src/weather.jsx",
+    " M docs/PRD.md",
+    " M docs/architecture.md",
+    " M docs/notes/ghcnh-rules.md",
+    " M docs/project-summary.md",
+    " M docs/references.md",
+    " M docs/superpowers/plans/2026-10-26-phase-01-weather-reproduction.md",
+    " M docs/superpowers/plans/2026-10-26-phase-02-single-node-stack.md",
+    " M docs/superpowers/plans/2026-10-26-phase-03-cleaning-vn-dataset.md",
+    " M docs/superpowers/plans/2026-10-26-phase-04-vn-models.md",
+    " M docs/superpowers/plans/2026-10-26-phase-05-cluster-3-nodes.md",
+    " M docs/superpowers/plans/2026-10-26-phase-06-distributed-inference.md",
+    " M docs/superpowers/plans/2026-10-26-phase-07-streaming-x1.md",
+    " M docs/superpowers/plans/2026-10-26-phase-09-report-notes.md",
+    " M docs/superpowers/plans/2026-10-26-weather-forecasting-bigdata-master-plan.md",
+    " M docs/superpowers/plans/2026-12-07-spatial-itransformer.md",
+    " M docs/superpowers/plans/2026-12-09-p-v4-factorized-itransformer.md",
+    " M docs/superpowers/specs/2026-10-25-weather-forecasting-bigdata-design.md",
+    " M notebooks/kaggle_vn_analysis.ipynb",
+    " M notebooks/kaggle_vn_factorized.ipynb",
+    " M notebooks/kaggle_vn_train.ipynb",
+    " M notebooks/kaggle_weather_repro.ipynb",
+    " M notebooks/kaggle_x3_scaling.ipynb",
+    " M pyproject.toml",
+    " M report/ch4-thuc-nghiem.md",
+    " M requirements-dev.txt",
+    " M requirements-ml.txt",
+    " M results/README.md",
+    " M results/benchmarks/E1/20261128T051511Z_0c0ebee.json",
+    " M results/benchmarks/E1/summary.csv",
+    " M results/benchmarks/E2/20261128T123053Z_1b5a74a.json",
+    " M results/benchmarks/E2/20261128T124541Z_1b5a74a.json",
+    " M results/benchmarks/E2/20261128T124655Z_1b5a74a.json"
+  ],
+  "config": {
+    "model": "Climatology",
+    "groups": [
+      "month",
+      "hour_utc",
+      "station",
+      "channel"
+    ],
+    "fallback": [
+      "hour_utc",
+      "train_column_mean"
+    ],
+    "data_dir": "data/vn_3h",
+    "data_meta_commit": "112990b2fdfe61990f7730aa71db7404d30a58be",
+    "stations": [
+      "VMI0000VVNB",
+      "VMI0000VVNT",
+      "VMI0000VVPB",
+      "VMI0000VVQN",
+      "VMI0000VVTS",
+      "VMM00048803",
+      "VMM00048806",
+      "VMM00048808",
+      "VMM00048823",
+      "VMM00048825",
+      "VMM00048826",
+      "VMM00048830",
+      "VMM00048838",
+      "VMM00048839",
+      "VMM00048840",
+      "VMM00048848",
+      "VMM00048887",
+      "VMM00048914",
+      "VMM00048918",
+      "VMU00vinh-1",
+      "VMUg_ngai-1",
+      "VMW00041003"
+    ],
+    "n_stations": 22,
+    "channels": [
+      "temperature",
+      "dew_point_temperature",
+      "relative_humidity",
+      "pressure",
+      "wind_speed",
+      "wind_dir_sin",
+      "wind_dir_cos",
+      "visibility"
+    ],
+    "lookback": 96,
+    "step_hours": 3,
+    "splits": {
+      "train": [
+        "2010-01-01 00:00",
+        "2021-12-31 21:00"
+      ],
+      "val": [
+        "2022-01-01 00:00",
+        "2023-12-31 21:00"
+      ],
+      "test": [
+        "2024-01-01 00:00",
+        "2025-12-31 21:00"
+      ]
+    }
+  },
+  "env": {
+    "hostname": "LAPTOP-4S5IK2D8",
+    "os": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+    "cpu": "x86_64",
+    "cpu_count": 10,
+    "ram_gb": 10.7,
+    "python": "3.10.12",
+    "packages": {
+      "torch": "2.5.1+cpu",
+      "pyspark": "3.5.3",
+      "pandas": "2.2.3",
+      "numpy": "1.26.4",
+      "pyarrow": "18.1.0"
+    },
+    "gpu": null
+  },
+  "metrics": {
+    "horizons": {
+      "8": {
+        "n_points": 7964270,
+        "mse_norm": 0.6159567052106116,
+        "mae_norm": 0.5880362938976579,
+        "n_windows": 5841,
+        "per_variable": {
+          "temperature": {
+            "n": 1012296,
+            "mse_norm": 0.2901906085384644,
+            "mae_norm": 0.42222897319526725,
+            "mae_phys": 1.9356062677960175,
+            "rmse_phys": 2.5537691427961113
+          },
+          "dew_point_temperature": {
+            "n": 1011984,
+            "mse_norm": 0.46050965073299494,
+            "mae_norm": 0.5081105977192003,
+            "mae_phys": 2.002045499301942,
+            "rmse_phys": 2.8125109184238974
+          },
+          "relative_humidity": {
+            "n": 1011728,
+            "mse_norm": 0.6310316067941859,
+            "mae_norm": 0.5845711810467215,
+            "mae_phys": 7.421581451073658,
+            "rmse_phys": 10.124922542813312
+          },
+          "pressure": {
+            "n": 1011968,
+            "mse_norm": 0.35881242512393535,
+            "mae_norm": 0.4622749852825184,
+            "mae_phys": 2.5635090123122115,
+            "rmse_phys": 3.4595594827011737
+          },
+          "wind_speed": {
+            "n": 1012624,
+            "mse_norm": 0.7154296435684869,
+            "mae_norm": 0.6603092280483982,
+            "mae_phys": 0.9643666965422559,
+            "rmse_phys": 1.3182141649114547
+          },
+          "wind_dir_sin": {
+            "n": 945835,
+            "mse_norm": 0.8652191240184292,
+            "mae_norm": 0.7378529681677066,
+            "mae_phys": null,
+            "rmse_phys": null
+          },
+          "wind_dir_cos": {
+            "n": 945835,
+            "mse_norm": 0.7830872546410778,
+            "mae_norm": 0.722261626104387,
+            "mae_phys": null,
+            "rmse_phys": null
+          },
+          "visibility": {
+            "n": 1012000,
+            "mse_norm": 0.8506246928898109,
+            "mae_norm": 0.625249343327383,
+            "mae_phys": 2.855593762286317,
+            "rmse_phys": 4.12990915371723
+          }
+        }
+      },
+      "16": {
+        "n_points": 15906746,
+        "mse_norm": 0.6158334626270524,
+        "mae_norm": 0.5879073576291448,
+        "n_windows": 5833,
+        "per_variable": {
+          "temperature": {
+            "n": 2021776,
+            "mse_norm": 0.2899512036477158,
+            "mae_norm": 0.42200592229286965,
+            "mae_phys": 1.9343463537720043,
+            "rmse_phys": 2.552127966800413
+          },
+          "dew_point_temperature": {
+            "n": 2021152,
+            "mse_norm": 0.45968983569794175,
+            "mae_norm": 0.5075338483680558,
+            "mae_phys": 1.999792871644481,
+            "rmse_phys": 2.8103422843096193
+          },
+          "relative_humidity": {
+            "n": 2020640,
+            "mse_norm": 0.6312152069633161,
+            "mae_norm": 0.5846144129739111,
+            "mae_phys": 7.422208883430284,
+            "rmse_phys": 10.12673191645235
+          },
+          "pressure": {
+            "n": 2021126,
+            "mse_norm": 0.3586967179209957,
+            "mae_norm": 0.46212590297769335,
+            "mae_phys": 2.5622899650988678,
+            "rmse_phys": 3.458239189740768
+          },
+          "wind_speed": {
+            "n": 2022432,
+            "mse_norm": 0.7155066970995374,
+            "mae_norm": 0.6602949760064442,
+            "mae_phys": 0.9642934403037783,
+            "rmse_phys": 1.3181630398838824
+          },
+          "wind_dir_sin": {
+            "n": 1889218,
+            "mse_norm": 0.8652847122244784,
+            "mae_norm": 0.7378492626690117,
+            "mae_phys": null,
+            "rmse_phys": null
+          },
+          "wind_dir_cos": {
+            "n": 1889218,
+            "mse_norm": 0.7829018494085277,
+            "mae_norm": 0.7221873827850317,
+            "mae_phys": null,
+            "rmse_phys": null
+          },
+          "visibility": {
+            "n": 2021184,
+            "mse_norm": 0.8506448370240632,
+            "mae_norm": 0.625202537578086,
+            "mae_phys": 2.8552192405366577,
+            "rmse_phys": 4.129453037524383
+          }
+        }
+      },
+      "40": {
+        "n_points": 39603200,
+        "mse_norm": 0.6160826239817893,
+        "mae_norm": 0.5879430614337982,
+        "n_windows": 5809,
+        "per_variable": {
+          "temperature": {
+            "n": 5033320,
+            "mse_norm": 0.2899296176511579,
+            "mae_norm": 0.42190488193386183,
+            "mae_phys": 1.9336691516338564,
+            "rmse_phys": 2.5514128304564148
+          },
+          "dew_point_temperature": {
+            "n": 5031774,
+            "mse_norm": 0.458955063701537,
+            "mae_norm": 0.5069653992581895,
+            "mae_phys": 1.9977902327627526,
+            "rmse_phys": 2.809024536602751
+          },
+          "relative_humidity": {
+            "n": 5030494,
+            "mse_norm": 0.6320296188390143,
+            "mae_norm": 0.5849386362248303,
+            "mae_phys": 7.4266509742883215,
+            "rmse_phys": 10.134158854996459
+          },
+          "pressure": {
+            "n": 5031710,
+            "mse_norm": 0.3593342003679579,
+            "mae_norm": 0.4625700858391876,
+            "mae_phys": 2.564302775496423,
+            "rmse_phys": 3.4604498597069346
+          },
+          "wind_speed": {
+            "n": 5034960,
+            "mse_norm": 0.7153439555923915,
+            "mae_norm": 0.6601337673906472,
+            "mae_phys": 0.9639275618236568,
+            "rmse_phys": 1.3177527508232196
+          },
+          "wind_dir_sin": {
+            "n": 4704551,
+            "mse_norm": 0.8656748881445554,
+            "mae_norm": 0.7379215832420594,
+            "mae_phys": null,
+            "rmse_phys": null
+          },
+          "wind_dir_cos": {
+            "n": 4704551,
+            "mse_norm": 0.7829952671163962,
+            "mae_norm": 0.7222752059195505,
+            "mae_phys": null,
+            "rmse_phys": null
+          },
+          "visibility": {
+            "n": 5031840,
+            "mse_norm": 0.8515193148589771,
+            "mae_norm": 0.625326491050854,
+            "mae_phys": 2.855339544365656,
+            "rmse_phys": 4.130118237509124
+          }
+        }
+      },
+      "56": {
+        "n_points": 55291270,
+        "mse_norm": 0.6163563867559753,
+        "mae_norm": 0.5880419272041573,
+        "n_windows": 5793,
+        "per_variable": {
+          "temperature": {
+            "n": 7026936,
+            "mse_norm": 0.2900112372150141,
+            "mae_norm": 0.4219079388525146,
+            "mae_phys": 1.9334845367928928,
+            "rmse_phys": 2.551323419474359
+          },
+          "dew_point_temperature": {
+            "n": 7024782,
+            "mse_norm": 0.45869862673267375,
+            "mae_norm": 0.5066471429375072,
+            "mae_phys": 1.9963343479161983,
+            "rmse_phys": 2.807964156810934
+          },
+          "relative_humidity": {
+            "n": 7022990,
+            "mse_norm": 0.6324480041079314,
+            "mae_norm": 0.5850921425791906,
+            "mae_phys": 7.428807816437017,
+            "rmse_phys": 10.13788551749498
+          },
+          "pressure": {
+            "n": 7024686,
+            "mse_norm": 0.3600424014969747,
+            "mae_norm": 0.4631948552988369,
+            "mae_phys": 2.5678140150623467,
+            "rmse_phys": 3.4637871636400708
+          },
+          "wind_speed": {
+            "n": 7029232,
+            "mse_norm": 0.7154999708916665,
+            "mae_norm": 0.660133918517903,
+            "mae_phys": 0.9638521751270029,
+            "rmse_phys": 1.3177400263520544
+          },
+          "wind_dir_sin": {
+            "n": 6568890,
+            "mse_norm": 0.86596206322881,
+            "mae_norm": 0.7380047834891588,
+            "mae_phys": null,
+            "rmse_phys": null
+          },
+          "wind_dir_cos": {
+            "n": 6568890,
+            "mse_norm": 0.7832460068168052,
+            "mae_norm": 0.7224391183533296,
+            "mae_phys": null,
+            "rmse_phys": null
+          },
+          "visibility": {
+            "n": 7024864,
+            "mse_norm": 0.8520074723805425,
+            "mae_norm": 0.6253722016099539,
+            "mae_phys": 2.855420858058829,
+            "rmse_phys": 4.130696272276977
+          }
+        }
+      }
+    }
+  },
+  "run_index": null,
+  "notes": ""
+}

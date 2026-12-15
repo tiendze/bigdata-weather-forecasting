@@ -18,6 +18,7 @@ Khi có kết quả so sánh MapReduce và Spark, ghi vào `benchmarks/E8/`. Bi�
 | Thư mục | Nội dung |
 |---|---|
 | [`models/vietnam/runs/`](models/vietnam/runs/) | Bản ghi đánh giá `vn_accuracy` |
+| [`models/vietnam/climatology/`](models/vietnam/climatology/) | MSE, MAE và sai số từng biến ở bốn mốc dự báo. [Bản ghi Climatology](models/vietnam/climatology/20261215T172805Z_f8ea18d.json) · [Mã chấm](../src/bdwf/ml/climatology.py) |
 | [`models/vietnam/checks/`](models/vietnam/checks/) | Kết quả kiểm tra checkpoint `vn_ckpt_check` |
 | [`models/vietnam/summary/`](models/vietnam/summary/) | Bảng độ chính xác, chi phí, E6, look-back và số trạm |
 | [`model_comparison.csv`](models/vietnam/summary/model_comparison.csv) | 28 lượt của A, B và P-V1–P-V5 ở bốn mốc dự báo. Hai cột cuối trỏ đến JSON gốc tính từ gốc repo |
