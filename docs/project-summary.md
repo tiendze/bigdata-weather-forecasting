@@ -161,7 +161,20 @@ E6 đối chiếu A, B và bốn biến thể P-V1, P-V2, P-V4, P-V5. So với P
 
 Ngoài dữ liệu Việt Nam, repo có nhánh **tái hiện Weather benchmark** để kiểm tra việc sử dụng mô hình so với paper. Các lần chạy này có bảng đối chiếu riêng tại [weather/comparison.md](../results/models/weather/comparison.md); không trộn số của Weather benchmark với tập Việt Nam vì dữ liệu và giao thức khác nhau.
 
-E5b mở rộng E5 với Main Proposed P‑V5 trên 5.841 cửa sổ test của mạng 22 trạm Việt Nam. Spark chia theo cửa sổ thời gian và giữ đủ 176 token trong mỗi mẫu. Thiết lập đối chiếu Single Python với Spark 1–3 worker, đo thời gian và thông lượng theo cửa sổ mạng, rồi kiểm tra toàn bộ đầu ra. Kết quả cụm đang chờ chạy. [Hướng dẫn E5b](e5b-distributed-multi-station-inference.md)
+### E5b trên cụm ba máy
+
+E5b mở rộng E5 với Main Proposed P‑V5 trên 5.841 cửa sổ test của mạng 22 trạm Việt Nam. Spark chia theo cửa sổ thời gian và giữ đủ 176 token trong mỗi mẫu. Thiết lập đối chiếu Single Python với Spark 1–3 worker, đo thời gian và thông lượng theo cửa sổ mạng, rồi kiểm tra toàn bộ đầu ra. Phiên đo chạy ngày 15/12/2026 (UTC), mỗi cấu hình ba lượt. [Hướng dẫn E5b](e5b-distributed-multi-station-inference.md)
+
+| Cấu hình | Thời gian (giây) | Cửa sổ mạng/giây | Speedup so với Single Python |
+|---|---:|---:|---:|
+| [Single Python](../results/benchmarks/E5b/20261215T161050Z_f8ea18d.json) | 118,9 ± 2,2 | 49,2 | 1,000× |
+| [Spark 1 worker](../results/benchmarks/E5b/20261215T170505Z_f8ea18d.json) | 343,9 ± 76,9 | 17,5 | 0,346× |
+| [Spark 2 worker](../results/benchmarks/E5b/20261215T172102Z_f8ea18d.json) | 179,8 ± 32,6 | 33,3 | 0,661× |
+| [Spark 3 worker](../results/benchmarks/E5b/20261215T173249Z_f8ea18d.json) | 80,6 ± 22,1 | 75,8 | 1,475× |
+
+Bảng ghi thời gian trung bình ± độ lệch chuẩn của ba lượt, gồm cả lượt đầu có chi phí nạp hoặc phân phối mô hình. Chỉ cấu hình 3 worker nhanh hơn Single Python, ở cả ba lượt. Độ lệch dự báo lớn nhất giữa Spark và Single Python là **2,9 × 10⁻⁶** trên giá trị z-score, dưới dung sai 10⁻⁴.
+
+Single Python đọc ổ cục bộ, còn Spark đọc HDFS với dữ liệu nhân bản 1. Số task không có dữ liệu tại chỗ giảm từ **21/48** mỗi lượt với 1 worker xuống **13/48** với 2 worker và **1–3/48** với 3 worker. Vì vậy mức tăng tốc giữa các cấu hình Spark phản ánh cả vị trí dữ liệu lẫn số worker. Thời gian task đọc tại chỗ trên node-1 cũng thay đổi trong phiên đo, và các lượt Spark dao động lớn. [Số liệu từng task](../results/benchmarks/E5b/history/)
 
 ### E8 trên cụm ba máy
 

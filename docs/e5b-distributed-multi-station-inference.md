@@ -37,7 +37,7 @@ docker exec -w /workspace bdwf-tools python "$e5b_job" single --session "$e5b_se
 
 `prepare` dùng lại cách dựng và ghép cửa sổ theo trạm của Spark. Nó kiểm tra TorchScript trên CPU trong image cụm, ghi Parquet 48 partition lên HDFS và sao chép cùng bộ Parquet về `/e2`. Checkpoint được sao chép từ cùng hai tệp cho cả hai engine. Nếu lệnh chuẩn bị lỗi, sửa nguyên nhân và chạy lại với mã phiên mới. Dung lượng riêng của một bộ đầu vào trước nén khoảng 377 MiB, chưa tính dự báo và tệp tạm Spark.
 
-Single Python chạy TorchScript với hai luồng. Lượt Single Python đầu tiên tạo tham chiếu trên HDFS. Runner kiểm tra mọi cửa sổ và giá trị của các lượt lặp theo mốc thời gian. Nếu tài nguyên hạn chế, đặt `e5b_repeats=1` trước khi chạy Single Python và dùng cùng số lượt cho ba cấu hình Spark. Thời gian chạy thực tế chờ đo trên cụm.
+Single Python chạy TorchScript với hai luồng. Lượt Single Python đầu tiên tạo tham chiếu trên HDFS. Runner kiểm tra mọi cửa sổ và giá trị của các lượt lặp theo mốc thời gian. Nếu tài nguyên hạn chế, đặt `e5b_repeats=1` trước khi chạy Single Python và dùng cùng số lượt cho ba cấu hình Spark. Trong phiên đo ngày 15/12/2026 (UTC), mỗi lượt Single Python mất trung bình 118,9 giây; mỗi lượt Spark 1, 2 và 3 worker mất trung bình 343,9, 179,8 và 80,6 giây. [Bảng kết quả E5b](project-summary.md#e5b-trên-cụm-ba-máy)
 
 ## Chạy Spark trên node-1
 
