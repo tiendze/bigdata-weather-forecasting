@@ -161,6 +161,8 @@ E6 đối chiếu A, B và bốn biến thể P-V1, P-V2, P-V4, P-V5. So với P
 
 Ngoài dữ liệu Việt Nam, repo có nhánh **tái hiện Weather benchmark** để kiểm tra việc sử dụng mô hình so với paper. Các lần chạy này có bảng đối chiếu riêng tại [weather/comparison.md](../results/models/weather/comparison.md); không trộn số của Weather benchmark với tập Việt Nam vì dữ liệu và giao thức khác nhau.
 
+E5b mở rộng E5 với Main Proposed P‑V5 trên 5.841 cửa sổ test của mạng 22 trạm Việt Nam. Spark chia theo cửa sổ thời gian và giữ đủ 176 token trong mỗi mẫu. Thiết lập đối chiếu Single Python với Spark 1–3 worker, đo thời gian và thông lượng theo cửa sổ mạng, rồi kiểm tra toàn bộ đầu ra. Kết quả cụm đang chờ chạy. [Hướng dẫn E5b](e5b-distributed-multi-station-inference.md)
+
 ### E8 trên cụm ba máy
 
 Ngày 09/12/2026, cả ba NodeManager ở trạng thái `RUNNING` và job mẫu `pi` báo `SUCCEEDED`. Nhóm chạy Hadoop MapReduce và Spark trên cùng các tệp PSV năm 2023 ở hai mức E2. Ở mỗi mức, cả lượt khởi động và ba lượt đo đều có **0 dòng khác** theo phép đối chiếu của E8. [Kế hoạch và xác nhận YARN](superpowers/plans/2026-10-26-phase-08-mapreduce-dense-region.md) · [Bản ghi 1 GB](../results/benchmarks/E8/20261209T053321Z_a9e7c9a.json) · [Bản ghi 5 GB](../results/benchmarks/E8/20261209T101442Z_a9e7c9a.json)

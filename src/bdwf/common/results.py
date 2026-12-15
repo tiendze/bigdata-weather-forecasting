@@ -15,7 +15,7 @@ FACTORIZED_RESULTS = Path("models/vietnam/factorized")
 
 _RESULT_DIRECTORIES = {
     **{experiment: Path("benchmarks") / experiment
-       for experiment in ("E1", "E2", "E3", "E4", "E5", "E7", "E8")},
+       for experiment in ("E1", "E2", "E3", "E4", "E5", "E5b", "E7", "E8")},
     "E2_fetch": Path("benchmarks/E2/fetch"),
     "E3_rejected": Path("benchmarks/E3/rejected"),
     "E5_prepare": Path("benchmarks/E5/prepare"),

@@ -9,6 +9,7 @@ Kết quả thí nghiệm (JSON/CSV nhỏ, có commit). Tên bản ghi là `<YYY
 | [`benchmarks/E1/`](benchmarks/E1/), [`benchmarks/E2/`](benchmarks/E2/), [`benchmarks/E3/`](benchmarks/E3/) | So sánh định dạng, Pandas/Spark và hiệu năng theo số node. Bản ghi tải dữ liệu của E2 ở `E2/fetch/`. |
 | [`benchmarks/E4/`](benchmarks/E4/) và [`benchmarks/E5/`](benchmarks/E5/) | Chi phí mô hình và dự báo phân tán. E5 gom `prepare/`, `fetch/`, `monitor/` và `history/` cùng thư mục kết quả. |
 | [`benchmarks/E7/`](benchmarks/E7/) | Kết quả so sánh batch và streaming, bản ghi phát lại trong `stream_runs/` và đối chiếu trong `checks/`. |
+| `benchmarks/E5b/` | Suy luận Main Proposed trên cùng các cửa sổ toàn mạng bằng Single Python và Spark 1–3 worker. [Hướng dẫn chạy E5b](../docs/e5b-distributed-multi-station-inference.md) |
 
 Khi có kết quả so sánh MapReduce và Spark, ghi vào `benchmarks/E8/`. Biểu đồ dùng cho báo cáo nằm ở [`figures/`](figures/). Các trình tổng hợp vẫn đọc được JSON từ bố cục cũ. Khi tra cứu đường dẫn lịch sử trong JSON, tra theo nhóm tương ứng ở bảng trên.
 
