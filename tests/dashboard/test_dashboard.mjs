@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { dashboardApi, parseHdfs, parseSpark } from '../../demo/server.js';
+import { dashboardApi, parseHdfs, parseNodeJmx, parseSpark } from '../../demo/server.js';
 
 const read = (file) => JSON.parse(readFileSync(new URL(file, import.meta.url), 'utf8'));
 const archive = read('../../demo/src/archive.json');
@@ -42,6 +42,21 @@ test('JMX fields and Spark worker states preserve gaps and verified states', () 
     { total: 1024, used: 700, nodes: 3, inventory: [] });
   assert.equal(parseHdfs({ beans: [{ CapacityTotal: 1024 }] }, null).used, null);
   assert.equal(parseSpark({ workers: [{ host: 'x', state: 'DEAD' }, { host: 'x', state: 'ALIVE' }, { host: 'x', state: 'DEAD' }] }).workers[0].state, 'ALIVE');
+});
+
+test('NameNode inventory takes the hostname from the LiveNodes key', () => {
+  const live = { 'node-b.example.ts.net:9866': { infoAddr: '100.0.0.2:9864', usedSpace: 5, capacity: 10 } };
+  const { inventory } = parseHdfs({ beans: [{ CapacityTotal: 10 }] }, { beans: [{ LiveNodes: JSON.stringify(live) }] });
+  assert.deepEqual(inventory, [{ hostname: 'node-b.example.ts.net', used: 5, capacity: 10, http: '100.0.0.2:9864' }]);
+});
+
+test('DataNode JMX supplies host CPU and RAM and keeps missing values empty', () => {
+  const at = '2026-12-15T12:00:00.000Z';
+  const sample = parseNodeJmx({ beans: [{ SystemCpuLoad: 0.25, TotalPhysicalMemorySize: 11e9, FreePhysicalMemorySize: 9e9 }] }, 'node-2', at);
+  assert.deepEqual(sample, { id: 'node-2', at, source: 'jmx', cpu: 25, ram: 2, ramTotal: 11, txRate: null, rxRate: null });
+  assert.equal(parseNodeJmx({ beans: [{ SystemCpuLoad: -1, TotalPhysicalMemorySize: 11e9, FreePhysicalMemorySize: 9e9 }] }, 'node-2', at).cpu, null);
+  assert.equal(parseNodeJmx(null, 'node-2', at), null);
+  assert.equal(parseNodeJmx({ beans: [] }, 'node-2', at), null);
 });
 
 test('data routes are read-only and return unavailable instead of replaying archived data', async () => {

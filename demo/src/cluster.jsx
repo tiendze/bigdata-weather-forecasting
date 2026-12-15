@@ -11,6 +11,8 @@ const quantity = (value, unit, decimals = 2) => Number.isFinite(value) ? `${fixe
 const billions = (bytes) => Number.isFinite(bytes) ? bytes / 1e9 : null;
 const binary = (bytes, power) => Number.isFinite(bytes) ? bytes / 2 ** power : null;
 
+const monitorSource = (monitor) => monitor.source === 'jmx' ? 'DataNode JMX · RAM gồm cache' : 'Agent';
+
 function readNode(node, live, snapshot) {
   const usesHost = (host) => shortHost(host) === shortHost(node.hostname);
   const worker = snapshot?.spark?.workers?.find((item) => usesHost(item.host));
@@ -65,7 +67,7 @@ function Topology({ nodes, live, snapshot, selected, onSelect }) {
     <div className="cluster-sources">
       {live ? <>
         <span>Spark Master · {snapshot?.spark ? utc(snapshot.checkedAt) : 'Chưa xác minh'}</span>
-        <span>CPU/RAM từ mẫu agent gần nhất</span>
+        <span>CPU/RAM từ agent hoặc DataNode JMX</span>
       </> : <>
         <Source path={saved.workerSource} at={saved.workerAt}>Spark Master</Source>
         <Source path={saved.monitorSource} at={saved.monitorAt}>CPU/RAM bản ghi</Source>
@@ -99,7 +101,7 @@ function NodeDrawer({ detail, live, snapshot, onClose }) {
         <div className="cluster-sources">
           {live ? <>
             <span>Spark Master · {snapshot?.spark ? utc(snapshot.checkedAt) : 'Chưa xác minh'}</span>
-            <span>Agent · {monitor ? utc(monitor.at) : 'Chưa có mẫu'}</span>
+            <span>{monitor ? `${monitorSource(monitor)} · ${utc(monitor.at)}` : 'CPU/RAM · Chưa có mẫu'}</span>
           </> : <>
             <Source path={saved.workerSource} at={saved.workerAt}>Spark Master</Source>
             <Source path={saved.monitorSource}>CPU/RAM · {utc(saved.monitorAt)}</Source>
@@ -194,12 +196,12 @@ function LiveResources({ snapshot, selected }) {
   const trace = history[selected] ?? [];
   return <section className="cluster-live-resources" aria-labelledby="resources-title">
     <header className="section-heading"><div><h2 id="resources-title">Tài nguyên {selected}</h2>
-      <small>{agent ? `Agent · ${utc(agent.at)}` : trace.length ? `Mẫu cuối · ${utc(trace.at(-1).at)}` : 'Chưa có mẫu từ agent'}</small>
+      <small>{agent ? `${monitorSource(agent)} · ${utc(agent.at)}` : trace.length ? `Mẫu cuối · ${utc(trace.at(-1).at)}` : 'Chưa có mẫu'}</small>
     </div><Switch label="Chỉ số tài nguyên" value={metric} values={ [['cpu', 'CPU'], ['ram', 'RAM']] } onChange={setMetric} /></header>
     {trace.length ? <LineChart points={trace} lines={[{ key: metric, name: metric.toUpperCase(), color: 'var(--chart-resource)' }]}
       unit={metric === 'cpu' ? '%' : 'GB'} description={`Tài nguyên ${selected}`} height={173} showLegend={false} fillArea
       minimum={0} maximum={metric === 'cpu' ? 100 : Infinity} fixedDomain={metric === 'cpu'} formatTime={(item) => resourceTime.format(new Date(item.at))} />
-      : <Empty status={agent ? 'loading' : 'unavailable'}>{agent ? 'Đang nhận mẫu agent…' : 'Chưa nhận được mẫu tài nguyên từ node này.'}</Empty>}
+      : <Empty status={agent ? 'loading' : 'unavailable'}>{agent ? 'Đang nhận mẫu tài nguyên…' : 'Chưa nhận được mẫu tài nguyên từ node này.'}</Empty>}
   </section>;
 }
 

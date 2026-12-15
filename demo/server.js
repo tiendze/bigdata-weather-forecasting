@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { open } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -7,6 +8,7 @@ import { promisify } from 'node:util';
 const run = promisify(execFile);
 const root = fileURLToPath(new URL('../', import.meta.url));
 const script = fileURLToPath(new URL('./read_output.py', import.meta.url));
+const clusterNodes = JSON.parse(readFileSync(new URL('./src/archive.json', import.meta.url), 'utf8')).cluster.nodes;
 
 async function readJson(url) {
   try {
@@ -24,8 +26,8 @@ export function parseHdfs(metrics, info) {
   let nodes = [];
   try {
     const live = JSON.parse(info?.beans?.[0]?.LiveNodes ?? '{}');
-    nodes = Object.values(live).filter((node) => typeof node.hostname === 'string').map((node) => ({
-      hostname: node.hostname, used: node.usedSpace ?? null, capacity: node.capacity ?? null,
+    nodes = Object.entries(live).map(([name, node]) => ({
+      hostname: name.split(':')[0], used: node.usedSpace ?? null, capacity: node.capacity ?? null, http: node.infoAddr ?? null,
     }));
   } catch {
     // The aggregate remains useful when the NameNode omits the detailed inventory.
@@ -47,6 +49,25 @@ export function parseSpark(data) {
   return { workers: [...workers.values()], activeApps: data.activeapps?.length ?? null };
 }
 
+export function parseNodeJmx(data, id, at) {
+  const bean = data?.beans?.[0];
+  if (!Number.isFinite(bean?.TotalPhysicalMemorySize) || !Number.isFinite(bean.FreePhysicalMemorySize)) return null;
+  // The JVM only reports free memory, so this RAM figure includes the page cache. The agent's figure does not.
+  return { id, at, source: 'jmx', cpu: bean.SystemCpuLoad >= 0 ? bean.SystemCpuLoad * 100 : null,
+    ram: (bean.TotalPhysicalMemorySize - bean.FreePhysicalMemorySize) / 1e9, ramTotal: bean.TotalPhysicalMemorySize / 1e9,
+    txRate: null, rxRate: null };
+}
+
+// Each agent writes its CSV on its own laptop, so nodes without a fresh local file are read from their DataNode.
+async function readResources({ id, hostname }, inventory, env) {
+  const sample = await readMonitor(id, env);
+  if (sample) return sample;
+  const address = inventory?.find((item) => item.hostname === hostname)?.http;
+  if (!address) return null;
+  const data = await readJson(`http://${address}/jmx?qry=java.lang:type=OperatingSystem`);
+  return parseNodeJmx(data, id, new Date().toISOString());
+}
+
 async function readMonitor(node, env) {
   const folder = env.BDWF_MONITOR_DIR ? resolve(root, env.BDWF_MONITOR_DIR) : resolve(root, 'logs/monitor');
   let file;
@@ -66,7 +87,7 @@ async function readMonitor(node, env) {
       const before = number(previous, index);
       return elapsed > 0 && elapsed <= 30 && current !== null && before !== null && current >= before ? (current - before) / elapsed : null;
     };
-    return { id: node, at: row[0], cpu: number(row, 2), ram: number(row, 4), ramTotal: number(row, 5), txRate: rate(6), rxRate: rate(7) };
+    return { id: node, at: row[0], source: 'agent', cpu: number(row, 2), ram: number(row, 4), ramTotal: number(row, 5), txRate: rate(6), rxRate: rate(7) };
   } catch {
     return null;
   } finally {
@@ -76,12 +97,13 @@ async function readMonitor(node, env) {
 
 async function cluster(env) {
   const base = 'http://127.0.0.1:9870/jmx?qry=Hadoop:service=NameNode,name=';
-  const [metrics, info, spark, yarn, ...monitor] = await Promise.all([
+  const [metrics, info, spark, yarn] = await Promise.all([
     readJson(`${base}FSNamesystem*`), readJson(`${base}NameNodeInfo`), readJson('http://127.0.0.1:8080/json/'),
     readJson('http://127.0.0.1:8088/ws/v1/cluster/nodes?states=RUNNING'),
-    ...['node-1', 'node-2', 'node-3'].map((node) => readMonitor(node, env)),
   ]);
-  return { hdfs: parseHdfs(metrics, info), spark: parseSpark(spark), monitor: monitor.filter(Boolean),
+  const hdfs = parseHdfs(metrics, info);
+  const monitor = await Promise.all(clusterNodes.map((node) => readResources(node, hdfs?.inventory, env)));
+  return { hdfs, spark: parseSpark(spark), monitor: monitor.filter(Boolean),
     yarn: yarn ? (yarn.nodes?.node ?? []).map((node) => node.nodeHostName) : null, checkedAt: new Date().toISOString() };
 }
 
