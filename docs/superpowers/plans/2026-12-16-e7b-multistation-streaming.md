@@ -23,6 +23,6 @@
 
 ## Task 2 — Chạy trên node-1
 
-- [ ] `smoke`, `faults`, `recovery` đạt. **[Người dùng chạy]**
-- [ ] `bench` hai mức tải, mỗi mức 1 lần đầu + 3 lần đo. **[Người dùng chạy]**
-- [ ] Đưa kết quả vào `docs/project-summary.md` và báo cáo chương 4, ghi rõ E7a/E7b.
+- [x] `smoke`, `faults`, `recovery` đạt. **[Người dùng chạy]**
+- [x] `bench` hai mức tải, mỗi mức 1 lần đầu + 3 lần đo. **[Người dùng chạy]**
+- [x] Đưa kết quả vào `docs/project-summary.md` và báo cáo chương 4, ghi rõ E7a/E7b.

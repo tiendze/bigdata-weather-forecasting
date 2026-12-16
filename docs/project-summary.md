@@ -1,6 +1,6 @@
 # Project summary — Hệ thống dự báo thời tiết trên dữ liệu lớn
 
-> Bản đọc nhanh bằng tiếng Việt, dành cho người mới tìm hiểu đồ án. Cập nhật ngày 11/12/2026 với kết quả dự báo trên tập Việt Nam, benchmark E8 trên cụm ba máy và kết quả thí nghiệm California.
+> Bản đọc nhanh bằng tiếng Việt, dành cho người mới tìm hiểu đồ án. Cập nhật ngày 11/12/2026 với kết quả dự báo trên tập Việt Nam, benchmark E8 trên cụm ba máy và kết quả thí nghiệm California. Bổ sung E7b ngày 16/12/2026.
 
 ## 1. Project này làm gì?
 
@@ -183,6 +183,19 @@ Bảng ghi thời gian trung bình ± độ lệch chuẩn của ba lượt, g�
 
 Single Python đọc ổ cục bộ, còn Spark đọc HDFS với dữ liệu nhân bản 1. Số task không có dữ liệu tại chỗ giảm từ **21/48** mỗi lượt với 1 worker xuống **13/48** với 2 worker và **1–3/48** với 3 worker. Vì vậy mức tăng tốc giữa các cấu hình Spark phản ánh cả vị trí dữ liệu lẫn số worker. Thời gian task đọc tại chỗ trên node-1 cũng thay đổi trong phiên đo, và các lượt Spark dao động lớn. [Số liệu từng task](../results/benchmarks/E5b/history/)
 
+### E7b, streaming Main Proposed trên toàn mạng trạm
+
+E7 gồm **E7a (Single-station)** với Baseline A và **E7b (Multi-station)** với Main Proposed P‑V5. E7b nhận bản tin Kafka theo từng trạm, ghép đủ 22 trạm theo mốc 3 giờ trong Spark, giữ 96 mốc liên tiếp rồi dự báo 8 mốc cho cả mạng. Một **cửa sổ mạng** ứng với 22 bản tin. Phiên đo chạy `local[4]` trên node‑1 ngày 16/12/2026. [Hướng dẫn và cách đo E7b](e7b-stateful-multi-station-streaming.md)
+
+| Mức tải | Gửi vào (bản tin/s · cửa sổ mạng/s) | Hoàn thành (bản tin/s · cửa sổ mạng/s) | p50 (s) | p95 (s) | Tồn đọng lớn nhất (cửa sổ) | Dự báo hoàn thành | Theo kịp |
+|---:|---:|---:|---:|---:|---:|---:|:---:|
+| 3.600× | 7,33 · 0,333 | 7,32 ± 0,08 · 0,333 ± 0,003 | 3,76 ± 0,53 | 5,92 ± 0,42 | 2,7 ± 0,6 | 56/56 | Có |
+| 360.000× | 733,4 · 33,33 | 709,4 ± 1,1 · 32,24 ± 0,05 | 6,28 ± 0,34 | 8,55 ± 0,36 | 308 ± 24 | 5.600/5.600 | Có |
+
+Bảng ghi trung bình ± độ lệch chuẩn của ba lượt đo sau lượt đầu, không tính warm-up. Trên toàn bộ dự báo, streaming lệch batch tối đa **1,4 × 10⁻⁶**, trung bình khoảng **6 × 10⁻⁸** (thang z-score). [Bảng E7b](../results/benchmarks/E7b/summary.csv)
+
+Bốn luồng có bản tin trùng, sai thứ tự, thiếu và trễ đều cho đủ 40/40 dự báo và khớp batch dựng từ cùng các bản tin nhận được. Khi job bị `kill -9` giữa luồng, lần chạy lại tiếp tục từ checkpoint, có dự báo mới sau 14,5 giây, không trùng và không thiếu mốc. [Bảng kiểm tra](../results/benchmarks/E7b/checks.csv)
+
 ### E8 trên cụm ba máy
 
 Ngày 09/12/2026, cả ba NodeManager ở trạng thái `RUNNING` và job mẫu `pi` báo `SUCCEEDED`. Nhóm chạy Hadoop MapReduce và Spark trên cùng các tệp PSV năm 2023 ở hai mức E2. Ở mỗi mức, cả lượt khởi động và ba lượt đo đều có **0 dòng khác** theo phép đối chiếu của E8. [Kế hoạch và xác nhận YARN](superpowers/plans/2026-10-26-phase-08-mapreduce-dense-region.md) · [Bản ghi 1 GB](../results/benchmarks/E8/20261209T053321Z_a9e7c9a.json) · [Bản ghi 5 GB](../results/benchmarks/E8/20261209T101442Z_a9e7c9a.json)
@@ -215,7 +228,7 @@ Khi tăng từ 48 lên 528 token, thời gian trung bình mỗi epoch tăng từ
 | Checkpoint CPU | Log ngày 09/11/2026 ghi 23/23 checkpoint nạp và forward được trên 3 cửa sổ test mỗi checkpoint |
 | Cụm 3 máy thật | `hdfs fsck` ngày 27/11/2026 xác nhận 14.771 tệp benchmark 80 GB nằm đúng máy trên cả ba DataNode |
 | Dự báo phân tán Spark (E5) | Có [job dự báo theo lô](../src/bdwf/spark/jobs/predict_job.py) và [kết quả đo E5](../results/benchmarks/E5/summary.csv) theo số trạm và số node |
-| Kafka và streaming (X1/E7) | Có [bản ghi độ trễ và throughput](../results/benchmarks/E7/summary.csv) cùng [ảnh dashboard](../results/figures/x1_dashboard.png) |
+| Kafka và streaming (X1/E7) | E7a có [bản ghi độ trễ và throughput](../results/benchmarks/E7/summary.csv) cùng [ảnh dashboard](../results/figures/x1_dashboard.png). E7b có [benchmark hai mức tải](../results/benchmarks/E7b/summary.csv) và [kiểm tra lỗi, khôi phục](../results/benchmarks/E7b/checks.csv) |
 | YARN và MapReduce vs Spark (X2/E8) | Phase 8 Task 1–3 đã có bằng chứng kiểm tra. E8 có kết quả đối chiếu đầu ra và đo thời gian ở cả hai mức 1 GB và 5 GB |
 | California (X3) | Đã xuất tập lưới 1 giờ giai đoạn 2010–2012 và đo đủ năm mức đến 528 token ở mốc dự báo 24 giờ. Có bảng MSE, thời gian, bộ nhớ và thông lượng |
 

@@ -95,6 +95,8 @@ Checkpoint được lưu cùng cấu hình đầu vào, thứ tự kênh, look-b
 
 **Dự báo theo luồng.** Producer đọc lưới từ dữ liệu lịch sử, gửi bản tin theo trạm với `sent_at` vào Kafka. Structured Streaming giữ các mốc gần nhất cho mỗi trạm, bỏ bản tin trùng và bản tin có mốc cũ hơn mốc đã xử lý. Job dùng Baseline A để dự báo và gắn `processed_at`. X1 thực thi cục bộ trên node-1. Dashboard Streamlit đọc bản sao Parquet tại máy này, cho phép chọn trạm, so nhiệt độ thực tế với dự báo và xem độ trễ. [Mã job X1](../src/bdwf/streaming/stream_job.py) · [Mã trạng thái](../src/bdwf/streaming/state.py) · [Bản ghi streaming](../results/benchmarks/E7/stream_runs/20261203T082215Z_364c2f4.json) · [Ảnh Streamlit](../results/figures/x1_dashboard.png)
 
+Phần mở rộng E7b dùng cùng producer và Kafka nhưng ghép 22 trạm theo mốc thời gian trong một trạng thái chung để chạy P-V5 cho cả mạng. Trạng thái và offset lưu trong checkpoint, còn kết quả ghi đè theo mã micro-batch, nên khôi phục sau sự cố không tạo dự báo trùng. Vì cả mạng dùng một khóa trạng thái, phần ghép và suy luận chạy trong một task. [Mã job E7b](../src/bdwf/streaming/network_stream_job.py) · [Hướng dẫn E7b](../docs/e7b-stateful-multi-station-streaming.md)
+
 **Đối chứng MapReduce.** Job X2 dùng mapper và reducer viết bằng Python, do Hadoop Streaming chạy trên YARN. Cả MapReduce và Spark nhận cùng danh sách tệp PSV và tạo bảng theo trạm–năm với tổng số bản ghi, số nhiệt độ hợp lệ, tỷ lệ thiếu và nhiệt độ trung bình. Bộ so sánh kiểm tra đầu ra trước khi công bố thời gian E8. [Quy ước E8](../src/bdwf/mapreduce/station_year.py) · [Kết quả E8](../results/benchmarks/E8/summary.csv)
 
 ## 3.6. Truy vết và kiểm tra khi vận hành

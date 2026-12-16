@@ -174,9 +174,13 @@ Trong phiên ghép cặp P-V4/P-V5, P-V5 giảm MSE **0,42–1,12%** và thông 
 
 ## E7 và X1. Dự báo gần thời gian thực
 
+Phần này gồm **E7a (Single-station)** dùng Baseline A và **E7b (Multi-station)** dùng Main Proposed P-V5.
+
+### E7a. Dự báo theo từng trạm
+
 Kafka phát lại tập quan trắc lịch sử, còn Structured Streaming giữ 96 mốc gần nhất cho mỗi trạm và chạy Baseline A để dự báo 8 mốc tiếp theo. Job chạy local trên node-1. Nhóm đối chiếu 198 dự báo với batch trên cùng cửa sổ. Toàn bộ 198 dòng khớp khóa và sai lệch tuyệt đối lớn nhất khoảng $8,34\times10^{-7}$, dưới ngưỡng $10^{-5}$. [Đối chiếu streaming và batch](../results/benchmarks/E7/checks/20261202T134531Z_f9a76e5.json) · [Bản ghi môi trường X1](../results/benchmarks/E7/stream_runs/20261203T082215Z_364c2f4.json)
 
-Thí nghiệm E7 tăng hệ số phát lại để xem hệ thống theo kịp nguồn vào đến đâu. Độ trễ được tính từ thời điểm bản tin được gửi đến thời điểm dự báo được xử lý. Bảng dùng thông lượng trung bình và trung bình các phân vị của ba lượt đo sau lượt đầu. Các cửa sổ làm ấm không dùng để tính độ trễ công bố. [Bảng E7](../results/benchmarks/E7/summary.csv) · [Mã đo E7](../src/bdwf/experiments/e7_stream.py)
+Thí nghiệm E7a tăng hệ số phát lại để xem hệ thống theo kịp nguồn vào đến đâu. Độ trễ được tính từ thời điểm bản tin được gửi đến thời điểm dự báo được xử lý. Bảng dùng thông lượng trung bình và trung bình các phân vị của ba lượt đo sau lượt đầu. Các cửa sổ làm ấm không dùng để tính độ trễ công bố. [Bảng E7](../results/benchmarks/E7/summary.csv) · [Mã đo E7](../src/bdwf/experiments/e7_stream.py)
 
 | Hệ số phát lại | Tốc độ đưa vào (bản tin/s) | Thông lượng đo (bản tin/s) | p50 (s) | p95 (s) | p99 (s) | Theo kịp |
 |---:|---:|---:|---:|---:|---:|:---:|
@@ -187,6 +191,31 @@ Thí nghiệm E7 tăng hệ số phát lại để xem hệ thống theo kịp n
 | 3.600.000× | 7.333,33 | 1.516,06 | 39,49 | 59,94 | 61,72 | Không |
 
 Ở mức cao nhất, thông lượng xử lý không bắt kịp tốc độ gửi và p95 tăng lên gần 60 giây. Mức 360.000× là mức cao nhất theo kịp trong thang đã đo. Với 123.200 cửa sổ, lượt batch cùng nhóm thực nghiệm đạt khoảng 2.547 cửa sổ/giây. Con số đó mô tả tốc độ xử lý dữ liệu đã có sẵn. Độ trễ streaming mô tả thời gian từ khi bản tin đến cho tới khi có dự báo, bao gồm thời gian chờ trigger và xử lý trạng thái. [Bảng E7](../results/benchmarks/E7/summary.csv) · [Biểu đồ độ trễ](../results/figures/e7_latency.png) · [Biểu đồ batch và streaming](../results/figures/e7_batch_vs_stream.png)
+
+### E7b. Dự báo toàn mạng trạm
+
+P-V5 cần đủ 22 trạm trong mỗi mẫu. E7b vì vậy ghép các bản tin theo mốc thời gian ngay trong trạng thái của Structured Streaming, giữ 96 mốc liên tiếp có kích thước $96\times176$ và trả dự báo $8\times176$ cho mỗi mốc mới. Mốc thiếu trạm được chốt ở trigger đầu tiên sau khi chờ đủ 15 giây, với ô thiếu nhận giá trị trung bình của tập huấn luyện. Khoảng thiếu ngắn chỉ được nội suy khi quan trắc phía sau đã tới, nên dự báo không dùng dữ liệu tương lai. [Mã trạng thái E7b](../src/bdwf/streaming/network_state.py) · [Cách đo](../docs/e7b-stateful-multi-station-streaming.md)
+
+Một cửa sổ mạng ứng với 22 bản tin. Bảng ghi trung bình ± độ lệch chuẩn của ba lượt đo sau lượt đầu. [Bảng E7b](../results/benchmarks/E7b/summary.csv)
+
+| Mức tải | Gửi vào (bản tin/s · cửa sổ mạng/s) | Hoàn thành (bản tin/s · cửa sổ mạng/s) | p50 (s) | p95 (s) | Tồn đọng lớn nhất (cửa sổ) | Dự báo hoàn thành | Theo kịp |
+|---:|---:|---:|---:|---:|---:|---:|:---:|
+| 3.600× | 7,33 · 0,333 | 7,32 ± 0,08 · 0,333 ± 0,003 | 3,76 ± 0,53 | 5,92 ± 0,42 | 2,7 ± 0,6 | 56/56 | Có |
+| 360.000× | 733,4 · 33,33 | 709,4 ± 1,1 · 32,24 ± 0,05 | 6,28 ± 0,34 | 8,55 ± 0,36 | 308 ± 24 | 5.600/5.600 | Có |
+
+Cả hai mức đều theo kịp nguồn vào. Ở mức 360.000×, trung vị thời gian xử lý mỗi micro-batch trong ba lượt đo là 4,0–4,7 giây trên chu kỳ 5 giây, nên hệ thống gần chạm giới hạn. Phần tồn đọng ở mức này tương ứng khoảng 9 giây dữ liệu gửi vào, gồm thời gian chờ trigger và suy luận. Nhóm chưa đo mức tải làm E7b quá tải.
+
+Toàn bộ dự báo của các lượt đo được so với batch dựng độc lập trên cùng cửa sổ. Sai lệch tuyệt đối lớn nhất là $1,43\times10^{-6}$ và trung bình khoảng $6\times10^{-8}$ trên thang z-score, dưới dung sai $10^{-4}$.
+
+| Kiểm tra | Dự báo | Bản tin trùng bị bỏ | Bản tin trễ bị bỏ | Mốc chốt thiếu trạm | Sai lệch lớn nhất so với batch |
+|---|---:|---:|---:|---:|---:|
+| Trùng | 40/40 | 10 | 0 | 0 | $9,5\times10^{-7}$ |
+| Sai thứ tự | 40/40 | 0 | 0 | 0 | $7,2\times10^{-7}$ |
+| Thiếu | 40/40 | 0 | 0 | 5 | $9,5\times10^{-7}$ |
+| Trễ quá hạn chờ | 40/40 | 0 | 5 | 5 | $9,5\times10^{-7}$ |
+| Dừng đột ngột rồi khôi phục | 40/40 | 0 | 0 | 0 | $9,5\times10^{-7}$ |
+
+Số bản tin bị bỏ và số mốc thiếu khớp số lỗi được tạo ra. Ở hai ca thiếu và trễ, batch đối chiếu cũng không có các bản tin đó. Sau khi tiến trình bị dừng đột ngột, lần chạy lại tiếp tục từ checkpoint và có dự báo mới sau 14,5 giây, gồm thời gian khởi động Spark. [Bảng kiểm tra](../results/benchmarks/E7b/checks.csv)
 
 ## E8 và X2. Hadoop MapReduce so với Spark
 

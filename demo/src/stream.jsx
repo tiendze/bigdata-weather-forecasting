@@ -54,7 +54,8 @@ function StreamPerformance({ points, batches, live, source }) {
       <p>Tổng bản tin và tốc độ xử lý lấy từ numInputRows và processedRowsPerSecond. Độ trễ bằng thời điểm xử lý trừ lúc gửi Kafka.</p>
       {source?.run && <p>Sink <code>{source.run}</code> · {utc(source.recordedAt)}</p>}
       <div className="link-list"><Source path="src/bdwf/streaming/stream_job.py">Pipeline X1</Source>
-        <Source path="results/benchmarks/E7/summary.csv">E7 · benchmark riêng</Source>
+        <Source path="results/benchmarks/E7/summary.csv">E7a · từng trạm</Source>
+        <Source path="results/benchmarks/E7b/summary.csv">E7b · toàn mạng, Main Proposed</Source>
         <Source path="https://www.naturalearthdata.com/about/">Nền bản đồ Natural Earth</Source>
         <Source path="https://www.ncei.noaa.gov/products/global-historical-climatology-network-hourly">Metadata NOAA GHCNh</Source>
         <Source path="http://localhost:8501">Streamlit</Source>
