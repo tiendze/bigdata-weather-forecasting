@@ -1,0 +1,65 @@
+{
+  "experiment": "E7b_check",
+  "timestamp_utc": "2026-12-16T03:37:27Z",
+  "git_commit": "6cbf8cf57fd5309f9e3d1c91724f33775a13f058",
+  "git_dirty": true,
+  "git_status_porcelain": [
+    " M tests/fixtures/thuml/gpu_mem_a.csv",
+    " M tests/fixtures/thuml/gpu_mem_b.csv",
+    " M tests/fixtures/thuml/result_long_term_forecast.txt",
+    " M tests/fixtures/thuml/result_long_term_forecast_tslib.txt",
+    " M tests/fixtures/thuml/train_log_excerpt.txt",
+    " M third_party/Time-Series-Library",
+    " M third_party/iTransformer",
+    "?? checkpoints-demo.zip",
+    "?? checkpoints.zip",
+    "?? docs/slides/"
+  ],
+  "config": {
+    "kind": "smoke",
+    "session": "20261216T033714Z",
+    "speedup": 3600,
+    "steps": 12,
+    "start": "2024-01-01 00:00",
+    "end": "2024-01-02 09:00",
+    "warmup_steps": 98,
+    "warmup_pause_s": 20.0,
+    "step_timeout_s": 15.0,
+    "trigger": "5s",
+    "master": "local[4]",
+    "driver_memory": "2g",
+    "spark_task_cpus": 2,
+    "batch_size": 16,
+    "model": "/workspace/checkpoints/P-V5_h8_l96",
+    "data": "/workspace/data/vn_3h",
+    "sink": "hdfs:///predictions/e7b/<run_name>",
+    "checkpoint": "/e2/e7b/<run_name>/checkpoint",
+    "kept_up_rule": "hồi quy tuyến tính latency theo (sent_at − sent_at đầu) trên các dự báo thật; kept_up = hệ số góc < 0.1",
+    "latency_definition": "latency = processed_at - sent_at của bản tin tới cuối của mốc (gắn sau forward, như E7a); commit_latency = micro-batch ghi xong cả hai sink - sent_at",
+    "reference": "dựng cửa sổ từ data/vn_3h bằng numpy, bỏ ô nội suy cần quan trắc sau mốc cuối, forward TorchScript một tiến trình",
+    "note": "chạy local trên node-1, không phải cụm (R2); latency = processed_at − sent_at cùng đồng hồ node-1"
+  },
+  "env": {
+    "hostname": "LAPTOP-BOTTB07G",
+    "os": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+    "cpu": "x86_64",
+    "cpu_count": 8,
+    "ram_gb": 10.7,
+    "python": "3.10.12",
+    "packages": {
+      "torch": "2.5.1+cpu",
+      "pyspark": "3.5.3",
+      "pandas": "2.2.3",
+      "numpy": "1.26.4",
+      "pyarrow": "18.1.0"
+    },
+    "gpu": null
+  },
+  "metrics": {
+    "run_name": "e7b_s3600_clean_20261216T033714Z",
+    "run_dir": "/e2/e7b/e7b_s3600_clean_20261216T033714Z",
+    "status": "error: job streaming thoát (mã 1) trước khi ghi /e2/e7b/e7b_s3600_clean_20261216T033714Z/started.json; xem /e2/e7b/e7b_s3600_clean_20261216T033714Z/job.log"
+  },
+  "run_index": null,
+  "notes": ""
+}

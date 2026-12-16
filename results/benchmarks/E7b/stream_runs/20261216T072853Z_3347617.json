@@ -1,0 +1,70 @@
+{
+  "experiment": "E7b_run",
+  "timestamp_utc": "2026-12-16T07:28:53Z",
+  "git_commit": "33476175111ce6072072f1cccb4be44976f1ad3e",
+  "git_dirty": true,
+  "git_status_porcelain": [
+    " M tests/fixtures/thuml/gpu_mem_a.csv",
+    " M tests/fixtures/thuml/gpu_mem_b.csv",
+    " M tests/fixtures/thuml/result_long_term_forecast.txt",
+    " M tests/fixtures/thuml/result_long_term_forecast_tslib.txt",
+    " M tests/fixtures/thuml/train_log_excerpt.txt",
+    " M third_party/Time-Series-Library",
+    " M third_party/iTransformer",
+    "?? checkpoints-demo.zip",
+    "?? checkpoints.zip",
+    "?? docs/slides/",
+    "?? results/benchmarks/E7b/"
+  ],
+  "config": {
+    "bootstrap": "localhost:9092",
+    "topic": "observations",
+    "features": "file:///workspace/data/vn_3h",
+    "model": "file:///workspace/checkpoints/P-V5_h8_l96",
+    "model_run_id": "00fe720f24b945559c682b537480557f",
+    "role": "P-V5",
+    "n_stations": 22,
+    "lookback": 96,
+    "horizon": 8,
+    "out": "hdfs://laptop-bottb07g.tail61f4d5.ts.net:8020/predictions/e7b/e7b_s3600_clean_20261216T072404Z",
+    "checkpoint": "file:/e2/e7b/e7b_s3600_clean_20261216T072404Z/checkpoint",
+    "local_copy": "/e2/e7b/e7b_s3600_clean_20261216T072404Z/predictions",
+    "trigger": "5 seconds",
+    "step_timeout_s": 15.0,
+    "batch_size": 16,
+    "spark_master": "local[4]",
+    "spark_task_cpus": "2",
+    "idle_stop": 60.0,
+    "max_seconds": 0.0,
+    "run_name": "e7b_s3600_clean_20261216T072404Z",
+    "note": "chạy local trên node-1, không phải cụm (R2)"
+  },
+  "env": {
+    "hostname": "LAPTOP-BOTTB07G",
+    "os": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+    "cpu": "x86_64",
+    "cpu_count": 8,
+    "ram_gb": 10.7,
+    "python": "3.10.12",
+    "packages": {
+      "torch": "2.5.1+cpu",
+      "pyspark": "3.5.3",
+      "pandas": "2.2.3",
+      "numpy": "1.26.4",
+      "pyarrow": "18.1.0"
+    },
+    "gpu": null
+  },
+  "metrics": {
+    "resumed": false,
+    "stop_reason": "idle",
+    "seconds": 276.73820900917053,
+    "n_batches": 56,
+    "n_input_rows": 3388,
+    "n_predictions": 59,
+    "n_duplicate_predictions": 0,
+    "progress_log": "/e2/e7b/e7b_s3600_clean_20261216T072404Z/progress.jsonl"
+  },
+  "run_index": null,
+  "notes": ""
+}
