@@ -29,9 +29,10 @@ Giới hạn: toàn mạng dùng một khóa state nên việc ghép và suy lu�
 
 ## Chuẩn bị (node‑1, terminal Ubuntu, gốc repo)
 
-Cần container `bdwf-tools`, NameNode và DataNode của node‑1 đang chạy, cùng `data/vn_3h`, `data/vn_3h_grid`, `checkpoints/P-V5_h8_l96`. Không cần node‑2, node‑3.
+Cần container `bdwf-tools`, cùng `data/vn_3h`, `data/vn_3h_grid`, `checkpoints/P-V5_h8_l96`. Toàn bộ tính toán chạy trên node‑1, nhưng sink chính và event log của Spark nằm trên HDFS nên NameNode phải ra khỏi safe mode. Với dữ liệu hiện có, việc này cần DataNode của cả ba máy kết nối. Kafka không tự bật lại sau khi khởi động máy.
 
 ```bash
+docker exec bdwf-tools hdfs dfsadmin -safemode get        # phải là OFF
 docker compose -f infra/compose/node1.yaml --profile streaming up -d kafka
 docker exec bdwf-kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --create --if-not-exists --topic observations --partitions 4 --replication-factor 1
 ```
@@ -41,7 +42,7 @@ docker exec bdwf-kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localho
 ```bash
 e7b() { docker exec -it -w /workspace bdwf-tools python -u -m bdwf.experiments.e7b_stream "$@"; }
 e7b smoke        # 12 mốc, đối chiếu batch (~3 phút)
-e7b faults       # trùng, sai thứ tự, thiếu, trễ (~16 phút)
+e7b faults       # trùng, sai thứ tự, thiếu, trễ (~18 phút)
 e7b recovery     # kill -9 job giữa chừng rồi chạy tiếp trên cùng checkpoint (~5 phút)
 e7b bench        # hai mức tải × (1 lần đầu + 3 lần đo) (~45 phút)
 e7b summary      # dựng lại summary.csv và checks.csv
@@ -68,7 +69,7 @@ Một **cửa sổ mạng** (network-window) là một dự báo `[8, 176]` cho 
 | `kept_up` | Độ trễ không tăng dần theo thời gian (hệ số góc < 0,1, như E7a) |
 | `parity` | Số cửa sổ, sai lệch tuyệt đối lớn nhất và trung bình so với batch, trên mọi giá trị z-score |
 
-**Warm-up tách khỏi số đo.** Producer gửi dồn 98 mốc, nghỉ 20 giây để mô hình nạp xong rồi mới phát mốc thật. Cửa sổ warm-up, và mốc thật nếu lẫn trong micro-batch warm-up, không được tính.
+**Warm-up tách khỏi số đo.** Producer gửi dồn 98 mốc, nghỉ 40 giây để mô hình nạp xong và lô warm-up ghi xong rồi mới phát mốc thật. Cửa sổ warm-up, và mốc thật nếu lẫn trong micro-batch warm-up, không được tính.
 
 **Đối chiếu batch.** Tham chiếu dựng lại từng cửa sổ từ `data/vn_3h` mà không qua Kafka, Spark hay state, áp cùng quy tắc không dùng tương lai, rồi chạy cùng checkpoint. Dung sai 10⁻⁴ như E5b.
 

@@ -50,7 +50,7 @@ HDFS_ROOT = "hdfs:///predictions/e7b"
 LEVELS = {3600: 56, 36000: 560, 360000: 5600}        # hệ số phát lại -> số mốc thật, ~168 s mỗi lần như E7a
 DEFAULT_LEVELS = (3600, 360000)
 WARMUP_STEPS = LOOKBACK + MAX_GAP                    # dư 2 mốc: khoảng thiếu ngắn ở mép trái cửa sổ có đủ điểm neo
-WARMUP_PAUSE = 20.0
+WARMUP_PAUSE = 40.0                                  # smoke 16/12/2026: micro-batch warm-up mất 19,8 giây
 STEP_TIMEOUT = 15.0
 TASK_CPUS, BATCH_SIZE = 2, 16                        # như E5b
 TOLERANCE = 1e-4                                     # z-score, như E5b
@@ -185,7 +185,7 @@ def job_cmd(name: str, log_dir: str, speedup: int, a: argparse.Namespace) -> lis
             "--out", f"{HDFS_ROOT}/{name}", "--checkpoint", f"file://{ROOT}/{name}/checkpoint",
             "--local-copy", f"{ROOT}/{name}/predictions", "--log-dir", log_dir, "--trigger", a.trigger,
             "--step-timeout", f"{STEP_TIMEOUT:g}", "--batch-size", str(BATCH_SIZE),
-            "--idle-stop", f"{idle_stop_for(speedup) + STEP_TIMEOUT + WARMUP_PAUSE:g}"]
+            "--idle-stop", f"{max(idle_stop_for(speedup), WARMUP_PAUSE) + STEP_TIMEOUT + 5:g}"]
 
 
 def feed_cmd(speedup: int, steps: int, summary: str, scenario: str) -> list[str]:

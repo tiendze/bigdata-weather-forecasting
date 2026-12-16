@@ -56,7 +56,7 @@ def test_commands():
     a = E.parse_args(["bench"])
     assert a.speeds == [3600, 360000]
     cmd = E.job_cmd("r", "/e2/e7b/r", 3600, a)
-    assert "spark.task.cpus=2" in cmd and cmd[cmd.index("--idle-stop") + 1] == "65"
+    assert "spark.task.cpus=2" in cmd and float(cmd[cmd.index("--idle-stop") + 1]) >= E.WARMUP_PAUSE + E.STEP_TIMEOUT
     feed = E.feed_cmd(3600, 12, "s.json", "late")
     assert feed[feed.index("--scenario") + 1] == "late" and feed[feed.index("--warmup-steps") + 1] == "98"
     with pytest.raises(SystemExit):
