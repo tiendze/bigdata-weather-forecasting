@@ -101,6 +101,8 @@ cd demo
 npm run dev
 ```
 
+Để phát lại bằng Main Proposed trên toàn mạng 22 trạm (E7b), thay lệnh ở Terminal 1 và 2 theo [hướng dẫn E7b](../docs/e7b-stateful-multi-station-streaming.md#dashboard).
+
 Chọn **Dự báo theo luồng → Kafka Replay**. Terminal producer in số bản tin. Mở **Hiệu năng và nhật ký** để xem micro-batch khi job đã ghi bản sao sink trong `logs/stream/demo_stream_1/predictions`. Có thể chỉ định `BDWF_PYTHON` nếu Node cần gọi một môi trường Python khác. Khi chỉ có tệp Parquet thu được từ node-1, bản sao đó được đọc đúng theo thời điểm ghi, không báo rằng job vẫn đang chạy.
 
 ## Kịch bản chiếu 3 phút

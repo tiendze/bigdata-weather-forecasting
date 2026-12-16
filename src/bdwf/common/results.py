@@ -15,7 +15,7 @@ FACTORIZED_RESULTS = Path("models/vietnam/factorized")
 
 _RESULT_DIRECTORIES = {
     **{experiment: Path("benchmarks") / experiment
-       for experiment in ("E1", "E2", "E3", "E4", "E5", "E5b", "E7", "E8")},
+       for experiment in ("E1", "E2", "E3", "E4", "E5", "E5b", "E7", "E7b", "E8")},
     "E2_fetch": Path("benchmarks/E2/fetch"),
     "E3_rejected": Path("benchmarks/E3/rejected"),
     "E5_prepare": Path("benchmarks/E5/prepare"),
@@ -23,6 +23,8 @@ _RESULT_DIRECTORIES = {
     "E5_rejected": Path("benchmarks/E5/rejected"),
     "stream_run": Path("benchmarks/E7/stream_runs"),
     "stream_check": Path("benchmarks/E7/checks"),
+    "E7b_run": Path("benchmarks/E7b/stream_runs"),
+    "E7b_check": Path("benchmarks/E7b/checks"),
     "vn_accuracy": Path("models/vietnam/runs"),
     "vn_climatology": Path("models/vietnam/climatology"),
     "vn_ckpt_check": Path("models/vietnam/checks"),

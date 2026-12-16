@@ -23,6 +23,7 @@ import pandas as pd
 
 from bdwf.common.channels import CHANNELS
 from bdwf.common.splits import LOOKBACK
+from bdwf.streaming.faults import SCENARIOS, apply_scenario
 
 STEP_S = 10800  # một mốc 3 giờ
 MASKS = [f"mask_{c}" for c in CHANNELS]
@@ -63,8 +64,11 @@ def warmup_messages(grid_df: pd.DataFrame, start: str, steps: int) -> Iterator[d
     return _rows(grid_df, t - steps * step, t - step, True)
 
 
-def replay(bootstrap: str, topic: str, messages: Iterable[dict], speedup: float, clock=time, producer=None) -> dict:
+def replay(bootstrap: str, topic: str, messages: Iterable[dict], speedup: float, clock=time, producer=None, *,
+           warmup_pause: float = 0.0) -> dict:
     """Gửi message vào Kafka. Warm-up gửi ngay; mốc thứ k không-warm-up gửi lúc t0 + k*10800/speedup (lịch tuyệt đối).
+    Message của mốc cũ hơn (E7b, gửi sai thứ tự) đi ngay, không tính là mốc mới. `warmup_pause` (E7b): nghỉ ngần ấy giây
+    giữa warm-up và mốc thật đầu tiên để warm-up không lẫn vào số đo.
 
     `sent_at` được gắn vào CHÍNH dict message truyền vào (sửa tại chỗ) ngay trước khi gửi. Producer do hàm tự tạo
     (không truyền `producer`) luôn được close, kể cả khi gửi lỗi giữa chừng."""
@@ -87,9 +91,12 @@ def replay(bootstrap: str, topic: str, messages: Iterable[dict], speedup: float,
             if msg["warmup"]:
                 warm += 1
             else:
-                if msg["ts"] != cur_ts:
+                if cur_ts is None or msg["ts"] > cur_ts:
                     cur_ts = msg["ts"]
                     if t0 is None:
+                        if warm and warmup_pause:
+                            producer.flush()
+                            clock.sleep(warmup_pause)
                         t0, first_ts = clock.time(), cur_ts
                     target = t0 + steps * interval
                     wait = target - clock.time()
@@ -120,6 +127,8 @@ def main(argv=None) -> dict:
     ap.add_argument("--warmup-steps", type=int, default=LOOKBACK)
     ap.add_argument("--stations", type=int, default=None, help="chỉ N trạm đầu theo tên")
     ap.add_argument("--summary", default=None, help="ghi JSON tóm tắt vào đường dẫn này")
+    ap.add_argument("--warmup-pause", type=float, default=0.0, help="E7b: giây nghỉ sau warm-up")
+    ap.add_argument("--scenario", choices=SCENARIOS, default="clean", help="E7b: tạo lỗi có kiểm soát")
     a = ap.parse_args(argv)
 
     lo = _utc(a.start) - a.warmup_steps * pd.Timedelta(seconds=STEP_S)
@@ -128,13 +137,17 @@ def main(argv=None) -> dict:
     df = df.loc[(ts >= lo) & (ts <= _utc(a.end))]
     if a.stations:
         df = df[df["station"].isin(sorted(df["station"].unique())[:a.stations])]
-    msgs = iter_messages(df, a.start, a.end)
+    msgs, faults = iter_messages(df, a.start, a.end), None
+    if a.scenario != "clean":
+        msgs, faults = apply_scenario(list(msgs), a.scenario)
     if a.warmup_steps:
         from itertools import chain
         msgs = chain(warmup_messages(df, a.start, a.warmup_steps), msgs)
-    out = replay(a.bootstrap, a.topic, msgs, a.speedup)
+    out = replay(a.bootstrap, a.topic, msgs, a.speedup, warmup_pause=a.warmup_pause)
     out.update(bootstrap=a.bootstrap, topic=a.topic, start=a.start, end=a.end,
                warmup_steps=a.warmup_steps, n_stations=int(df["station"].nunique()))
+    if faults:
+        out["faults"] = faults
     text = json.dumps(out, ensure_ascii=False, indent=2)
     print(text)
     if a.summary:
